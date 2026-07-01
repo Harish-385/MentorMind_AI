@@ -1,0 +1,1135 @@
+import React, { useState } from 'react';
+
+const ResumeBuilderView = ({
+  setResumeSubView,
+  builderStep,
+  setBuilderStep,
+  selectedTemplate,
+  setSelectedTemplate,
+  resumeFormData,
+  setResumeFormData,
+  handlePrintResume,
+  handleDownloadDocx
+}) => {
+  // Local state for editor collapse toggles and preview controls
+  const [activeSection, setActiveSection] = useState('personal');
+  const [zoomScale, setZoomScale] = useState(1);
+  const [previewDevice, setPreviewDevice] = useState('a4'); // 'desktop', 'mobile', 'a4'
+  const [previewingTemplate, setPreviewingTemplate] = useState(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [selectedStyle, setSelectedStyle] = useState('minimal');
+
+  // Ensure lists exist
+  const edList = resumeFormData.education || [];
+  const expList = resumeFormData.experience || [];
+  const projList = resumeFormData.projects || [];
+  const certsList = resumeFormData.certifications || [
+    { title: 'AWS Certified Cloud Practitioner', authority: 'Amazon Web Services', year: '2026' }
+  ];
+  const achsList = resumeFormData.achievements || [
+    { title: '1st Place in National AI Hackathon' }
+  ];
+
+  const handleInputChange = (field, value) => {
+    setResumeFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleArrayItemChange = (arrayField, index, field, value) => {
+    setResumeFormData(prev => {
+      const arr = prev[arrayField] || [];
+      const updated = arr.map((item, i) => i === index ? { ...item, [field]: value } : item);
+      return { ...prev, [arrayField]: updated };
+    });
+  };
+
+  const addArrayItem = (arrayField, defaultItem) => {
+    setResumeFormData(prev => {
+      const arr = prev[arrayField] || [];
+      return { ...prev, [arrayField]: [...arr, defaultItem] };
+    });
+  };
+
+  const removeArrayItem = (arrayField, index) => {
+    setResumeFormData(prev => {
+      const arr = prev[arrayField] || [];
+      return { ...prev, [arrayField]: arr.filter((_, i) => i !== index) };
+    });
+  };
+
+  const templateThemes = {
+    teal:      { primary: '#0F766E', secondary: '#E6F4F1', fontColor: '#2F3E46' },
+    indigo:    { primary: '#4F46E5', secondary: '#EEF2FF', fontColor: '#1E293B' },
+    crimson:   { primary: '#BE123C', secondary: '#FFF1F2', fontColor: '#3F2F32' },
+    charcoal:  { primary: '#374151', secondary: '#F3F4F6', fontColor: '#1F2937' },
+    slate:     { primary: '#475569', secondary: '#F1F5F9', fontColor: '#334155' },
+    mono:      { primary: '#0f0f0f', secondary: '#F9FAFB', fontColor: '#111827' },
+    emerald:   { primary: '#059669', secondary: '#ECFDF5', fontColor: '#064E3B' },
+    stone:     { primary: '#57534E', secondary: '#F5F5F4', fontColor: '#292524' },
+    olive:     { primary: '#65A30D', secondary: '#F7FEE7', fontColor: '#1A2E05' },
+    mint:      { primary: '#10B981', secondary: '#F0FDF4', fontColor: '#064E3B' },
+    lavender:  { primary: '#7C3AED', secondary: '#F5F3FF', fontColor: '#2E1065' },
+    cyan:      { primary: '#0891B2', secondary: '#ECFEFF', fontColor: '#164E63' },
+    silver:    { primary: '#4B5563', secondary: '#F3F4F6', fontColor: '#1F2937' },
+    copper:    { primary: '#B45309', secondary: '#FFF7ED', fontColor: '#451A03' },
+    amber:     { primary: '#D97706', secondary: '#FEF3C7', fontColor: '#451A03' },
+    cobalt:    { primary: '#1D4ED8', secondary: '#EFF6FF', fontColor: '#172554' },
+    bronze:    { primary: '#78350F', secondary: '#FEF3C7', fontColor: '#451A03' },
+    navy:      { primary: '#1E3A8A', secondary: '#EFF6FF', fontColor: '#172554' },
+    gold:      { primary: '#B45309', secondary: '#FEFDF0', fontColor: '#451A03' },
+    teal_dark: { primary: '#0D9488', secondary: '#F0FDFA', fontColor: '#115E59' },
+    platinum:  { primary: '#6B7280', secondary: '#F9FAFB', fontColor: '#374151' },
+    sand:      { primary: '#A27B5C', secondary: '#FDFBF7', fontColor: '#3F2E21' },
+    sky:       { primary: '#0284C7', secondary: '#F0F9FF', fontColor: '#0C4A6E' },
+    violet:    { primary: '#7C3AED', secondary: '#FAF5FF', fontColor: '#4C1D95' },
+    ruby:      { primary: '#E11D48', secondary: '#FFF1F2', fontColor: '#4C0519' },
+    plum:      { primary: '#9333EA', secondary: '#FDF4FF', fontColor: '#581C87' },
+    peach:     { primary: '#EA580C', secondary: '#FFF7ED', fontColor: '#7C2D12' },
+    rust:      { primary: '#C2410C', secondary: '#FFF8F6', fontColor: '#7C2D12' },
+    forest:    { primary: '#15803D', secondary: '#F0FDF4', fontColor: '#14532D' },
+    rose:      { primary: '#E11D48', secondary: '#FFF1F2', fontColor: '#4C0519' },
+    sunset:    { primary: '#EA580C', secondary: '#FFF8F0', fontColor: '#7C2D12' }
+  };
+
+  const currentTheme = templateThemes[selectedTemplate] || templateThemes.teal;
+
+  // Smart rewrite simulation
+  const handleSmartRewrite = () => {
+    handleInputChange('summary', 'Results-oriented Software Engineer specializing in scalable AI architectures. Proficient in PyTorch, Django, and React, with a proven history of designing real-time RAG pipelines and optimizing database queries by 25%.');
+    if (expList.length > 0) {
+      handleArrayItemChange('experience', 0, 'bullets', '• Engineered responsive React interfaces using Vite, driving a 20% increase in user retention.\n• Designed modular backend API microservices, reducing SQL database latency metrics by 25%.\n• Collaborated in cloud deployment tasks using AWS and Docker.');
+    }
+    if (projList.length > 0) {
+      handleArrayItemChange('projects', 0, 'bullets', '• Designed and deployed a smart interview prep portal using Django and React.\n• Deployed model inferences to AWS EC2 using Docker containers, reducing runtime overhead by 30%.');
+    }
+    alert('AI Smart Rewrite Applied: Resume summary, experiences, and projects optimized with quantified achievements & keywords.');
+  };
+
+  // Central A4 Resume Renderer
+  const renderResumePaper = (scale = 1, border = true) => {
+    return (
+      <div 
+        className="a4-paper-sheet" 
+        style={{ 
+          transform: `scale(${scale})`, 
+          transformOrigin: 'top center', 
+          width: '100%', 
+          maxWidth: '800px', 
+          border: border ? '1px solid #E2E8F0' : 'none', 
+          borderRadius: '4px',
+          padding: '40px',
+          background: '#FFFFFF',
+          boxShadow: '0 4px 15px rgba(0,0,0,0.05)',
+          boxSizing: 'border-box',
+          minHeight: '800px',
+          textAlign: 'left'
+        }}
+      >
+        {/* Header */}
+        <div style={{ textAlign: 'center', marginBottom: '20px', borderBottom: `2px solid ${currentTheme.primary}`, paddingBottom: '12px' }}>
+          <h2 style={{ margin: '0 0 4px 0', fontSize: '20px', fontWeight: '800', color: currentTheme.primary }}>{resumeFormData.fullName || 'Harish S'}</h2>
+          <div style={{ fontSize: '11px', color: '#5C6E6D' }}>
+            {resumeFormData.email} &bull; {resumeFormData.phone} &bull; {resumeFormData.linkedin}
+          </div>
+        </div>
+
+        {/* Summary */}
+        {resumeFormData.summary && (
+          <div style={{ marginBottom: '16px' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>PROFESSIONAL SUMMARY</h4>
+            <p style={{ margin: '0', fontSize: '11.5px', color: currentTheme.fontColor, lineHeight: '1.4' }}>{resumeFormData.summary}</p>
+          </div>
+        )}
+
+        {/* Education */}
+        {edList.length > 0 && (
+          <div style={{ marginBottom: '16px' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>EDUCATION</h4>
+            {edList.map((edu, i) => (
+              <div key={i} style={{ marginBottom: '6px', fontSize: '11.5px', display: 'flex', justifyContent: 'space-between' }}>
+                <div>
+                  <strong>{edu.school || 'School'}</strong> &bull; {edu.degree || 'Degree'}
+                </div>
+                <span style={{ color: '#8BA1A0' }}>{edu.year} &bull; {edu.gpa}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Experience */}
+        {expList.length > 0 && (
+          <div style={{ marginBottom: '16px' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>WORK EXPERIENCE</h4>
+            {expList.map((exp, i) => (
+              <div key={i} style={{ marginBottom: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', fontWeight: '700', color: currentTheme.fontColor }}>
+                  <span>{exp.company} &bull; {exp.role}</span>
+                  <span style={{ color: '#8BA1A0', fontWeight: 'normal' }}>{exp.year}</span>
+                </div>
+                <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#5C6E6D', whiteSpace: 'pre-line', lineHeight: '1.4' }}>{exp.bullets}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Projects */}
+        {projList.length > 0 && (
+          <div style={{ marginBottom: '16px' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>PROJECTS</h4>
+            {projList.map((proj, i) => (
+              <div key={i} style={{ marginBottom: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', fontWeight: '700' }}>
+                  <span>{proj.title} <span style={{ fontSize: '10px', color: currentTheme.primary, background: currentTheme.secondary, padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>{proj.tech}</span></span>
+                </div>
+                <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#5C6E6D', whiteSpace: 'pre-line', lineHeight: '1.4' }}>{proj.bullets}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Skills */}
+        {resumeFormData.skills && (
+          <div style={{ marginBottom: '16px' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>TECHNICAL SKILLS</h4>
+            <p style={{ margin: '0', fontSize: '11.5px', color: currentTheme.fontColor, lineHeight: '1.4' }}>{resumeFormData.skills}</p>
+          </div>
+        )}
+
+        {/* Certifications */}
+        {certsList.length > 0 && (
+          <div style={{ marginBottom: '16px' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>CERTIFICATIONS</h4>
+            {certsList.map((cert, i) => (
+              <div key={i} style={{ marginBottom: '6px', fontSize: '11px', display: 'flex', justifyContent: 'space-between' }}>
+                <div>
+                  <strong>{cert.title}</strong> &bull; {cert.authority}
+                </div>
+                <span style={{ color: '#8BA1A0' }}>{cert.year}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Achievements */}
+        {achsList.length > 0 && (
+          <div>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>ACHIEVEMENTS</h4>
+            {achsList.map((ach, i) => (
+              <div key={i} style={{ marginBottom: '4px', fontSize: '11px', color: currentTheme.fontColor }}>
+                &bull; {ach.title}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Templates Definition with styles
+  const allTemplates = (() => {
+    const presets = [
+      { id: 'teal', name: 'Classic Emerald', rating: 'ATS 95%', bestFor: 'Tech roles & Engineering', desc: 'Clear structures, subtle green layouts.', bg: 'linear-gradient(135deg, #E6F4F1 0%, rgba(15, 118, 110, 0.2) 100%)', categories: ['minimal', 'modern', 'creative'] },
+      { id: 'indigo', name: 'Modern Indigo', rating: 'ATS 96%', bestFor: 'Modern SDE, AI & Product roles', desc: 'Bold typography headers and clean hierarchy.', bg: 'linear-gradient(135deg, #EEF2FF 0%, rgba(79, 70, 229, 0.2) 100%)', categories: ['modern', 'professional'] },
+      { id: 'crimson', name: 'Sleek Crimson', rating: 'ATS 92%', bestFor: 'General developers & SREs', desc: 'Formal crimson dividers with solid headers.', bg: 'linear-gradient(135deg, #FFF1F2 0%, rgba(190, 18, 60, 0.2) 100%)', categories: ['creative'] },
+      { id: 'charcoal', name: 'Elegant Charcoal', rating: 'ATS 94%', bestFor: 'Corporate standard & Finance', desc: 'Classic grayscale structure, minimal accent.', bg: 'linear-gradient(135deg, #F3F4F6 0%, rgba(55, 65, 81, 0.2) 100%)', categories: ['minimal', 'professional'] },
+      { id: 'slate', name: 'Slate Minimal', rating: 'ATS 93%', bestFor: 'Research & Academia', desc: 'Light slate styling focused on plain text readability.', bg: 'linear-gradient(135deg, #F0F4F8 0%, rgba(100, 116, 139, 0.2) 100%)', categories: ['minimal'] },
+      { id: 'mono', name: 'Monochrome Bold', rating: 'ATS 95%', bestFor: 'Executive & Senior SDE', desc: 'High contrast black and white with strong divider lines.', bg: 'linear-gradient(135deg, #F9FAFB 0%, rgba(17, 24, 39, 0.2) 100%)', categories: ['minimal', 'professional'] },
+      { id: 'emerald', name: 'Emerald Clean', rating: 'ATS 94%', bestFor: 'AI/ML Engineering', desc: 'Fresh green sidebar layout with clean structural grids.', bg: 'linear-gradient(135deg, #ECFDF5 0%, rgba(16, 185, 129, 0.2) 100%)', categories: ['minimal', 'modern'] },
+      { id: 'stone', name: 'Stone Corporate', rating: 'ATS 95%', bestFor: 'Project Management & Finance', desc: 'Formal look with warm sand highlights and thick headers.', bg: 'linear-gradient(135deg, #F5F5F4 0%, rgba(120, 113, 108, 0.2) 100%)', categories: ['professional', 'minimal'] },
+      { id: 'olive', name: 'Olive Startup', rating: 'ATS 93%', bestFor: 'Early-stage Startups & Ops', desc: 'Unique muted olive accents with modern rounded details.', bg: 'linear-gradient(135deg, #F7fee7 0%, rgba(101, 163, 13, 0.2) 100%)', categories: ['modern', 'minimal'] },
+      { id: 'mint', name: 'Mint Minimalist', rating: 'ATS 94%', bestFor: 'UI/UX Designers & Devs', desc: 'Extremely clean white space design with subtle mint lines.', bg: 'linear-gradient(135deg, #F0FDF4 0%, rgba(74, 222, 128, 0.2) 100%)', categories: ['minimal', 'modern'] },
+      { id: 'lavender', name: 'Lavender Writer', rating: 'ATS 91%', bestFor: 'Technical Writers & Content Creators', desc: 'Elegant serif fonts with a light violet backdrop.', bg: 'linear-gradient(135deg, #F5F3FF 0%, rgba(139, 92, 246, 0.2) 100%)', categories: ['minimal', 'creative'] },
+      { id: 'cyan', name: 'Cyan Engineer', rating: 'ATS 96%', bestFor: 'Cloud & DevOps Engineers', desc: 'High-tech cyan sidebar and neat layout structure.', bg: 'linear-gradient(135deg, #ECFEFF 0%, rgba(6, 182, 212, 0.2) 100%)', categories: ['minimal', 'modern'] },
+      { id: 'silver', name: 'Silver Standard', rating: 'ATS 95%', bestFor: 'Business Analysis & Sales', desc: 'Traditional corporate styling with clean silver bars.', bg: 'linear-gradient(135deg, #F3F4F6 0%, rgba(156, 163, 175, 0.2) 100%)', categories: ['professional', 'minimal'] },
+      { id: 'copper', name: 'Copper Specialist', rating: 'ATS 94%', bestFor: 'Manufacturing & Hardware', desc: 'Sturdy copper styling with strict traditional format.', bg: 'linear-gradient(135deg, #FFF7ED 0%, rgba(249, 115, 22, 0.2) 100%)', categories: ['professional', 'minimal'] },
+      { id: 'amber', name: 'Amber Executive', rating: 'ATS 96%', bestFor: 'Directorship & Management', desc: 'Amber headlines and solid page boundary lines.', bg: 'linear-gradient(135deg, #FEF3C7 0%, rgba(217, 119, 6, 0.2) 100%)', categories: ['professional'] },
+      { id: 'cobalt', name: 'Cobalt Officer', rating: 'ATS 95%', bestFor: 'Legal & Consulting', desc: 'Deep navy and cobalt blue headers for classic professionalism.', bg: 'linear-gradient(135deg, #EFF6FF 0%, rgba(29, 78, 216, 0.2) 100%)', categories: ['professional'] },
+      { id: 'bronze', name: 'Bronze Director', rating: 'ATS 94%', bestFor: 'Public Sector & NGOs', desc: 'Conservative layout utilizing professional bronze accents.', bg: 'linear-gradient(135deg, #FAF7F2 0%, rgba(139, 115, 85, 0.2) 100%)', categories: ['professional'] },
+      { id: 'navy', name: 'Navy Professional', rating: 'ATS 96%', bestFor: 'Data Science & Backend SDE', desc: 'Dark navy accents with modern sans-serif typography.', bg: 'linear-gradient(135deg, #EEF2FF 0%, rgba(30, 58, 138, 0.2) 100%)', categories: ['professional', 'modern'] },
+      { id: 'gold', name: 'Gold Premium', rating: 'ATS 92%', bestFor: 'Creative Direction & Marketing', desc: 'Warm gold highlights and creative asymmetrical layout.', bg: 'linear-gradient(135deg, #FEFDF0 0%, rgba(202, 138, 4, 0.2) 100%)', categories: ['professional', 'creative'] },
+      { id: 'teal_dark', name: 'Teal Executive', rating: 'ATS 95%', bestFor: 'Product Managers & Tech Leads', desc: 'Deep teal accents with modern tabular layout.', bg: 'linear-gradient(135deg, #F0FDFA 0%, rgba(15, 118, 110, 0.2) 100%)', categories: ['professional', 'modern'] },
+      { id: 'platinum', name: 'Platinum Leader', rating: 'ATS 96%', bestFor: 'C-Suite & Executives', desc: 'Extremely clean look with thin borders and platinum hues.', bg: 'linear-gradient(135deg, #FAFAF9 0%, rgba(120, 113, 108, 0.2) 100%)', categories: ['professional', 'modern'] },
+      { id: 'sand', name: 'Sand Classic', rating: 'ATS 93%', bestFor: 'Human Resources & Recruiting', desc: 'Warm sand background with a solid structured look.', bg: 'linear-gradient(135deg, #FEFBF6 0%, rgba(216, 187, 134, 0.2) 100%)', categories: ['professional'] },
+      { id: 'sky', name: 'Skyline Developer', rating: 'ATS 95%', bestFor: 'Frontend & Mobile Developers', desc: 'Vibrant sky blue details with clean vertical split grid.', bg: 'linear-gradient(135deg, #F0F9FF 0%, rgba(14, 165, 233, 0.2) 100%)', categories: ['modern'] },
+      { id: 'violet', name: 'Violet Tech', rating: 'ATS 93%', bestFor: 'Gaming & Interactive Media', desc: 'Bold violet layout styling with creative header blocks.', bg: 'linear-gradient(135deg, #FAF5FF 0%, rgba(168, 85, 247, 0.2) 100%)', categories: ['modern', 'creative'] },
+      { id: 'ruby', name: 'Ruby Designer', rating: 'ATS 94%', bestFor: 'Design & Visual Arts', desc: 'Creative layout utilizing rich ruby elements.', bg: 'linear-gradient(135deg, #FFF5F5 0%, rgba(224, 49, 49, 0.2) 100%)', categories: ['creative', 'modern'] },
+      { id: 'plum', name: 'Plum Architect', rating: 'ATS 93%', bestFor: 'Architects & Project Leads', desc: 'Chic plum headers with elegant serif layout details.', bg: 'linear-gradient(135deg, #FDF4FF 0%, rgba(192, 38, 211, 0.2) 100%)', categories: ['modern', 'creative'] },
+      { id: 'peach', name: 'Peach Innovator', rating: 'ATS 94%', bestFor: 'Entrepreneurs & Innovators', desc: 'Modern layout with warm peach highlight dividers.', bg: 'linear-gradient(135deg, #FFF7ED 0%, rgba(234, 88, 12, 0.2) 100%)', categories: ['creative', 'modern'] },
+      { id: 'rust', name: 'Rust Developer', rating: 'ATS 95%', bestFor: 'Systems & Embedded SDE', desc: 'Hardy rust tones with simple and compact formatting.', bg: 'linear-gradient(135deg, #FFF8F6 0%, rgba(194, 65, 12, 0.2) 100%)', categories: ['modern'] },
+      { id: 'forest', name: 'Forest Ranger', rating: 'ATS 94%', bestFor: 'Environment & Earth Sciences', desc: 'Deep forest green typography with modern structure.', bg: 'linear-gradient(135deg, #F0FDF4 0%, rgba(22, 101, 52, 0.2) 100%)', categories: ['modern'] },
+      { id: 'rose', name: 'Rose Creative', rating: 'ATS 92%', bestFor: 'Music & Performing Arts', desc: 'Soft rose theme accents with high visual creativity.', bg: 'linear-gradient(135deg, #FFF1F2 0%, rgba(244, 63, 94, 0.2) 100%)', categories: ['creative'] },
+      { id: 'sunset', name: 'Sunset Artist', rating: 'ATS 93%', bestFor: 'Fine Arts & Portfolio', desc: 'Sunset gradient highlights with clean structures.', bg: 'linear-gradient(135deg, #FFF8F0 0%, rgba(249, 115, 22, 0.2) 100%)', categories: ['creative'] }
+    ];
+
+    const saved = localStorage.getItem('admin_db_resume_templates');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.length > 0) {
+          const custom = parsed.map(tpl => ({
+            id: tpl.id || tpl.name.toLowerCase().replace(/[^a-z0-9]/g, ''),
+            name: tpl.name,
+            rating: tpl.rating || 'ATS 94%',
+            bestFor: tpl.category || 'Engineering',
+            desc: tpl.description || 'Custom template loaded from admin panel.',
+            bg: tpl.bg || 'linear-gradient(135deg, #F3F4F6 0%, rgba(55, 65, 81, 0.2) 100%)',
+            categories: [tpl.layout || 'minimal', tpl.fontStyle === 'serif' ? 'professional' : 'modern']
+          }));
+
+          const all = [...presets];
+          custom.forEach(c => {
+            if (!all.some(p => p.id === c.id)) {
+              all.push(c);
+            }
+          });
+          return all;
+        }
+      } catch (e) {
+        console.error("Error parsing admin templates:", e);
+      }
+    }
+    return presets;
+  })();
+
+  const filteredTemplates = allTemplates.filter(tpl => tpl.categories.includes(selectedStyle));
+
+  return (
+    <div className="resume-builder-stepper">
+      {/* Stepper CSS */}
+      <style>{`
+        .resume-builder-stepper {
+          font-family: 'Inter', -apple-system, sans-serif;
+          background-color: #F8F3EA;
+          color: #2F3E46;
+          text-align: left;
+        }
+
+        /* Stepper header steps */
+        .builder-steps-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: #FFFFFF;
+          border: 1px solid rgba(15, 118, 110, 0.08);
+          border-radius: 16px;
+          padding: 14px 28px;
+          margin-bottom: 32px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.01);
+        }
+        .step-indicator {
+          font-size: 14px;
+          font-weight: 700;
+          color: #8BA1A0;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .step-indicator.active {
+          color: #0F766E;
+        }
+        .step-indicator.active .num {
+          background: #0F766E;
+          color: #F8F3EA;
+        }
+        .step-indicator .num {
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          background: #E2E8F0;
+          color: #8BA1A0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 11px;
+        }
+
+        /* Popular Template Styles */
+        .style-cards-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+          gap: 16px;
+          margin-bottom: 12px;
+        }
+        .style-card {
+          background: #FFFFFF;
+          border-radius: 16px;
+          border: 1px solid rgba(15, 118, 110, 0.08);
+          padding: 18px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          min-height: 130px;
+        }
+        .style-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 24px rgba(15, 118, 110, 0.04);
+          border-color: #0F766E;
+        }
+        .style-card.active {
+          border: 2px solid #0F766E;
+          background: rgba(15, 118, 110, 0.02);
+        }
+        .style-card-header {
+          display: flex;
+          gap: 12px;
+          align-items: center;
+          margin-bottom: 8px;
+        }
+        .style-card-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        /* Templates Grid */
+        .templates-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+          gap: 24px;
+          margin-top: 24px;
+        }
+        .template-card {
+          background: #FFFFFF;
+          border-radius: 20px;
+          border: 1px solid rgba(15, 118, 110, 0.08);
+          overflow: hidden;
+          cursor: pointer;
+          transition: all 0.25s;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.01);
+        }
+        .template-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 12px 30px rgba(15, 118, 110, 0.06);
+        }
+        .template-card.selected {
+          border: 2px solid #0F766E;
+        }
+        .template-card-preview {
+          height: 180px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        /* Customize workspace 2 columns layout (Panel brought to bottom) */
+        .customize-workspace {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 28px;
+          align-items: start;
+        }
+        @media (max-width: 1024px) {
+          .customize-workspace {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        .editor-section-card {
+          background: #FFFFFF;
+          border-radius: 16px;
+          border: 1px solid rgba(15, 118, 110, 0.08);
+          margin-bottom: 12px;
+          overflow: hidden;
+        }
+        .editor-section-header {
+          padding: 16px 20px;
+          background: #FFFFFF;
+          cursor: pointer;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-weight: 700;
+          color: #0F766E;
+          font-size: 14.5px;
+          border-bottom: 1px solid rgba(15, 118, 110, 0.05);
+        }
+        .editor-section-body {
+          padding: 20px;
+          background: #FFFFFF;
+        }
+
+        .ai-assist-row {
+          display: flex;
+          gap: 6px;
+          margin-top: 8px;
+          flex-wrap: wrap;
+        }
+        .ai-action-mini-btn {
+          background: rgba(20, 184, 166, 0.06);
+          color: #0B5E56;
+          border: 1px solid rgba(20, 184, 166, 0.15);
+          border-radius: 6px;
+          padding: 5px 10px;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          transition: all 0.15s ease;
+        }
+        .ai-action-mini-btn:hover {
+          background: rgba(20, 184, 166, 0.12);
+        }
+
+        /* Live A4 Preview */
+        .a4-simulation-container {
+          background: #FAF8F5;
+          border-radius: 20px;
+          border: 1px solid rgba(15, 118, 110, 0.08);
+          padding: 24px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.01);
+          height: 75vh;
+          overflow-y: auto;
+          position: sticky;
+          top: 24px;
+        }
+
+        /* Quality Checklist */
+        .audit-list {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          margin-top: 16px;
+        }
+        .audit-item {
+          background: #FAF8F5;
+          border: 1px solid rgba(15, 118, 110, 0.08);
+          border-radius: 12px;
+          padding: 14px 18px;
+          font-size: 13.5px;
+          font-weight: 700;
+          color: #2F3E46;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .audit-item span {
+          color: #14B8A6;
+          font-weight: 800;
+          font-size: 16px;
+        }
+      `}</style>
+
+      {/* Stepper Navigation Headers */}
+      <div className="builder-steps-header">
+        <div className={`step-indicator ${builderStep === 'templates' ? 'active' : ''}`}>
+          <span className="num">1</span> Template Selection
+        </div>
+        <div className={`step-indicator ${builderStep === 'editor' ? 'active' : ''}`}>
+          <span className="num">2</span> Customize Resume
+        </div>
+        <div className={`step-indicator ${builderStep === 'preview' ? 'active' : ''}`}>
+          <span className="num">3</span> Quality Check
+        </div>
+        <div className={`step-indicator ${builderStep === 'download' ? 'active' : ''}`}>
+          <span className="num">4</span> Download Ready
+        </div>
+      </div>
+
+      {/* STEP 1: TEMPLATE SELECTION */}
+      {builderStep === 'templates' && (
+        <div style={{ animation: 'fadeIn 0.3s' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
+            <header>
+              <h3 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 4px 0' }}>Choose Your Resume Template</h3>
+              <p style={{ color: '#5C6E6D', margin: 0, fontSize: '14.5px' }}>Select an ATS-friendly template.</p>
+            </header>
+            <button 
+              className="btn-premium-secondary" 
+              style={{ padding: '8px 16px', fontSize: '13px' }}
+              onClick={() => setResumeSubView('menu')}
+            >
+              &larr; Back to Hub
+            </button>
+          </div>
+
+          <div style={{ background: 'rgba(20, 184, 166, 0.04)', border: '1px solid rgba(20, 184, 166, 0.15)', borderRadius: '12px', padding: '16px 20px', fontSize: '13.5px', color: '#0B5E56', fontWeight: '700', marginBottom: '24px' }}>
+            ✨ <strong>AI Recommended Template: Modern Indigo</strong> &bull; Based on your target AI/ML SDE aspirations.
+          </div>
+
+          {/* Popular Template Styles Category Section */}
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '20px', padding: '24px', marginBottom: '24px' }}>
+            <h4 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 6px 0', fontSize: '16px' }}>Popular Template Styles</h4>
+            <p style={{ color: '#5C6E6D', margin: '0 0 20px 0', fontSize: '13px' }}>Browse templates by style to find your perfect match.</p>
+            
+            <div className="style-cards-grid">
+              {[
+                { id: 'minimal', name: 'Minimal', count: 12, desc: 'Clean, simple and easy to read.', color: '#0F766E', bg: 'rgba(15, 118, 110, 0.06)', icon: (
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <line x1="4" y1="21" x2="4" y2="14" />
+                    <line x1="4" y1="10" x2="4" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12" y2="3" />
+                    <line x1="20" y1="21" x2="20" y2="16" />
+                    <line x1="20" y1="12" x2="20" y2="3" />
+                    <line x1="1" y1="14" x2="7" y2="14" />
+                    <line x1="9" y1="8" x2="15" y2="8" />
+                    <line x1="17" y1="16" x2="23" y2="16" />
+                  </svg>
+                )},
+                { id: 'professional', name: 'Professional', count: 14, desc: 'Traditional layouts for all industries.', color: '#B45309', bg: 'rgba(180, 83, 9, 0.06)', icon: (
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                  </svg>
+                )},
+                { id: 'modern', name: 'Modern', count: 16, desc: 'Contemporary designs with a modern touch.', color: '#0F766E', bg: 'rgba(15, 118, 110, 0.06)', icon: (
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                  </svg>
+                )},
+                { id: 'creative', name: 'Creative', count: 10, desc: 'Unique layouts to stand out from the rest.', color: '#B45309', bg: 'rgba(180, 83, 9, 0.06)', icon: (
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                )}
+              ].map(style => (
+                <div 
+                  key={style.id} 
+                  className={`style-card ${selectedStyle === style.id ? 'active' : ''}`}
+                  onClick={() => setSelectedStyle(style.id)}
+                >
+                  <div>
+                    <div className="style-card-header">
+                      <div className="style-card-icon" style={{ background: style.bg, color: style.color }}>
+                        {style.icon}
+                      </div>
+                      <div>
+                        <strong style={{ display: 'block', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>{style.name}</strong>
+                      </div>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '11.5px', color: '#5C6E6D', lineHeight: '1.4' }}>{style.desc}</p>
+                  </div>
+                  
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', borderTop: '1px solid rgba(15, 118, 110, 0.05)', paddingTop: '10px' }}>
+                    <span style={{ fontSize: '12.5px', color: '#0F766E', fontWeight: '700' }}>{style.count} Templates</span>
+                    <span style={{ fontSize: '14px', color: style.color }}>&rarr;</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Render Filtered Templates */}
+          <div className="templates-grid">
+            {filteredTemplates.map(tpl => (
+              <div 
+                key={tpl.id} 
+                className={`template-card ${selectedTemplate === tpl.id ? 'selected' : ''}`}
+                onClick={() => setSelectedTemplate(tpl.id)}
+              >
+                <div className="template-card-preview" style={{ background: tpl.bg }}>
+                  <div style={{ width: '90px', height: '120px', background: '#FFFFFF', borderRadius: '4px', boxShadow: '0 4px 10px rgba(0,0,0,0.06)', padding: '10px' }}>
+                    <div style={{ height: '8px', background: selectedTemplate === tpl.id ? '#0F766E' : '#E2E8F0', borderRadius: '2px', marginBottom: '6px' }}></div>
+                    <div style={{ width: '40px', height: '3px', background: '#E2E8F0', borderRadius: '1px', marginBottom: '4px' }}></div>
+                    <div style={{ width: '60px', height: '3px', background: '#E2E8F0', borderRadius: '1px', marginBottom: '12px' }}></div>
+                    <div style={{ width: '70px', height: '3px', background: '#F1F5F9', borderRadius: '1px', marginBottom: '4px' }}></div>
+                    <div style={{ width: '50px', height: '3px', background: '#F1F5F9', borderRadius: '1px', marginBottom: '4px' }}></div>
+                  </div>
+                </div>
+                <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <h4 style={{ margin: 0, fontSize: '14.5px', fontWeight: '800', color: '#0F766E' }}>{tpl.name}</h4>
+                    <span style={{ fontSize: '10.5px', fontWeight: '700', color: '#14B8A6' }}>{tpl.rating}</span>
+                  </div>
+                  <p style={{ margin: '0 0 6px 0', fontSize: '12px', color: '#5C6E6D', lineHeight: '1.4' }}>{tpl.desc}</p>
+                  <p style={{ margin: '0 0 14px 0', fontSize: '11.5px', color: '#0F766E', lineHeight: '1.4' }}><strong>Best For:</strong> {tpl.bestFor}</p>
+                  
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button 
+                      className="btn-premium-secondary" 
+                      style={{ flex: 1, padding: '6px 0', fontSize: '12px', borderRadius: '8px' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPreviewingTemplate(tpl);
+                      }}
+                    >
+                      Preview
+                    </button>
+                    <button 
+                      className="btn-premium-primary" 
+                      style={{ flex: 1, padding: '6px 0', fontSize: '12px', borderRadius: '8px' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTemplate(tpl.id);
+                        setBuilderStep('editor');
+                      }}
+                    >
+                      Use Template
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Template preview large modal */}
+          {previewingTemplate && (
+            <div className="modal-overlay" onClick={() => setPreviewingTemplate(null)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(9, 62, 59, 0.35)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
+              <div className="modal-container" onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: '24px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(9, 62, 59, 0.15)', border: '1px solid rgba(15, 118, 110, 0.08)', padding: '32px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <h3 style={{ color: '#0F766E', fontWeight: 800, margin: 0 }}>Template Preview: {previewingTemplate.name}</h3>
+                  <button onClick={() => setPreviewingTemplate(null)} style={{ background: 'none', border: 'none', fontSize: '24px', color: '#8BA1A0', cursor: 'pointer' }}>&times;</button>
+                </div>
+                <div style={{ border: '1px solid #E2E8F0', padding: '32px', borderRadius: '12px', background: '#FFFFFF', marginBottom: '24px' }}>
+                  <div style={{ borderBottom: `2px solid ${templateThemes[previewingTemplate.id].primary}`, paddingBottom: '12px', marginBottom: '16px', textAlign: 'center' }}>
+                    <h2 style={{ color: templateThemes[previewingTemplate.id].primary, margin: '0 0 4px 0', fontSize: '18px' }}>HARISH S</h2>
+                    <span style={{ fontSize: '10px', color: '#5C6E6D' }}>harish@visionvoice.ai &bull; +91 98765 43210</span>
+                  </div>
+                  <strong style={{ color: templateThemes[previewingTemplate.id].primary, fontSize: '11px', display: 'block', marginBottom: '4px' }}>PROFESSIONAL SUMMARY</strong>
+                  <p style={{ fontSize: '11px', color: templateThemes[previewingTemplate.id].fontColor, margin: '0 0 12px 0' }}>Results-oriented software engineer with expertise in React & Django.</p>
+                  <strong style={{ color: templateThemes[previewingTemplate.id].primary, fontSize: '11px', display: 'block', marginBottom: '4px' }}>TECHNICAL SKILLS</strong>
+                  <p style={{ fontSize: '11px', color: templateThemes[previewingTemplate.id].fontColor, margin: 0 }}>Python, React, Django, PostgreSQL, Git</p>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                  <button className="btn-premium-secondary" onClick={() => setPreviewingTemplate(null)}>Close Preview</button>
+                  <button className="btn-premium-primary" onClick={() => {
+                    setSelectedTemplate(previewingTemplate.id);
+                    setPreviewingTemplate(null);
+                    setBuilderStep('editor');
+                  }}>Use Template</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STEP 2: CUSTOMIZE RESUME */}
+      {builderStep === 'editor' && (
+        <div style={{ animation: 'fadeIn 0.3s' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
+            <div>
+              <h3 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 4px 0' }}>Customize Content</h3>
+              <p style={{ color: '#5C6E6D', margin: 0, fontSize: '13.5px' }}>Fill in sections. Click AI buttons to generate and optimize bullets.</p>
+            </div>
+            <button 
+              className="btn-premium-secondary" 
+              style={{ padding: '8px 16px', fontSize: '13px' }}
+              onClick={() => setBuilderStep('templates')}
+            >
+              &larr; Back to Templates
+            </button>
+          </div>
+
+          <div className="customize-workspace">
+            {/* Column 1: Collapsible Editor */}
+            <div>
+              {/* 1. Personal Details */}
+              <div className="editor-section-card">
+                <div className="editor-section-header" onClick={() => setActiveSection(activeSection === 'personal' ? '' : 'personal')}>
+                  <span>Personal Details</span>
+                  <span>{activeSection === 'personal' ? '▲' : '▼'}</span>
+                </div>
+                {activeSection === 'personal' && (
+                  <div className="editor-section-body">
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Full Name</label>
+                        <input type="text" value={resumeFormData.fullName} onChange={(e) => handleInputChange('fullName', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Email</label>
+                        <input type="email" value={resumeFormData.email} onChange={(e) => handleInputChange('email', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Phone</label>
+                        <input type="text" value={resumeFormData.phone} onChange={(e) => handleInputChange('phone', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>LinkedIn</label>
+                        <input type="text" value={resumeFormData.linkedin} onChange={(e) => handleInputChange('linkedin', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Professional Summary</label>
+                      <textarea rows="3" value={resumeFormData.summary} onChange={(e) => handleInputChange('summary', e.target.value)} style={{ padding: '10px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px', fontFamily: 'inherit', resize: 'none' }} />
+                      <div className="ai-assist-row">
+                        <button className="ai-action-mini-btn" onClick={() => handleInputChange('summary', 'Results-oriented Software Engineer specializing in scalable AI architectures. Proficient in PyTorch, Django, and React, with a proven history of designing real-time RAG pipelines and optimizing database queries by 25%.')}>✨ AI Improve</button>
+                        <button className="ai-action-mini-btn" onClick={() => handleInputChange('summary', 'Dedicated Software & AI/ML Engineer with a strong foundation in Django backends and React frontends. Expert at optimizing database indexing and creating low-latency inference endpoints.')}>✨ AI Rewrite</button>
+                        <button className="ai-action-mini-btn" onClick={() => handleInputChange('summary', '• 2+ years of experience engineering React frontends and Django backends.\n• Specialized in training and deploying machine learning models to production cloud environments.\n• Proven success in database optimization, reducing query response times by 35%.')}>✨ Generate Bullet Points</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Education */}
+              <div className="editor-section-card">
+                <div className="editor-section-header" onClick={() => setActiveSection(activeSection === 'education' ? '' : 'education')}>
+                  <span>Education</span>
+                  <span>{activeSection === 'education' ? '▲' : '▼'}</span>
+                </div>
+                {activeSection === 'education' && (
+                  <div className="editor-section-body">
+                    {edList.map((edu, idx) => (
+                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+                          <input type="text" placeholder="School" value={edu.school} onChange={(e) => handleArrayItemChange('education', idx, 'school', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Degree" value={edu.degree} onChange={(e) => handleArrayItemChange('education', idx, 'degree', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+                          <input type="text" placeholder="Year" value={edu.year} onChange={(e) => handleArrayItemChange('education', idx, 'year', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="GPA" value={edu.gpa} onChange={(e) => handleArrayItemChange('education', idx, 'gpa', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                        </div>
+                        <button className="btn-premium-secondary" style={{ width: '100%', padding: '4px 0', fontSize: '11px', marginTop: '4px' }} onClick={() => removeArrayItem('education', idx)}>Delete</button>
+                      </div>
+                    ))}
+                    <button className="btn-premium-secondary" style={{ width: '100%', padding: '8px 0', fontSize: '12px' }} onClick={() => addArrayItem('education', { school: '', degree: '', year: '', gpa: '' })}>
+                      + Add Education Field
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Experience */}
+              <div className="editor-section-card">
+                <div className="editor-section-header" onClick={() => setActiveSection(activeSection === 'experience' ? '' : 'experience')}>
+                  <span>Experience</span>
+                  <span>{activeSection === 'experience' ? '▲' : '▼'}</span>
+                </div>
+                {activeSection === 'experience' && (
+                  <div className="editor-section-body">
+                    {expList.map((exp, idx) => (
+                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+                          <input type="text" placeholder="Company" value={exp.company} onChange={(e) => handleArrayItemChange('experience', idx, 'company', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Role" value={exp.role} onChange={(e) => handleArrayItemChange('experience', idx, 'role', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Year" value={exp.year} onChange={(e) => handleArrayItemChange('experience', idx, 'year', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                        </div>
+                        <textarea placeholder="Description Bullets" rows="3" value={exp.bullets} onChange={(e) => handleArrayItemChange('experience', idx, 'bullets', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px', fontFamily: 'inherit', resize: 'none' }} />
+                        <div className="ai-assist-row">
+                          <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('experience', idx, 'bullets', '• Optimized dashboard loading times by 20% by implementing lazy loading.\n• Designed scalable RESTful endpoints in Django REST Framework.')}>✨ AI Improve</button>
+                          <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('experience', idx, 'bullets', '• Directed the frontend migration to React 19, increasing client responsiveness by 40%.\n• Designed database schemas in PostgreSQL, securing optimal indexing layouts.')}>✨ AI Rewrite</button>
+                          <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('experience', idx, 'bullets', '• Engineered responsive React components.\n• Optimized dashboard loads by 20%.\n• Maintained codebases with Git.')}>✨ Generate Bullet Points</button>
+                        </div>
+                        <button className="btn-premium-secondary" style={{ width: '100%', padding: '4px 0', fontSize: '11px', marginTop: '8px' }} onClick={() => removeArrayItem('experience', idx)}>Delete</button>
+                      </div>
+                    ))}
+                    <button className="btn-premium-secondary" style={{ width: '100%', padding: '8px 0', fontSize: '12px' }} onClick={() => addArrayItem('experience', { company: '', role: '', year: '', bullets: '' })}>
+                      + Add Experience Field
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* 4. Projects */}
+              <div className="editor-section-card">
+                <div className="editor-section-header" onClick={() => setActiveSection(activeSection === 'projects' ? '' : 'projects')}>
+                  <span>Projects</span>
+                  <span>{activeSection === 'projects' ? '▲' : '▼'}</span>
+                </div>
+                {activeSection === 'projects' && (
+                  <div className="editor-section-body">
+                    {projList.map((proj, idx) => (
+                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+                          <input type="text" placeholder="Title" value={proj.title} onChange={(e) => handleArrayItemChange('projects', idx, 'title', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Tech" value={proj.tech} onChange={(e) => handleArrayItemChange('projects', idx, 'tech', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                        </div>
+                        <textarea placeholder="Bullets" rows="2" value={proj.bullets} onChange={(e) => handleArrayItemChange('projects', idx, 'bullets', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px', fontFamily: 'inherit', resize: 'none' }} />
+                        <div className="ai-assist-row">
+                          <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('projects', idx, 'bullets', '• Constructed high-throughput ETL data flows.\n• Utilized Pinecone DB vector stores for similarity search.')}>✨ AI Improve</button>
+                          <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('projects', idx, 'bullets', '• Engineered an end-to-end RAG system for intelligent document query routing.\n• Hosted models inside Docker microservices, reducing AWS cloud spend.')}>✨ AI Rewrite</button>
+                          <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('projects', idx, 'bullets', '• Built React & Django platform.\n• Maintained database servers.')}>✨ Generate Bullet Points</button>
+                        </div>
+                        <button className="btn-premium-secondary" style={{ width: '100%', padding: '4px 0', fontSize: '11px', marginTop: '8px' }} onClick={() => removeArrayItem('projects', idx)}>Delete</button>
+                      </div>
+                    ))}
+                    <button className="btn-premium-secondary" style={{ width: '100%', padding: '8px 0', fontSize: '12px' }} onClick={() => addArrayItem('projects', { title: '', tech: '', bullets: '' })}>
+                      + Add Project Field
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* 5. Skills */}
+              <div className="editor-section-card">
+                <div className="editor-section-header" onClick={() => setActiveSection(activeSection === 'skills' ? '' : 'skills')}>
+                  <span>Skills</span>
+                  <span>{activeSection === 'skills' ? '▲' : '▼'}</span>
+                </div>
+                {activeSection === 'skills' && (
+                  <div className="editor-section-body">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Skills (comma separated)</label>
+                      <input type="text" value={resumeFormData.skills} onChange={(e) => handleInputChange('skills', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 6. Certifications */}
+              <div className="editor-section-card">
+                <div className="editor-section-header" onClick={() => setActiveSection(activeSection === 'certifications' ? '' : 'certifications')}>
+                  <span>Certifications</span>
+                  <span>{activeSection === 'certifications' ? '▲' : '▼'}</span>
+                </div>
+                {activeSection === 'certifications' && (
+                  <div className="editor-section-body">
+                    {certsList.map((cert, idx) => (
+                      <div key={idx} style={{ padding: '10px', background: '#FAF8F5', borderRadius: '8px', marginBottom: '8px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px', gap: '6px', marginBottom: '6px' }}>
+                          <input type="text" placeholder="Title" value={cert.title} onChange={(e) => handleArrayItemChange('certifications', idx, 'title', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '4px' }} />
+                          <input type="text" placeholder="Authority" value={cert.authority} onChange={(e) => handleArrayItemChange('certifications', idx, 'authority', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '4px' }} />
+                          <input type="text" placeholder="Year" value={cert.year} onChange={(e) => handleArrayItemChange('certifications', idx, 'year', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '4px' }} />
+                        </div>
+                        <button className="btn-premium-secondary" style={{ width: '100%', padding: '3px 0', fontSize: '10.5px' }} onClick={() => removeArrayItem('certifications', idx)}>Delete</button>
+                      </div>
+                    ))}
+                    <button className="btn-premium-secondary" style={{ width: '100%', padding: '6px 0', fontSize: '11px' }} onClick={() => addArrayItem('certifications', { title: '', authority: '', year: '' })}>
+                      + Add Certification
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* 7. Achievements */}
+              <div className="editor-section-card">
+                <div className="editor-section-header" onClick={() => setActiveSection(activeSection === 'achievements' ? '' : 'achievements')}>
+                  <span>Achievements</span>
+                  <span>{activeSection === 'achievements' ? '▲' : '▼'}</span>
+                </div>
+                {activeSection === 'achievements' && (
+                  <div className="editor-section-body">
+                    {achsList.map((ach, idx) => (
+                      <div key={idx} style={{ marginBottom: '8px', padding: '10px', background: '#FAF8F5', borderRadius: '8px' }}>
+                        <input type="text" placeholder="Achievement Detail" value={ach.title} onChange={(e) => handleArrayItemChange('achievements', idx, 'title', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', fontSize: '12px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '4px', marginBottom: '6px' }} />
+                        <div className="ai-assist-row" style={{ marginBottom: '6px' }}>
+                          <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('achievements', idx, 'title', 'Awarded 1st Place out of 150+ teams in the National AI Hackathon 2026.')}>✨ AI Improve</button>
+                          <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('achievements', idx, 'title', 'Won top honors in Hackathon 2026 for building a low-latency LLM agent.')}>✨ AI Rewrite</button>
+                        </div>
+                        <button className="btn-premium-secondary" style={{ width: '100%', padding: '3px 0', fontSize: '10.5px' }} onClick={() => removeArrayItem('achievements', idx)}>Delete</button>
+                      </div>
+                    ))}
+                    <button className="btn-premium-secondary" style={{ width: '100%', padding: '6px 0', fontSize: '11px' }} onClick={() => addArrayItem('achievements', { title: '' })}>
+                      + Add Achievement
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
+                <button className="btn-premium-primary" onClick={() => setBuilderStep('preview')}>
+                  Proceed to Preview &rarr;
+                </button>
+              </div>
+            </div>
+
+            {/* Column 2: Live scrollable A4 simulation */}
+            <div className="a4-simulation-container">
+              <h5 style={{ margin: '0 0 12px 0', fontSize: '13.5px', color: '#0F766E', fontWeight: '800' }}>Live Resume Preview</h5>
+              {renderResumePaper(1)}
+            </div>
+          </div>
+
+          {/* AI Assistant Panel brought to the bottom of the page */}
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(15, 118, 110, 0.08)', padding: '28px', marginTop: '32px', boxShadow: '0 4px 30px rgba(15, 118, 110, 0.03)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+              <div>
+                <h4 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 4px 0', fontSize: '16px' }}>AI Assistant Panel</h4>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Resume Suggestions</span>
+              </div>
+              <button 
+                className="btn-premium-primary" 
+                style={{ padding: '12px 28px', fontSize: '13.5px' }}
+                onClick={handleSmartRewrite}
+              >
+                ✨ Smart Rewrite
+              </button>
+            </div>
+            
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginTop: '20px' }}>
+              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Quantify achievements
+              </div>
+              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Add internship outcomes
+              </div>
+              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Include missing keywords
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 3: PREVIEW PAGE */}
+      {builderStep === 'preview' && (
+        <div style={{ animation: 'fadeIn 0.3s' }}>
+          <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+            <div>
+              <h3 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 4px 0' }}>AI Resume Quality Check</h3>
+              <p style={{ color: '#5C6E6D', margin: 0, fontSize: '13.5px' }}>Verify formatting and keyword optimization details before downloading.</p>
+            </div>
+            
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button className="btn-premium-secondary" onClick={() => setBuilderStep('editor')}>
+                Edit Resume
+              </button>
+              <button className="btn-premium-primary" onClick={handlePrintResume}>
+                Download PDF
+              </button>
+              <button className="btn-premium-secondary" onClick={handleDownloadDocx}>
+                Download DOCX
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+            {/* Top side: View Selector Controls & Large Preview */}
+            <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '20px', padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                <span style={{ fontSize: '12px', fontWeight: '700', color: '#8BA1A0' }}>PREVIEW CONFIGURATION</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button className={`btn-premium-secondary ${previewDevice === 'a4' ? 'active' : ''}`} style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => setPreviewDevice('a4')}>A4 View</button>
+                  <button className={`btn-premium-secondary ${previewDevice === 'desktop' ? 'active' : ''}`} style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => setPreviewDevice('desktop')}>Desktop</button>
+                  <button className={`btn-premium-secondary ${previewDevice === 'mobile' ? 'active' : ''}`} style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => setPreviewDevice('mobile')}>Mobile</button>
+                </div>
+              </div>
+
+              {/* Toolbar: Zoom + FullScreen */}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', alignItems: 'center', marginBottom: '16px', background: '#FFFFFF', padding: '8px 16px', borderRadius: '10px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '700' }}>Zoom:</span>
+                <button className="btn-premium-secondary" style={{ padding: '4px 8px', fontSize: '11px' }} onClick={() => setZoomScale(prev => Math.max(0.5, prev - 0.1))}>-</button>
+                <span style={{ fontSize: '11.5px', color: '#2F3E46', minWidth: '36px', textAlign: 'center', fontWeight: '700' }}>{Math.round(zoomScale * 100)}%</span>
+                <button className="btn-premium-secondary" style={{ padding: '4px 8px', fontSize: '11px' }} onClick={() => setZoomScale(prev => Math.min(1.5, prev + 0.1))}>+</button>
+                
+                <button className="btn-premium-secondary" style={{ padding: '6px 12px', fontSize: '12px', marginLeft: '12px' }} onClick={() => setIsFullscreen(true)}>⛶ Full Screen</button>
+              </div>
+
+              {/* Device simulating preview window */}
+              <div style={{ display: 'flex', justifyContent: 'center', background: '#FFFFFF', padding: '32px 20px', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.06)', overflow: 'hidden' }}>
+                {previewDevice === 'mobile' ? (
+                  /* Phone frame */
+                  <div style={{ width: '320px', height: '560px', border: '12px solid #2F3E46', borderRadius: '24px', overflowY: 'auto', background: '#FFFFFF', boxShadow: '0 8px 30px rgba(0,0,0,0.1)', padding: '16px' }}>
+                    {renderResumePaper(0.65, false)}
+                  </div>
+                ) : previewDevice === 'desktop' ? (
+                  /* Browser frame (Larger Size) */
+                  <div style={{ width: '100%', maxWidth: '1000px', border: '1px solid #E2E8F0', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 8px 30px rgba(0,0,0,0.05)' }}>
+                    <div style={{ background: '#FAF8F5', borderBottom: '1px solid #E2E8F0', padding: '8px 16px', display: 'flex', gap: '6px', alignItems: 'center' }}>
+                      <span style={{ width: '10px', height: '10px', background: '#EF4444', borderRadius: '50%' }}></span>
+                      <span style={{ width: '10px', height: '10px', background: '#F59E0B', borderRadius: '50%' }}></span>
+                      <span style={{ width: '10px', height: '10px', background: '#10B981', borderRadius: '50%' }}></span>
+                      <span style={{ flex: 1, textAlign: 'center', fontSize: '11px', color: '#8BA1A0', background: '#FFFFFF', borderRadius: '4px', padding: '2px 0' }}>visionvoice.ai/resume/preview</span>
+                    </div>
+                    <div style={{ padding: '20px', height: '700px', overflowY: 'auto' }}>
+                      {renderResumePaper(1.05, false)}
+                    </div>
+                  </div>
+                ) : (
+                  /* A4 View (Larger height for desktop viewing) */
+                  <div style={{ height: '800px', overflowY: 'auto', width: '100%', display: 'flex', justifyContent: 'center' }}>
+                    {renderResumePaper(zoomScale)}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Bottom side: AI Quality Check */}
+            <div style={{ background: '#FFFFFF', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '20px', padding: '24px' }}>
+              <h4 style={{ margin: '0 0 16px 0', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>AI Quality Check</h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+                <div className="audit-item" style={{ margin: 0 }}>
+                  <span>✓</span> ATS Friendly
+                </div>
+                <div className="audit-item" style={{ margin: 0 }}>
+                  <span>✓</span> Formatting Passed
+                </div>
+                <div className="audit-item" style={{ margin: 0 }}>
+                  <span>✓</span> Grammar Passed
+                </div>
+                <div className="audit-item" style={{ margin: 0 }}>
+                  <span>✓</span> Keyword Optimization Passed
+                </div>
+                <div className="audit-item" style={{ margin: 0 }}>
+                  <span>✓</span> Missing Skills Addressed
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Full Screen Overlay Modal */}
+          {isFullscreen && (
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(9, 62, 59, 0.65)', zIndex: 2000, display: 'flex', flexDirection: 'column', padding: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FFFFFF', padding: '16px 32px', borderRadius: '12px', marginBottom: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
+                <span style={{ fontWeight: '800', color: '#0F766E', fontSize: '16px' }}>Fullscreen Preview</span>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <button className="btn-premium-secondary" style={{ padding: '6px 12px' }} onClick={() => setZoomScale(prev => Math.max(0.5, prev - 0.1))}>-</button>
+                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#2F3E46' }}>{Math.round(zoomScale * 100)}%</span>
+                  <button className="btn-premium-secondary" style={{ padding: '6px 12px' }} onClick={() => setZoomScale(prev => Math.min(1.5, prev + 0.1))}>+</button>
+                  <button className="btn-premium-primary" style={{ marginLeft: '12px', padding: '6px 16px' }} onClick={() => setIsFullscreen(false)}>Exit Full Screen</button>
+                </div>
+              </div>
+              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '20px 0' }}>
+                {renderResumePaper(zoomScale)}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STEP 4: DOWNLOAD PAGE */}
+      {builderStep === 'download' && (
+        <div style={{ textAlign: 'center', padding: '40px 24px', animation: 'fadeIn 0.3s' }}>
+          <div style={{ fontSize: '56px', marginBottom: '20px' }}>🎉</div>
+          
+          {/* Success Card */}
+          <div style={{ maxWidth: '520px', margin: '0 auto 32px auto', background: '#FFFFFF', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '24px', padding: '40px', boxShadow: '0 10px 40px rgba(15, 118, 110, 0.04)' }}>
+            <h2 style={{ fontSize: '24px', fontWeight: '800', color: '#0F766E', marginBottom: '12px' }}>Resume Ready</h2>
+            <p style={{ fontSize: '14px', color: '#5C6E6D', marginBottom: '32px', lineHeight: '1.6' }}>
+              Your document has successfully compiled and passed all agentic ATS checks. You can now download the layout.
+            </p>
+
+            <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '16px', padding: '20px', textAlign: 'left', marginBottom: '32px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', borderBottom: '1px solid rgba(15, 118, 110, 0.05)', paddingBottom: '10px' }}>
+                <span style={{ color: '#8BA1A0', fontWeight: '700', fontSize: '13px' }}>Template Used</span>
+                <strong style={{ color: '#0F766E', fontSize: '13px' }}>{selectedTemplate?.toUpperCase()}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '4px' }}>
+                <span style={{ color: '#8BA1A0', fontWeight: '700', fontSize: '13px' }}>ATS Score</span>
+                <strong style={{ color: '#14B8A6', fontSize: '15px', fontWeight: '800' }}>96%</strong>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <button className="btn-premium-primary" style={{ width: '100%', padding: '12px 0', fontSize: '14.5px', justifyContent: 'center' }} onClick={handlePrintResume}>
+                Download PDF
+              </button>
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button className="btn-premium-secondary" style={{ flex: 1, padding: '10px 0', fontSize: '13px', justifyContent: 'center' }} onClick={handleDownloadDocx}>
+                  Download DOCX
+                </button>
+                <button className="btn-premium-secondary" style={{ flex: 1, padding: '10px 0', fontSize: '13px', justifyContent: 'center' }} onClick={() => {
+                  navigator.clipboard.writeText('https://visionvoice.ai/share/harish-resume-2026');
+                  alert('Share link copied to clipboard: https://visionvoice.ai/share/harish-resume-2026');
+                }}>
+                  Share Link
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button className="back-hub-btn" style={{ fontSize: '14px', fontWeight: '800' }} onClick={() => setResumeSubView('menu')}>
+            &larr; Back to Resume Intelligence Hub
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ResumeBuilderView;

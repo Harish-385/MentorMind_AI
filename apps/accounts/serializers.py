@@ -1,0 +1,85 @@
+from django.contrib.auth.models import User
+from rest_framework import serializers
+from .models import StudentProfile
+
+
+class StudentProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentProfile
+        fields = [
+            "register_number",
+            "full_name",
+            "college",
+            "department",
+            "cgpa",
+            "graduation_year",
+            "career_goal",
+            "target_role",
+            "current_skills",
+            "education_level",
+            "years_of_experience",
+            "xp",
+            "streak",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["created_at", "updated_at"]
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """User info + nested profile returned after login / register."""
+    profile = StudentProfileSerializer(source="student_profile", read_only=True)
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "first_name", "last_name", "profile"]
+
+
+class RegisterSerializer(serializers.Serializer):
+    """Validate + create a new student account."""
+    username = serializers.CharField(max_length=150)
+    email = serializers.EmailField()
+    register_number = serializers.CharField(max_length=50)
+    password = serializers.CharField(write_only=True)
+    confirm_password = serializers.CharField(write_only=True)
+
+    def validate_username(self, value):
+        if User.objects.filter(username=value).exists():
+            raise serializers.ValidationError("This username is already taken.")
+        return value
+
+    def validate_email(self, value):
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return value
+
+    def validate_register_number(self, value):
+        if StudentProfile.objects.filter(register_number=value).exists():
+            raise serializers.ValidationError("This register number is already registered.")
+        return value
+
+    def validate(self, attrs):
+        if attrs["password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({"confirm_password": "Passwords do not match."})
+        return attrs
+
+    def create(self, validated_data):
+        validated_data.pop("confirm_password")
+        register_number = validated_data.pop("register_number")
+
+        user = User.objects.create_user(
+            username=validated_data["username"],
+            email=validated_data["email"],
+            password=validated_data["password"],
+        )
+        StudentProfile.objects.create(
+            user=user,
+            register_number=register_number,
+        )
+        return user
+
+
+class LoginSerializer(serializers.Serializer):
+    """Login using register_number + password."""
+    register_number = serializers.CharField(max_length=50)
+    password = serializers.CharField(write_only=True)
