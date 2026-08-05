@@ -4,27 +4,27 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
   // Navigation & Category states
   const [activeCategory, setActiveCategory] = useState('self_introduction'); // self_introduction, project_explanation, technical, group_discussion, leadership, workplace
   const [difficulty, setDifficulty] = useState('Medium'); // Easy, Medium, Hard
-  
+
   // Real daily challenge states from backend
   const [challengeData, setChallengeData] = useState(null);
   const [challengeCompleted, setChallengeCompleted] = useState(false);
   const [streakCount, setStreakCount] = useState(0);
   const [userXp, setUserXp] = useState(0);
   const [activityHistory, setActivityHistory] = useState([]);
-  
+
   // Reading challenge states
   const [isReading, setIsReading] = useState(false);
   const [isReadingPaused, setIsReadingPaused] = useState(false);
   const [scrollOffset, setScrollOffset] = useState(0);
   const [readingFeedback, setReadingFeedback] = useState(null);
-  
+
   // Video challenge states
   const [isRecording, setIsRecording] = useState(false);
   const [isRecordingPaused, setIsRecordingPaused] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
   const [showRecordingWorkspace, setShowRecordingWorkspace] = useState(false);
   const [videoFeedback, setVideoFeedback] = useState(null);
-  
+
   // Calendar states
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
@@ -57,7 +57,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
       vocab: "Intermediate"
     },
     project_explanation: {
-      text: "One of my major engineering projects is VisionVoice AI, an AI-powered career readiness platform. The platform is built using React with Vanilla CSS on the frontend and Django REST Framework on the backend. It integrates with large language models to assess student resumes, calculate mock interview placement scores, and deliver real-time communication feedback.",
+      text: "One of my major engineering projects is Learn2Lead AI, an AI-powered career readiness platform. The platform is built using React with Vanilla CSS on the frontend and Django REST Framework on the backend. It integrates with large language models to assess student resumes, calculate mock interview placement scores, and deliver real-time communication feedback.",
       vocab: "Advanced"
     },
     technical: {
@@ -80,7 +80,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
 
   const currentPassage = passages[activeCategory] || passages.self_introduction;
   const wordCount = currentPassage.text.split(' ').length;
-  const estTime = Math.ceil(wordCount / 130); 
+  const estTime = Math.ceil(wordCount / 130);
 
   // Initialize and load challenge details from backend
   useEffect(() => {
@@ -146,7 +146,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
       const speed = difficulty === 'Easy' ? 0.3 : difficulty === 'Medium' ? 0.6 : 1.0;
       scrollIntervalRef.current = setInterval(() => {
         setScrollOffset(prev => {
-          const maxScroll = scrollerContainerRef.current 
+          const maxScroll = scrollerContainerRef.current
             ? scrollerContainerRef.current.scrollHeight - scrollerContainerRef.current.clientHeight
             : 200;
           if (prev >= maxScroll + 20) {
@@ -409,7 +409,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
     const formattedStr = `2026-06-${day.toString().padStart(2, '0')}`;
     setSelectedDate(formattedStr);
     const dayItem = activityHistory.find(a => a.date === formattedStr);
-    
+
     if (dayItem && dayItem.has_completed_challenge) {
       const dateVideo = challengeVideos[formattedStr] || "https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-typing-on-a-computer-keyboard-40612-large.mp4";
       setActiveSessionDetail({
@@ -447,7 +447,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
         .dc-title-group h2 {
           font-size: 22px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 4px 0;
           letter-spacing: -0.5px;
         }
@@ -459,7 +459,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
         .streak-progress-card {
           background: #FFFFFF;
           border-radius: 12px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 12px 16px;
           box-shadow: 0 4px 20px rgba(0,0,0,0.01);
           display: flex;
@@ -468,8 +468,8 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
           min-width: 280px;
         }
         .streak-flame-badge {
-          background: rgba(20, 184, 166, 0.06);
-          border: 1px solid rgba(20, 184, 166, 0.15);
+          background: rgba(46, 49, 53, 0.06);
+          border: 1px solid rgba(46, 49, 53, 0.15);
           width: 48px;
           height: 48px;
           border-radius: 10px;
@@ -477,7 +477,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          color: #0F766E;
+          color: #2E3135;
           font-weight: 800;
           font-size: 11px;
         }
@@ -493,15 +493,15 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
         .dc-card {
           background: #FFFFFF;
           border-radius: 12px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 18px;
-          box-shadow: 0 4px 30px rgba(15, 118, 110, 0.03);
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
           box-sizing: border-box;
         }
         .dc-card h3 {
           font-size: 17px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 4px 0;
         }
         .dc-card-subtitle {
@@ -511,7 +511,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
           display: block;
         }
         .reading-scroll-box {
-          border: 1px solid rgba(15, 118, 110, 0.1);
+          border: 1px solid rgba(46, 49, 53, 0.1);
           border-radius: 12px;
           padding: 24px;
           background: #FAF8F5;
@@ -535,7 +535,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
         }
         .passage-tab-btn {
           background: #FFFFFF;
-          border: 1px solid rgba(15, 118, 110, 0.12);
+          border: 1px solid rgba(46, 49, 53, 0.12);
           color: #5C6E6D;
           border-radius: 8px;
           padding: 5px 10px;
@@ -545,9 +545,9 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
           transition: all 0.2s;
         }
         .passage-tab-btn.active {
-          background: #0F766E;
+          background: #2E3135;
           color: #FFFFFF;
-          border-color: #0F766E;
+          border-color: #2E3135;
         }
         .stats-chips-row {
           display: flex;
@@ -556,8 +556,8 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
           flex-wrap: wrap;
         }
         .stats-chip {
-          background: rgba(15, 118, 110, 0.05);
-          color: #0F766E;
+          background: rgba(46, 49, 53, 0.05);
+          color: #2E3135;
           border-radius: 6px;
           padding: 4px 8px;
           font-size: 11px;
@@ -650,22 +650,22 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
           transition: all 0.15s;
         }
         .calendar-day-tile:hover {
-          background: rgba(15, 118, 110, 0.05);
-          border-color: rgba(15, 118, 110, 0.15);
+          background: rgba(46, 49, 53, 0.05);
+          border-color: rgba(46, 49, 53, 0.15);
         }
         .calendar-day-tile.highlighted {
-          background: linear-gradient(135deg, #0F766E 0%, #EAB308 100%);
+          background: linear-gradient(135deg, #2E3135 0%, #EAB308 100%);
           color: #FFFFFF;
           border: 1px solid #EAB308;
-          box-shadow: 0 4px 10px rgba(15, 118, 110, 0.2);
+          box-shadow: 0 4px 10px rgba(46, 49, 53, 0.2);
         }
         .calendar-day-tile.selected {
-          border: 2px solid #0F766E;
+          border: 2px solid #2E3135;
           font-weight: 900;
         }
         .transcription-box {
           background: #FAF8F5;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           border-radius: 12px;
           padding: 14px 18px;
           font-size: 13.5px;
@@ -701,7 +701,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
               <span>Level {Math.floor(userXp / 500) + 1} SDE Coach</span>
               <span>{userXp % 500}/500 XP</span>
             </div>
-            <div style={{ height: '6px', background: 'rgba(15,118,110,0.1)', borderRadius: '3px', overflow: 'hidden', marginBottom: '8px' }}>
+            <div style={{ height: '6px', background: 'rgba(46, 49, 53,0.1)', borderRadius: '3px', overflow: 'hidden', marginBottom: '8px' }}>
               <div style={{ height: '100%', background: '#14B8A6', width: `${(userXp % 500) / 5}%`, borderRadius: '3px' }}></div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -732,7 +732,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             width: '100%',
             maxWidth: '550px',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)',
-            border: '1px solid rgba(15, 118, 110, 0.1)',
+            border: '1px solid rgba(46, 49, 53, 0.1)',
             padding: '20px',
             position: 'relative',
             textAlign: 'left'
@@ -754,10 +754,10 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             >
               &times;
             </button>
-            
-            <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0F766E' }}>Agile Activity Calendar</h3>
+
+            <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#2E3135' }}>Agile Activity Calendar</h3>
             <span className="dc-card-subtitle" style={{ marginBottom: '16px' }}>Click highlighted days to view past recordings and evaluations.</span>
-            
+
             <div className="calendar-grid">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
                 <div key={d} className="calendar-day-header">{d}</div>
@@ -766,10 +766,10 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
                 const formattedStr = `2026-06-${day.toString().padStart(2, '0')}`;
                 const dayItem = activityHistory.find(a => a.date === formattedStr);
                 const isToday = new Date().getDate() === day;
-                
+
                 return (
-                  <div 
-                    key={day} 
+                  <div
+                    key={day}
                     className={`calendar-day-tile ${dayItem && dayItem.has_completed_challenge ? 'highlighted' : ''} ${isToday ? 'selected' : ''}`}
                     onClick={() => handleDateClick(day)}
                   >
@@ -790,9 +790,9 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             <h3>2-Minute Speaking Challenge</h3>
             <span className="dc-card-subtitle">Record a video response and receive AI coaching.</span>
 
-            <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '12px', padding: '16px', marginBottom: '20px' }}>
+            <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '12px', padding: '16px', marginBottom: '20px' }}>
               <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>Today's Speaking Topic</span>
-              <strong style={{ fontSize: '15px', color: '#0F766E', display: 'block', lineHeight: '1.4' }}>"Describe a challenging technical bug you resolved in your final year project, and explain the steps."</strong>
+              <strong style={{ fontSize: '15px', color: '#2E3135', display: 'block', lineHeight: '1.4' }}>"Describe a challenging technical bug you resolved in your final year project, and explain the steps."</strong>
             </div>
 
             {/* Video preview workspace */}
@@ -837,7 +837,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             {/* Spoken Transcript Review */}
             {isReviewing && liveTranscript && (
               <div className="transcription-box" style={{ marginTop: '16px' }}>
-                <span style={{ fontSize: '11px', fontWeight: '800', color: '#0F766E', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Your Spoken Transcript</span>
+                <span style={{ fontSize: '11px', fontWeight: '800', color: '#2E3135', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Your Spoken Transcript</span>
                 "{liveTranscript}"
               </div>
             )}
@@ -850,25 +850,25 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
               </button>
             ) : isReviewing ? (
               <div style={{ display: 'flex', gap: '12px' }}>
-                <button 
-                  className="btn-premium-secondary" 
-                  style={{ flex: 1, padding: '12px 0', justifyContent: 'center' }} 
+                <button
+                  className="btn-premium-secondary"
+                  style={{ flex: 1, padding: '12px 0', justifyContent: 'center' }}
                   onClick={handleRestartChallenge}
                 >
                   🔄 Restart
                 </button>
-                <button 
-                  className="btn-premium-primary" 
-                  style={{ flex: 1, padding: '12px 0', justifyContent: 'center' }} 
+                <button
+                  className="btn-premium-primary"
+                  style={{ flex: 1, padding: '12px 0', justifyContent: 'center' }}
                   onClick={handleSubmitChallenge}
                 >
                   🚀 Submit
                 </button>
               </div>
             ) : (
-              <button 
-                className="btn-premium-primary" 
-                style={{ width: '100%', padding: '12px 0', justifyContent: 'center', opacity: challengeCompleted ? 0.6 : 1, cursor: challengeCompleted ? 'not-allowed' : 'pointer' }} 
+              <button
+                className="btn-premium-primary"
+                style={{ width: '100%', padding: '12px 0', justifyContent: 'center', opacity: challengeCompleted ? 0.6 : 1, cursor: challengeCompleted ? 'not-allowed' : 'pointer' }}
                 onClick={challengeCompleted ? undefined : handleStartRecording}
                 disabled={challengeCompleted}
               >
@@ -878,16 +878,16 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
 
             {/* Video Challenge Feedback Cards */}
             {videoFeedback && (
-              <div style={{ borderTop: '1px solid rgba(15, 118, 110, 0.08)', paddingTop: '16px', marginTop: '16px' }}>
+              <div style={{ borderTop: '1px solid rgba(46, 49, 53, 0.08)', paddingTop: '16px', marginTop: '16px' }}>
                 <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <strong style={{ fontSize: '13.5px', color: '#0F766E' }}>Video Speech Feedback</strong>
-                  <span style={{ background: 'rgba(20, 184, 166, 0.08)', color: '#0F766E', fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: '4px' }}>+{videoFeedback.xp} XP Awarded!</span>
+                  <strong style={{ fontSize: '13.5px', color: '#2E3135' }}>Video Speech Feedback</strong>
+                  <span style={{ background: 'rgba(46, 49, 53, 0.08)', color: '#2E3135', fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: '4px' }}>+{videoFeedback.xp} XP Awarded!</span>
                 </div>
                 <div className="feedback-simple-row">
                   <div className="feedback-simple-chip passed">
                     <strong>Speech Score: {videoFeedback.overall}% &bull; Fluency: {videoFeedback.fluency}%</strong>
                   </div>
-                  <div className="feedback-simple-chip warn" style={{ background: '#FAF8F5', color: '#2F3E46', border: '1px solid rgba(15, 118, 110, 0.06)' }}>
+                  <div className="feedback-simple-chip warn" style={{ background: '#FAF8F5', color: '#2F3E46', border: '1px solid rgba(46, 49, 53, 0.06)' }}>
                     {videoFeedback.feedback}
                   </div>
                 </div>
@@ -903,11 +903,11 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
         <div className="dc-card">
           <h3>Daily Rewards</h3>
           <span className="dc-card-subtitle">Your streak progress stats and XP counts.</span>
-          
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
               <span style={{ color: '#5C6E6D', fontWeight: '600' }}>XP Level</span>
-              <strong style={{ color: '#0F766E' }}>Level {Math.floor(userXp / 500) + 1}</strong>
+              <strong style={{ color: '#2E3135' }}>Level {Math.floor(userXp / 500) + 1}</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
               <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Current Streak</span>
@@ -915,35 +915,35 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
               <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Daily Status</span>
-              <strong style={{ color: '#0F766E' }}>{challengeCompleted ? 'Completed' : '0/1 Completed'}</strong>
+              <strong style={{ color: '#2E3135' }}>{challengeCompleted ? 'Completed' : '0/1 Completed'}</strong>
             </div>
             <div style={{ borderTop: '1px solid #F8F3EA', paddingTop: '10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginBottom: '4px' }}>
                 <span>Weekly Streak Goal Progress</span>
                 <span>{streakCount}/7 days</span>
               </div>
-              <div style={{ height: '6px', background: 'rgba(15,118,110,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
-                <div style={{ height: '100%', background: '#0F766E', width: `${Math.min(100, (streakCount / 7) * 100)}%`, borderRadius: '3px' }}></div>
+              <div style={{ height: '6px', background: 'rgba(46, 49, 53,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                <div style={{ height: '100%', background: '#2E3135', width: `${Math.min(100, (streakCount / 7) * 100)}%`, borderRadius: '3px' }}></div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Card 2: AI Coach Card */}
-        <div className="dc-card" style={{ background: 'rgba(20, 184, 166, 0.03)', borderLeft: '4px solid #14B8A6' }}>
+        <div className="dc-card" style={{ background: 'rgba(46, 49, 53, 0.03)', borderLeft: '4px solid #14B8A6' }}>
           <h3>AI Coach Advice</h3>
           <span className="dc-card-subtitle">Real-time placement communication coach remarks.</span>
-          
+
           <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
             <div style={{ fontSize: '32px' }}>💡</div>
             <div style={{ flex: 1 }}>
               <p style={{ margin: '0 0 12px 0', fontSize: '14px', lineHeight: '1.6', color: '#2F3E46', fontStyle: 'italic' }}>
-                {challengeCompleted 
+                {challengeCompleted
                   ? "Great effort practicing today! Daily speak training builds vocal rhythm and pacing confidence for interviews."
                   : "Practice today's challenge by speaking or reading aloud. Completing challenges rewards you with XP and increments your placement readiness."
                 }
               </p>
-              <div style={{ background: '#FFFFFF', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(20, 184, 166, 0.15)', fontSize: '12px', color: '#0F766E' }}>
+              <div style={{ background: '#FFFFFF', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(46, 49, 53, 0.15)', fontSize: '12px', color: '#2E3135' }}>
                 <strong>Current Focus:</strong> {challengeCompleted ? "Leadership Communication Challenge tomorrow." : "Practice today's SDE Fluency passage."}
               </div>
             </div>
@@ -971,7 +971,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             maxHeight: '90vh',
             overflowY: 'auto',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)',
-            border: '1px solid rgba(15, 118, 110, 0.1)',
+            border: '1px solid rgba(46, 49, 53, 0.1)',
             padding: '24px',
             position: 'relative',
             textAlign: 'left'
@@ -993,12 +993,12 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             >
               &times;
             </button>
-            
-            <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#0F766E' }}>
+
+            <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#2E3135' }}>
               Challenge Recording - {activeSessionDetail.date}
             </h3>
             <span className="dc-card-subtitle" style={{ marginBottom: '16px' }}>Play your past daily challenge recording and view AI feedback.</span>
-            
+
             {/* Video Player */}
             <div style={{
               borderRadius: '12px',
@@ -1018,11 +1018,11 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
                 <span style={{ color: '#8BA1A0', fontWeight: '600' }}>Topic</span>
-                <strong style={{ color: '#0F766E' }}>{activeSessionDetail.topic}</strong>
+                <strong style={{ color: '#2E3135' }}>{activeSessionDetail.topic}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
                 <span style={{ color: '#8BA1A0', fontWeight: '600' }}>Speaking Duration</span>
-                <strong style={{ color: '#0F766E' }}>{activeSessionDetail.duration} mins</strong>
+                <strong style={{ color: '#2E3135' }}>{activeSessionDetail.duration} mins</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
                 <span style={{ color: '#8BA1A0', fontWeight: '600' }}>Strengths</span>
@@ -1032,9 +1032,9 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
                 <span style={{ color: '#8BA1A0', fontWeight: '600' }}>Improvement Areas</span>
                 <strong style={{ color: '#F59E0B' }}>{activeSessionDetail.improve}</strong>
               </div>
-              
+
               <div style={{
-                background: 'rgba(20, 184, 166, 0.04)',
+                background: 'rgba(46, 49, 53, 0.04)',
                 borderLeft: '4px solid #14B8A6',
                 padding: '12px',
                 borderRadius: '0 8px 8px 0',

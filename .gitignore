@@ -1,6 +1,11 @@
 # Environment
 .env
 .env.*
+!.env.example
+!frontend/.env.example
+
+# Collected static files (generated at deploy time)
+staticfiles/
 
 # Python
 __pycache__/

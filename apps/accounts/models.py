@@ -52,3 +52,18 @@ class StudentProfile(models.Model):
     class Meta:
         verbose_name = "Student Profile"
         verbose_name_plural = "Student Profiles"
+
+
+class Notification(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user_notifications')
+    title = models.CharField(max_length=255)
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.title} — {self.user.username}"
+
+    class Meta:
+        ordering = ['-created_at']
+

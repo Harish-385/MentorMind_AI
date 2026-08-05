@@ -41,13 +41,13 @@ const Resume = ({
     linkedin: 'linkedin.com/in/harish-s',
     summary: 'Proactive Software Engineer with experience in Python, Django, SQL, and React. Passionate about building robust AI-driven web applications.',
     education: [
-      { school: 'VisionVoice Institute', degree: 'B.E. Computer Science', year: '2026', gpa: '8.8 CGPA' }
+      { school: 'Learn2Lead Institute', degree: 'B.E. Computer Science', year: '2026', gpa: '8.8 CGPA' }
     ],
     experience: [
       { company: 'TechSolutions Inc', role: 'Frontend Developer Intern', year: '2025 - Present', bullets: 'Built responsive React components with Vite.\nOptimized dashboard load times by 20%.' }
     ],
     projects: [
-      { title: 'VisionVoice AI Portal', tech: 'React, Django, PostgreSQL, Groq', bullets: 'Designed and deployed a smart interview prep portal.' }
+      { title: 'Learn2Lead AI Portal', tech: 'React, Django, PostgreSQL, Groq', bullets: 'Designed and deployed a smart interview prep portal.' }
     ],
     skills: 'React, JavaScript, Python, Django, SQL, PostgreSQL, HTML, CSS, Git'
   });
@@ -107,7 +107,7 @@ const Resume = ({
         let historyData = {};
         try {
           historyData = await historyRes.json();
-        } catch (e) {}
+        } catch (e) { }
         if (historyRes.ok && historyData.history) {
           setResumeHistory(historyData.history);
         }
@@ -158,7 +158,7 @@ const Resume = ({
         let analysisData = {};
         try {
           analysisData = await analysisRes.json();
-        } catch (e) {}
+        } catch (e) { }
         if (analysisRes.ok) {
           if (analysisData.latest_analysis) setLatestAnalysis(analysisData.latest_analysis);
           if (analysisData.history) setResumeHistory(analysisData.history);
@@ -177,37 +177,37 @@ const Resume = ({
   const handlePrintResume = async () => {
     // Choose theme colors based on selected template
     const themes = {
-      teal:      { primary: '#0F766E', secondary: '#E6F4F1', accent: '#14B8A6' },
-      indigo:    { primary: '#4F46E5', secondary: '#EEF2FF', accent: '#6366F1' },
-      crimson:   { primary: '#BE123C', secondary: '#FFF1F2', accent: '#E11D48' },
-      charcoal:  { primary: '#374151', secondary: '#F3F4F6', accent: '#6B7280' },
-      slate:     { primary: '#475569', secondary: '#F1F5F9', accent: '#64748B' },
-      mono:      { primary: '#0F0F0F', secondary: '#F9FAFB', accent: '#374151' },
-      emerald:   { primary: '#059669', secondary: '#ECFDF5', accent: '#10B981' },
-      stone:     { primary: '#57534E', secondary: '#F5F5F4', accent: '#78716C' },
-      olive:     { primary: '#65A30D', secondary: '#F7FEE7', accent: '#84CC16' },
-      mint:      { primary: '#10B981', secondary: '#F0FDF4', accent: '#34D399' },
-      lavender:  { primary: '#7C3AED', secondary: '#F5F3FF', accent: '#A78BFA' },
-      cyan:      { primary: '#0891B2', secondary: '#ECFEFF', accent: '#22D3EE' },
-      silver:    { primary: '#4B5563', secondary: '#F3F4F6', accent: '#9CA3AF' },
-      copper:    { primary: '#B45309', secondary: '#FFF7ED', accent: '#F59E0B' },
-      amber:     { primary: '#D97706', secondary: '#FEF3C7', accent: '#F59E0B' },
-      cobalt:    { primary: '#1D4ED8', secondary: '#EFF6FF', accent: '#3B82F6' },
-      bronze:    { primary: '#78350F', secondary: '#FEF3C7', accent: '#B45309' },
-      navy:      { primary: '#1E3A8A', secondary: '#EFF6FF', accent: '#3B82F6' },
-      gold:      { primary: '#B45309', secondary: '#FEFDF0', accent: '#D97706' },
+      teal: { primary: '#2E3135', secondary: '#E6F4F1', accent: '#14B8A6' },
+      indigo: { primary: '#4F46E5', secondary: '#EEF2FF', accent: '#6366F1' },
+      crimson: { primary: '#BE123C', secondary: '#FFF1F2', accent: '#E11D48' },
+      charcoal: { primary: '#374151', secondary: '#F3F4F6', accent: '#6B7280' },
+      slate: { primary: '#475569', secondary: '#F1F5F9', accent: '#64748B' },
+      mono: { primary: '#0F0F0F', secondary: '#F9FAFB', accent: '#374151' },
+      emerald: { primary: '#059669', secondary: '#ECFDF5', accent: '#10B981' },
+      stone: { primary: '#57534E', secondary: '#F5F5F4', accent: '#78716C' },
+      olive: { primary: '#65A30D', secondary: '#F7FEE7', accent: '#84CC16' },
+      mint: { primary: '#10B981', secondary: '#F0FDF4', accent: '#34D399' },
+      lavender: { primary: '#7C3AED', secondary: '#F5F3FF', accent: '#A78BFA' },
+      cyan: { primary: '#0891B2', secondary: '#ECFEFF', accent: '#22D3EE' },
+      silver: { primary: '#4B5563', secondary: '#F3F4F6', accent: '#9CA3AF' },
+      copper: { primary: '#B45309', secondary: '#FFF7ED', accent: '#F59E0B' },
+      amber: { primary: '#D97706', secondary: '#FEF3C7', accent: '#F59E0B' },
+      cobalt: { primary: '#1D4ED8', secondary: '#EFF6FF', accent: '#3B82F6' },
+      bronze: { primary: '#78350F', secondary: '#FEF3C7', accent: '#B45309' },
+      navy: { primary: '#1E3A8A', secondary: '#EFF6FF', accent: '#3B82F6' },
+      gold: { primary: '#B45309', secondary: '#FEFDF0', accent: '#D97706' },
       teal_dark: { primary: '#0D9488', secondary: '#F0FDFA', accent: '#14B8A6' },
-      platinum:  { primary: '#6B7280', secondary: '#F9FAFB', accent: '#9CA3AF' },
-      sand:      { primary: '#A27B5C', secondary: '#FDFBF7', accent: '#C8B6A6' },
-      sky:       { primary: '#0284C7', secondary: '#F0F9FF', accent: '#38BDF8' },
-      violet:    { primary: '#7C3AED', secondary: '#FAF5FF', accent: '#A78BFA' },
-      ruby:      { primary: '#E11D48', secondary: '#FFF1F2', accent: '#F43F5E' },
-      plum:      { primary: '#9333EA', secondary: '#FDF4FF', accent: '#C084FC' },
-      peach:     { primary: '#EA580C', secondary: '#FFF7ED', accent: '#FB923C' },
-      rust:      { primary: '#C2410C', secondary: '#FFF8F6', accent: '#F97316' },
-      forest:    { primary: '#15803D', secondary: '#F0FDF4', accent: '#22C55E' },
-      rose:      { primary: '#E11D48', secondary: '#FFF1F2', accent: '#F43F5E' },
-      sunset:    { primary: '#EA580C', secondary: '#FFF8F0', accent: '#FB923C' }
+      platinum: { primary: '#6B7280', secondary: '#F9FAFB', accent: '#9CA3AF' },
+      sand: { primary: '#A27B5C', secondary: '#FDFBF7', accent: '#C8B6A6' },
+      sky: { primary: '#0284C7', secondary: '#F0F9FF', accent: '#38BDF8' },
+      violet: { primary: '#7C3AED', secondary: '#FAF5FF', accent: '#A78BFA' },
+      ruby: { primary: '#E11D48', secondary: '#FFF1F2', accent: '#F43F5E' },
+      plum: { primary: '#9333EA', secondary: '#FDF4FF', accent: '#C084FC' },
+      peach: { primary: '#EA580C', secondary: '#FFF7ED', accent: '#FB923C' },
+      rust: { primary: '#C2410C', secondary: '#FFF8F6', accent: '#F97316' },
+      forest: { primary: '#15803D', secondary: '#F0FDF4', accent: '#22C55E' },
+      rose: { primary: '#E11D48', secondary: '#FFF1F2', accent: '#F43F5E' },
+      sunset: { primary: '#EA580C', secondary: '#FFF8F0', accent: '#FB923C' }
     };
     const { primary: primaryColor, secondary: secondaryColor, accent: accentColor } = themes[selectedTemplate] || themes.teal;
 
@@ -414,11 +414,11 @@ const Resume = ({
       element.innerHTML = htmlContent;
 
       const opt = {
-        margin:       10,
-        filename:     `${(resumeFormData.fullName || 'Resume').replace(/\s+/g, '_')}_Resume.pdf`,
-        image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2, useCORS: true },
-        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        margin: 10,
+        filename: `${(resumeFormData.fullName || 'Resume').replace(/\s+/g, '_')}_Resume.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
       html2pdf().set(opt).from(element).save();
@@ -437,37 +437,37 @@ const Resume = ({
   const handleDownloadDocx = () => {
     // Choose theme colors based on selected template
     const themes = {
-      teal:      { primary: '#0F766E', secondary: '#E6F4F1', accent: '#14B8A6' },
-      indigo:    { primary: '#4F46E5', secondary: '#EEF2FF', accent: '#6366F1' },
-      crimson:   { primary: '#BE123C', secondary: '#FFF1F2', accent: '#E11D48' },
-      charcoal:  { primary: '#374151', secondary: '#F3F4F6', accent: '#6B7280' },
-      slate:     { primary: '#475569', secondary: '#F1F5F9', accent: '#64748B' },
-      mono:      { primary: '#0F0F0F', secondary: '#F9FAFB', accent: '#374151' },
-      emerald:   { primary: '#059669', secondary: '#ECFDF5', accent: '#10B981' },
-      stone:     { primary: '#57534E', secondary: '#F5F5F4', accent: '#78716C' },
-      olive:     { primary: '#65A30D', secondary: '#F7FEE7', accent: '#84CC16' },
-      mint:      { primary: '#10B981', secondary: '#F0FDF4', accent: '#34D399' },
-      lavender:  { primary: '#7C3AED', secondary: '#F5F3FF', accent: '#A78BFA' },
-      cyan:      { primary: '#0891B2', secondary: '#ECFEFF', accent: '#22D3EE' },
-      silver:    { primary: '#4B5563', secondary: '#F3F4F6', accent: '#9CA3AF' },
-      copper:    { primary: '#B45309', secondary: '#FFF7ED', accent: '#F59E0B' },
-      amber:     { primary: '#D97706', secondary: '#FEF3C7', accent: '#F59E0B' },
-      cobalt:    { primary: '#1D4ED8', secondary: '#EFF6FF', accent: '#3B82F6' },
-      bronze:    { primary: '#78350F', secondary: '#FEF3C7', accent: '#B45309' },
-      navy:      { primary: '#1E3A8A', secondary: '#EFF6FF', accent: '#3B82F6' },
-      gold:      { primary: '#B45309', secondary: '#FEFDF0', accent: '#D97706' },
+      teal: { primary: '#2E3135', secondary: '#E6F4F1', accent: '#14B8A6' },
+      indigo: { primary: '#4F46E5', secondary: '#EEF2FF', accent: '#6366F1' },
+      crimson: { primary: '#BE123C', secondary: '#FFF1F2', accent: '#E11D48' },
+      charcoal: { primary: '#374151', secondary: '#F3F4F6', accent: '#6B7280' },
+      slate: { primary: '#475569', secondary: '#F1F5F9', accent: '#64748B' },
+      mono: { primary: '#0F0F0F', secondary: '#F9FAFB', accent: '#374151' },
+      emerald: { primary: '#059669', secondary: '#ECFDF5', accent: '#10B981' },
+      stone: { primary: '#57534E', secondary: '#F5F5F4', accent: '#78716C' },
+      olive: { primary: '#65A30D', secondary: '#F7FEE7', accent: '#84CC16' },
+      mint: { primary: '#10B981', secondary: '#F0FDF4', accent: '#34D399' },
+      lavender: { primary: '#7C3AED', secondary: '#F5F3FF', accent: '#A78BFA' },
+      cyan: { primary: '#0891B2', secondary: '#ECFEFF', accent: '#22D3EE' },
+      silver: { primary: '#4B5563', secondary: '#F3F4F6', accent: '#9CA3AF' },
+      copper: { primary: '#B45309', secondary: '#FFF7ED', accent: '#F59E0B' },
+      amber: { primary: '#D97706', secondary: '#FEF3C7', accent: '#F59E0B' },
+      cobalt: { primary: '#1D4ED8', secondary: '#EFF6FF', accent: '#3B82F6' },
+      bronze: { primary: '#78350F', secondary: '#FEF3C7', accent: '#B45309' },
+      navy: { primary: '#1E3A8A', secondary: '#EFF6FF', accent: '#3B82F6' },
+      gold: { primary: '#B45309', secondary: '#FEFDF0', accent: '#D97706' },
       teal_dark: { primary: '#0D9488', secondary: '#F0FDFA', accent: '#14B8A6' },
-      platinum:  { primary: '#6B7280', secondary: '#F9FAFB', accent: '#9CA3AF' },
-      sand:      { primary: '#A27B5C', secondary: '#FDFBF7', accent: '#C8B6A6' },
-      sky:       { primary: '#0284C7', secondary: '#F0F9FF', accent: '#38BDF8' },
-      violet:    { primary: '#7C3AED', secondary: '#FAF5FF', accent: '#A78BFA' },
-      ruby:      { primary: '#E11D48', secondary: '#FFF1F2', accent: '#F43F5E' },
-      plum:      { primary: '#9333EA', secondary: '#FDF4FF', accent: '#C084FC' },
-      peach:     { primary: '#EA580C', secondary: '#FFF7ED', accent: '#FB923C' },
-      rust:      { primary: '#C2410C', secondary: '#FFF8F6', accent: '#F97316' },
-      forest:    { primary: '#15803D', secondary: '#F0FDF4', accent: '#22C55E' },
-      rose:      { primary: '#E11D48', secondary: '#FFF1F2', accent: '#F43F5E' },
-      sunset:    { primary: '#EA580C', secondary: '#FFF8F0', accent: '#FB923C' }
+      platinum: { primary: '#6B7280', secondary: '#F9FAFB', accent: '#9CA3AF' },
+      sand: { primary: '#A27B5C', secondary: '#FDFBF7', accent: '#C8B6A6' },
+      sky: { primary: '#0284C7', secondary: '#F0F9FF', accent: '#38BDF8' },
+      violet: { primary: '#7C3AED', secondary: '#FAF5FF', accent: '#A78BFA' },
+      ruby: { primary: '#E11D48', secondary: '#FFF1F2', accent: '#F43F5E' },
+      plum: { primary: '#9333EA', secondary: '#FDF4FF', accent: '#C084FC' },
+      peach: { primary: '#EA580C', secondary: '#FFF7ED', accent: '#FB923C' },
+      rust: { primary: '#C2410C', secondary: '#FFF8F6', accent: '#F97316' },
+      forest: { primary: '#15803D', secondary: '#F0FDF4', accent: '#22C55E' },
+      rose: { primary: '#E11D48', secondary: '#FFF1F2', accent: '#F43F5E' },
+      sunset: { primary: '#EA580C', secondary: '#FFF8F0', accent: '#FB923C' }
     };
     const { primary: primaryColor, secondary: secondaryColor, accent: accentColor } = themes[selectedTemplate] || themes.teal;
 
@@ -652,7 +652,7 @@ const Resume = ({
     <div className="dashboard-content-page">
       {/* SUB-VIEW 1: MENU SCREEN */}
       {resumeSubView === 'menu' && (
-        <ResumeMenuView 
+        <ResumeMenuView
           setResumeSubView={setResumeSubView}
           setBuilderStep={setBuilderStep}
           latestAnalysis={latestAnalysis}
@@ -662,7 +662,7 @@ const Resume = ({
 
       {/* SUB-VIEW 2: ANALYSIS DASHBOARD */}
       {resumeSubView === 'analysis' && (
-        <ResumeAnalysisView 
+        <ResumeAnalysisView
           setResumeSubView={setResumeSubView}
           selectedRoles={selectedRoles}
           latestAnalysis={latestAnalysis}
@@ -680,7 +680,7 @@ const Resume = ({
 
       {/* SUB-VIEW 3: RESUME BUILDER */}
       {resumeSubView === 'builder' && (
-        <ResumeBuilderView 
+        <ResumeBuilderView
           setResumeSubView={setResumeSubView}
           builderStep={builderStep}
           setBuilderStep={setBuilderStep}
@@ -696,4 +696,4 @@ const Resume = ({
   );
 };
 
-export default Resume;
+export default Resume;

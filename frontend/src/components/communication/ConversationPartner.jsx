@@ -1,19 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  MessageSquare, Users, BrainCircuit, Briefcase,
+  TrendingUp, Activity, Play, Settings, X, Mic,
+  Award, Zap, Flame, Clock, Send, StopCircle, RefreshCw
+} from 'lucide-react';
+import conversationImg from '../../assets/conversation1.png';
 
 const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) => {
   // Navigation states
-  const [activeMode, setActiveMode] = useState(null); // null (home), or mode object
+  const [activeMode, setActiveMode] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
-  const [exchangeIndex, setExchangeIndex] = useState(0);
-  
-  // Stats (synced with user profile if available)
-  const [level, setLevel] = useState(user?.profile?.level || 4);
-  const [streak, setStreak] = useState(user?.profile?.streak || 8);
+
+  // Stats
+  const level = Math.floor((user?.profile?.xp || 0) / 100) + 1;
+  const [streak, setStreak] = useState(user?.profile?.streak || 0);
   const [xpGoal, setXpGoal] = useState(() => {
     const xp = user?.profile?.xp || 0;
-    return `${xp}/${xp + 50} XP`;
+    return `${xp}/${(level) * 100} XP`;
   });
   const [durationTarget, setDurationTarget] = useState('15/20 min');
 
@@ -30,35 +35,6 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
   const [typedMessage, setTypedMessage] = useState("");
   const [liveTranscript, setLiveTranscript] = useState("");
   const [isWaitingForAI, setIsWaitingForAI] = useState(false);
-  
-  // History state
-  const [history, setHistory] = useState([
-    { id: 1, date: '2026-06-20', topic: 'Professional Communication', duration: '12 mins 40 secs' },
-    { id: 2, date: '2026-06-18', topic: 'Technology Discussion', duration: '18 mins 15 secs' },
-    { id: 3, date: '2026-06-15', topic: 'Friendly Conversation', duration: '10 mins 05 secs' }
-  ]);
-  const [convDeletionRequests, setConvDeletionRequests] = useState({});
-
-  const handleConvRequestDeletion = async (sessionId) => {
-    if (!token) return;
-    setConvDeletionRequests(prev => ({ ...prev, [sessionId]: 'loading' }));
-    try {
-      const res = await fetch(`${API_BASE}/api/interview/conversation-sessions/${sessionId}/request-deletion/`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setConvDeletionRequests(prev => ({ ...prev, [sessionId]: 'requested' }));
-      } else {
-        setConvDeletionRequests(prev => ({ ...prev, [sessionId]: 'error' }));
-        alert(data.detail || 'Failed to submit request.');
-      }
-    } catch {
-      setConvDeletionRequests(prev => ({ ...prev, [sessionId]: 'error' }));
-      alert('Network error.');
-    }
-  };
 
   const timerIntervalRef = useRef(null);
   const transcriptEndRef = useRef(null);
@@ -67,10 +43,10 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
   // Sync profile values if user changes
   useEffect(() => {
     if (user?.profile) {
-      setLevel(user.profile.level || 4);
-      setStreak(user.profile.streak || 8);
+      setStreak(user.profile.streak || 0);
       const xp = user.profile.xp || 0;
-      setXpGoal(`${xp}/${xp + 50} XP`);
+      const lv = Math.floor(xp / 100) + 1;
+      setXpGoal(`${xp}/${lv * 100} XP`);
     }
   }, [user]);
 
@@ -93,62 +69,72 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  // Available speaking modes
   const modes = [
     {
       id: 'friendly',
       title: 'Friendly Conversation',
-      icon: '💬',
+      icon: <Users className="w-6 h-6 text-[#9A8CE8]" />,
+      iconBg: 'bg-[#9A8CE8]/10',
+      color: 'hover:border-[#9A8CE8] hover:shadow-[#9A8CE8]/10',
       desc: 'Practice casual, everyday conversational English. Perfect for building small-talk confidence.',
       scenario: 'Friendly Conversation small talk'
     },
     {
       id: 'professional',
       title: 'Professional Communication',
-      icon: '👔',
-      desc: 'Speak formally, use professional vocabulary, and practice structured explanations fit for workplace alignment.',
+      icon: <Briefcase className="w-6 h-6 text-[#87B7F5]" />,
+      iconBg: 'bg-[#87B7F5]/10',
+      color: 'hover:border-[#87B7F5] hover:shadow-[#87B7F5]/10',
+      desc: 'Speak formally, use professional vocabulary, and practice structured explanations.',
       scenario: 'Professional Workplace Communication'
     },
     {
       id: 'technology',
       title: 'Technology Discussion',
-      icon: '💻',
-      desc: 'Dive into tech trends, system design trade-offs, programming paradigms, and software scalability.',
+      icon: <BrainCircuit className="w-6 h-6 text-[#98D8C8]" />,
+      iconBg: 'bg-[#98D8C8]/10',
+      color: 'hover:border-[#98D8C8] hover:shadow-[#98D8C8]/10',
+      desc: 'Dive into tech trends, system design trade-offs, programming paradigms, and scalability.',
       scenario: 'Technology Discussion SDE monolithic vs microservices'
     },
     {
       id: 'workplace',
       title: 'Workplace Communication',
-      icon: '🏢',
-      desc: 'Simulate high-stakes discussions with coworkers, alignment meetings, and peer-to-peer technical reviews.',
+      icon: <MessageSquare className="w-6 h-6 text-[#A98EFF]" />,
+      iconBg: 'bg-[#A98EFF]/10',
+      color: 'hover:border-[#A98EFF] hover:shadow-[#A98EFF]/10',
+      desc: 'Simulate high-stakes discussions with coworkers, alignment meetings, and peer-to-peer reviews.',
       scenario: 'Workplace peer feedback and deadlines'
     },
     {
       id: 'leadership',
       title: 'Leadership Discussion',
-      icon: '📣',
-      desc: 'Practice inspiring teams, delivering constructive reviews, defining project goals, and managing project milestones.',
+      icon: <Activity className="w-6 h-6 text-[#C89B63]" />,
+      iconBg: 'bg-[#C89B63]/10',
+      color: 'hover:border-[#C89B63] hover:shadow-[#C89B63]/10',
+      desc: 'Practice inspiring teams, delivering constructive reviews, defining goals, and managing milestones.',
       scenario: 'Engineering Leadership and developer morale'
     },
     {
       id: 'career',
       title: 'Career Growth',
-      icon: '🚀',
-      desc: 'Simulate career growth planning discussions, placement expectations, and articulating engineering goals.',
+      icon: <TrendingUp className="w-6 h-6 text-[#FF8E8B]" />,
+      iconBg: 'bg-[#FF8E8B]/10',
+      color: 'hover:border-[#FF8E8B] hover:shadow-[#FF8E8B]/10',
+      desc: 'Simulate career growth planning discussions, placement expectations, and articulating goals.',
       scenario: 'Career Growth and Placement Goals'
     }
   ];
 
   const handleStartRoom = (mode) => {
     setActiveMode(mode);
-    setExchangeIndex(0);
     setTimerSeconds(0);
     setIsRecording(false);
-    setIsPaused(false);
     setVocabList([]);
     setCorrections([]);
     setLiveTranscript("");
     setIsWaitingForAI(false);
+
     setBadges({
       confidence: 'Average (72%)',
       fluency: 'Average (70%)',
@@ -198,7 +184,6 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
         recognition.start();
         recognitionRef.current = recognition;
         setIsRecording(true);
-        setIsPaused(false);
         setTimerSeconds(0);
         timerIntervalRef.current = setInterval(() => {
           setTimerSeconds(prev => prev + 1);
@@ -215,16 +200,6 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
     }
     setIsRecording(false);
     if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-  };
-
-  const handleStopSpeech = () => {
-    if (isRecording) {
-      const messageToSend = liveTranscript;
-      stopListening();
-      if (messageToSend.trim()) {
-        sendMessageToAI(messageToSend);
-      }
-    }
   };
 
   const handleSendTextMessage = () => {
@@ -264,7 +239,7 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
 
       if (response.ok) {
         const data = await response.json();
-        
+
         setTranscript(prev => [
           ...prev,
           { sender: 'AI', text: data.response }
@@ -287,19 +262,6 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
         if (data.vocab && data.vocab.word) {
           setVocabList(prev => [data.vocab, ...prev]);
         }
-
-        const errorCount = data.corrections?.length || 0;
-        const newFluency = Math.max(60, Math.min(98, 95 - errorCount * 8));
-        const newGrammar = Math.max(60, Math.min(98, 92 - errorCount * 10));
-        const newVocabulary = Math.max(60, Math.min(98, 88 + (data.vocab ? 6 : 0)));
-        const newConfidence = Math.max(60, Math.min(98, 84 + (messageText.length > 30 ? 8 : 0)));
-
-        setBadges({
-          confidence: `Good (${newConfidence}%)`,
-          fluency: `${newFluency >= 85 ? 'Excellent' : 'Good'} (${newFluency}%)`,
-          vocabulary: `${newVocabulary >= 80 ? 'Good' : 'Average'} (${newVocabulary}%)`,
-          grammar: `${newGrammar >= 80 ? 'Good' : 'Average'} (${newGrammar}%)`
-        });
 
         if (data.language_progress && setUser) {
           setUser(prev => {
@@ -324,410 +286,293 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
   const handleEndSession = () => {
     if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     setIsRecording(false);
-    setIsPaused(false);
-
-    if (timerSeconds > 2) {
-      const minutes = Math.floor(timerSeconds / 60);
-      const seconds = timerSeconds % 60;
-      const durationStr = `${minutes} min${minutes !== 1 ? 's' : ''} ${seconds} sec${seconds !== 1 ? 's' : ''}`;
-      
-      const newHistoryItem = {
-        id: Date.now(),
-        date: new Date().toISOString().split('T')[0],
-        topic: activeMode.title,
-        duration: durationStr
-      };
-      setHistory(prev => [newHistoryItem, ...prev]);
-    }
-
     setActiveMode(null);
   };
 
-  return (
-    <div className="cp-page-container">
-      
-      {/* ── TOP SECTION ── */}
-      <div className="cp-header-section">
-        <div className="cp-title-group">
-          <h1>Conversation Partner</h1>
-          <p>Practice real conversations and improve communication confidence.</p>
-        </div>
+  // ----------------------------------------------------
+  // RENDER SELECTION SCREEN
+  // ----------------------------------------------------
+  if (!activeMode) {
+    return (
+      <div className="min-h-full bg-[#F6F1EA] p-6 lg:p-10 font-sans text-premium-primary">
 
-        {/* Stats Summary Panel */}
-        <div className="cp-stats-summary-card">
-          <div className="cp-stat-item">
-            <span className="cp-stat-label">Current Level</span>
-            <span className="cp-stat-value">Level {level}</span>
+        {/* Premium Hero Banner Image */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="relative w-full h-[240px] rounded-[30px] overflow-hidden mb-8 shadow-[0_30px_80px_rgba(0,0,0,0.08)] flex items-center justify-center bg-white"
+        >
+          <img
+            src={conversationImg}
+            alt="Conversation Partner Banner"
+            className="w-full h-full object-cover object-center"
+          />
+        </motion.div>
+
+        {/* Floating Stats Bar */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
+          className="flex flex-wrap items-center justify-between gap-6 bg-white/90 backdrop-blur-[12px] rounded-[24px] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.06)] border border-[#ECE5DD] mb-12"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#C89B63]/10 flex items-center justify-center">
+              <Award className="w-5 h-5 text-[#C89B63]" />
+            </div>
+            <div>
+              <div className="text-[13px] font-bold text-[#747474] uppercase tracking-wider">Level {level}</div>
+              <div className="text-[16px] font-bold text-[#1F2022]">Current Level</div>
+            </div>
           </div>
-          <div className="cp-stat-divider"></div>
-          <div className="cp-stat-item">
-            <span className="cp-stat-label">Streak</span>
-            <span className="cp-stat-value">🔥 {streak} Days</span>
+
+          <div className="h-10 w-[1px] bg-[#ECE5DD] hidden md:block"></div>
+
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#FF8E8B]/10 flex items-center justify-center">
+              <Flame className="w-5 h-5 text-[#FF8E8B]" />
+            </div>
+            <div>
+              <div className="text-[13px] font-bold text-[#747474] uppercase tracking-wider">{streak} Days</div>
+              <div className="text-[16px] font-bold text-[#1F2022]">Daily Streak</div>
+            </div>
           </div>
-          <div className="cp-stat-divider"></div>
-          <div className="cp-stat-item">
-            <span className="cp-stat-label">Today's Goal</span>
-            <span className="cp-stat-value">{xpGoal}</span>
+
+          <div className="h-10 w-[1px] bg-[#ECE5DD] hidden md:block"></div>
+
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#98D8C8]/10 flex items-center justify-center">
+              <Zap className="w-5 h-5 text-[#98D8C8]" />
+            </div>
+            <div>
+              <div className="text-[13px] font-bold text-[#747474] uppercase tracking-wider">{xpGoal} Goal</div>
+              <div className="text-[16px] font-bold text-[#1F2022]">Experience</div>
+            </div>
           </div>
-          <div className="cp-stat-divider"></div>
-          <div className="cp-stat-item">
-            <span className="cp-stat-label">Duration Target</span>
-            <span className="cp-stat-value">⏱️ {durationTarget}</span>
+
+          <div className="h-10 w-[1px] bg-[#ECE5DD] hidden lg:block"></div>
+
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#9A8CE8]/10 flex items-center justify-center">
+              <Clock className="w-5 h-5 text-[#9A8CE8]" />
+            </div>
+            <div>
+              <div className="text-[13px] font-bold text-[#747474] uppercase tracking-wider">{durationTarget} Target</div>
+              <div className="text-[16px] font-bold text-[#1F2022]">Minutes Today</div>
+            </div>
           </div>
+        </motion.div>
+
+        {/* Section Title */}
+        <h2 className="text-[28px] font-bold text-[#1F2022] mb-6">Select Conversation Mode</h2>
+
+        {/* Modes Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {modes.map((mode, idx) => (
+            <motion.div
+              key={idx}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.1, duration: 0.4 }}
+              whileHover={{ y: -6, boxShadow: '0 24px 50px rgba(0,0,0,0.06)' }}
+              className={`bg-white rounded-[24px] p-8 border border-[#ECE5DD] flex flex-col justify-between transition-all duration-300 group ${mode.color}`}
+              style={{ minHeight: '260px' }}
+            >
+              <div>
+                <div className="flex items-center gap-4 mb-4">
+                  <div className={`w-12 h-12 rounded-[14px] flex items-center justify-center ${mode.iconBg}`}>
+                    {mode.icon}
+                  </div>
+                  <h3 className="text-[20px] font-bold text-[#1F2022] leading-tight flex-1">{mode.title}</h3>
+                </div>
+                <p className="text-[14px] text-[#747474] font-medium leading-relaxed mb-6">
+                  {mode.desc}
+                </p>
+              </div>
+
+              <button
+                onClick={() => handleStartRoom(mode)}
+                className="bg-[#2F3338] text-white py-3.5 px-6 rounded-xl text-[14px] font-semibold flex items-center justify-center gap-2 transition-all duration-300 group-hover:bg-[#C89B63] group-hover:shadow-[0_8px_20px_rgba(200,155,99,0.3)] mt-auto"
+              >
+                Start Conversation
+                <Play className="w-4 h-4 fill-current" />
+              </button>
+            </motion.div>
+          ))}
         </div>
       </div>
+    );
+  }
 
-      {/* ── RENDER MODE SELECTION (HOME) ── */}
-      {!activeMode ? (
-        <>
-          <div className="cp-modes-section">
-            <h2 style={{ fontSize: '20px', fontWeight: '800', color: '#0F766E', marginBottom: '20px' }}>Select Conversation Mode</h2>
-            <div className="cp-modes-grid">
-              {modes.map(mode => (
-                <div key={mode.id} className="cp-mode-card">
-                  <div className="cp-mode-card-header">
-                    <div className="cp-mode-icon-wrapper">
-                      {mode.icon}
-                    </div>
-                    <h3>{mode.title}</h3>
+  // ----------------------------------------------------
+  // RENDER ACTIVE ROOM
+  // ----------------------------------------------------
+  return (
+    <div className="min-h-full bg-[#F6F1EA] p-4 lg:p-6 font-sans flex flex-col">
+      {/* Header */}
+      <div className="flex items-center justify-between bg-white rounded-[20px] p-4 lg:p-6 shadow-[0_12px_40px_rgba(0,0,0,0.05)] border border-[#ECE5DD] mb-6">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-[#2F3338] flex items-center justify-center shadow-lg">
+            <Mic className="w-6 h-6 text-white" />
+          </div>
+          <div>
+            <h2 className="text-[20px] font-bold text-[#1F2022]">{activeMode.title}</h2>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse"></span>
+              <span className="text-[13px] font-bold text-[#10B981] uppercase tracking-wider">Session Active</span>
+              <span className="text-[13px] font-bold text-[#747474] ml-2">⏱ {formatTimer(timerSeconds)}</span>
+            </div>
+          </div>
+        </div>
+        <button
+          onClick={handleEndSession}
+          className="bg-white border border-[#ECE5DD] text-[#747474] hover:bg-[#FF8E8B]/10 hover:text-[#FF8E8B] hover:border-[#FF8E8B]/30 px-5 py-2.5 rounded-xl text-[14px] font-semibold transition-all flex items-center gap-2"
+        >
+          <X className="w-4 h-4" /> End Session
+        </button>
+      </div>
+
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+
+        {/* Main Chat Area */}
+        <div className="lg:col-span-2 flex flex-col bg-white rounded-[24px] border border-[#ECE5DD] shadow-[0_12px_40px_rgba(0,0,0,0.05)] overflow-hidden">
+
+          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <AnimatePresence>
+              {transcript.map((msg, idx) => (
+                <motion.div
+                  key={idx}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={`flex flex-col ${msg.sender === 'Student' ? 'items-end' : 'items-start'}`}
+                >
+                  <span className="text-[11px] font-bold text-[#747474] uppercase tracking-wider mb-2 ml-1">
+                    {msg.sender === 'Student' ? 'You' : 'AI Coach'}
+                  </span>
+                  <div className={`p-4 rounded-2xl max-w-[85%] text-[15px] leading-relaxed shadow-sm ${msg.sender === 'Student'
+                    ? 'bg-[#2F3338] text-white rounded-tr-sm'
+                    : 'bg-[#F6F1EA] text-[#1F2022] rounded-tl-sm border border-[#ECE5DD]'
+                    }`}>
+                    {msg.text}
                   </div>
-                  <p>{mode.desc}</p>
-                  <button 
-                    type="button" 
-                    className="cp-start-btn"
-                    onClick={() => handleStartRoom(mode)}
-                  >
-                    Start Conversation &rarr;
-                  </button>
+                </motion.div>
+              ))}
+
+              {isWaitingForAI && (
+                <motion.div
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                  className="flex flex-col items-start"
+                >
+                  <span className="text-[11px] font-bold text-[#747474] uppercase tracking-wider mb-2 ml-1">AI Coach</span>
+                  <div className="p-4 rounded-2xl bg-[#F6F1EA] border border-[#ECE5DD] rounded-tl-sm flex items-center gap-2">
+                    <span className="w-2 h-2 bg-[#2F3338] rounded-full animate-bounce"></span>
+                    <span className="w-2 h-2 bg-[#2F3338] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></span>
+                    <span className="w-2 h-2 bg-[#2F3338] rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <div ref={transcriptEndRef} />
+          </div>
+
+          {/* Input Area */}
+          <div className="p-6 bg-white border-t border-[#ECE5DD]">
+            {liveTranscript && (
+              <div className="mb-4 p-3 bg-[#F6F1EA] rounded-xl border border-[#ECE5DD] text-[14px] text-[#747474] italic">
+                {liveTranscript}...
+              </div>
+            )}
+            <div className="flex items-center gap-4">
+              <button
+                onClick={handleMicClick}
+                className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 transition-all shadow-md ${isRecording
+                  ? 'bg-[#FF8E8B] text-white shadow-[#FF8E8B]/40 animate-pulse'
+                  : 'bg-[#2F3338] text-white hover:bg-[#3B4046]'
+                  }`}
+              >
+                {isRecording ? <StopCircle className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
+              </button>
+              <input
+                type="text"
+                value={typedMessage}
+                onChange={e => setTypedMessage(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleSendTextMessage()}
+                placeholder={isRecording ? "Listening..." : "Type your message here..."}
+                disabled={isRecording || isWaitingForAI}
+                className="flex-1 bg-[#F6F1EA] border-none rounded-2xl px-6 py-4 text-[15px] font-medium text-[#1F2022] focus:outline-none focus:ring-2 focus:ring-[#C89B63]/50 disabled:opacity-50"
+              />
+              <button
+                onClick={handleSendTextMessage}
+                disabled={!typedMessage.trim() || isRecording || isWaitingForAI}
+                className="w-14 h-14 rounded-2xl bg-[#C89B63] text-white flex items-center justify-center shrink-0 hover:bg-[#B58B55] disabled:opacity-50 transition-colors shadow-md shadow-[#C89B63]/20"
+              >
+                <Send className="w-6 h-6 ml-1" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Sidebar - Real-time Feedback */}
+        <div className="flex flex-col gap-6 overflow-y-auto">
+
+          {/* Performance Badges */}
+          <div className="bg-white rounded-[24px] p-6 border border-[#ECE5DD] shadow-[0_12px_40px_rgba(0,0,0,0.05)]">
+            <h3 className="text-[16px] font-bold text-[#1F2022] mb-4 flex items-center gap-2">
+              <Activity className="w-5 h-5 text-[#87B7F5]" />
+              Real-time Analysis
+            </h3>
+            <div className="grid grid-cols-2 gap-3">
+              {Object.entries(badges).map(([key, value]) => (
+                <div key={key} className="bg-[#F6F1EA] p-3 rounded-xl border border-[#ECE5DD]">
+                  <div className="text-[11px] font-bold text-[#747474] uppercase mb-1">{key}</div>
+                  <div className="text-[13px] font-bold text-[#2F3338]">{value}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Bottom Section: Conversation History */}
-          <div className="cp-history-card">
-            <h3>Conversation History</h3>
-            <div className="cp-history-table-wrapper">
-              <table className="cp-history-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Topic</th>
-                    <th>Duration</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.map(item => (
-                    <tr key={item.id}>
-                      <td style={{ fontWeight: '600' }}>{item.date}</td>
-                      <td>{item.topic}</td>
-                      <td>{item.duration}</td>
-                      <td style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                        <button type="button" className="cp-view-btn">View Session</button>
-                        {convDeletionRequests[item.id] === 'requested' ? (
-                          <span style={{ fontSize: '11px', fontWeight: '700', color: '#F59E0B', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap' }}>⏳ Pending</span>
-                        ) : (
-                          <button
-                            type="button"
-                            style={{ fontSize: '11px', fontWeight: '700', color: '#EF4444', background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.15)', padding: '4px 10px', borderRadius: '6px', cursor: convDeletionRequests[item.id] === 'loading' ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}
-                            disabled={convDeletionRequests[item.id] === 'loading'}
-                            onClick={() => handleConvRequestDeletion(item.id)}
-                          >
-                            {convDeletionRequests[item.id] === 'loading' ? '...' : '🗑 Request Deletion'}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
-      ) : (
-        /* ── RENDER ACTIVE SPEAKING ROOM ── */
-        <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '15px', fontWeight: '700', color: '#0F766E', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              🎯 Active Speaking Room: <strong style={{ color: '#14B8A6' }}>{activeMode.title}</strong>
-            </span>
-            <button 
-              type="button" 
-              className="btn-premium-secondary"
-              onClick={handleEndSession}
-            >
-              Exit Speaking Room
-            </button>
-          </div>
-
-          {/* Three Column Speaking Room Grid */}
-          <div className="cp-speaking-room-grid">
-            
-            {/* LEFT COLUMN: AI Mentor Profile */}
-            <div className="cp-room-card cp-left-room-card">
-              <div className="cp-coach-profile">
-                <div className="cp-coach-avatar-wrapper">
-                  <div className="cp-coach-avatar">🤖</div>
-                  {isRecording && <div className="cp-coach-pulse-ring"></div>}
-                  <div className="cp-coach-status-dot"></div>
-                </div>
-                <div>
-                  <h4 className="cp-coach-name">MentorMind Coach</h4>
-                  <span className="cp-coach-tag">AI Speaking Coach</span>
-                </div>
-              </div>
-
-              <div className="cp-session-details">
-                <div className="cp-detail-group">
-                  <span className="cp-detail-label">Current Topic</span>
-                  <span className="cp-detail-val" style={{ color: '#0F766E' }}>{activeMode.title}</span>
-                </div>
-                <div className="cp-detail-group">
-                  <span className="cp-detail-label">Conversation Goal</span>
-                  <span className="cp-detail-val">Practice flow, respond to AI prompts, and integrate suggested vocabulary seamlessly.</span>
-                </div>
-              </div>
-            </div>
-
-            {/* CENTER COLUMN: Voice Interaction Area */}
-            <div className="cp-room-card cp-center-room-card">
-              
-              {/* Dynamic Waveform Panel */}
-              <div className="cp-wave-panel">
-                <div className="cp-wave-container">
-                  {[...Array(12)].map((_, i) => (
-                    <div 
-                      key={i} 
-                      className={`cp-wave-bar ${isRecording ? 'pulsing' : ''}`}
-                      style={{ 
-                        height: isRecording ? undefined : '12px',
-                        backgroundColor: isRecording ? '#EF4444' : '#14B8A6'
-                      }}
-                    />
-                  ))}
-                </div>
-                <span className="cp-room-timer">
-                  {isRecording ? 'Listening...' : isPaused ? 'Recording Paused' : 'Ready to Speak'} ({formatTimer(timerSeconds)})
-                </span>
-              </div>
-
-              {/* Live Transcript Panel */}
-              <div className="cp-transcript-box">
-                {transcript.map((msg, i) => (
-                  <div key={i} className={`cp-transcript-message ${msg.sender.toLowerCase()}`}>
-                    <span className="cp-message-sender">
-                      {msg.sender === 'AI' ? '🤖 Coach' : '👤 You'}
-                    </span>
-                    <span className="cp-message-text">{msg.text}</span>
+          {/* Corrections */}
+          {corrections.length > 0 && (
+            <div className="bg-white rounded-[24px] p-6 border border-[#ECE5DD] shadow-[0_12px_40px_rgba(0,0,0,0.05)]">
+              <h3 className="text-[16px] font-bold text-[#1F2022] mb-4 flex items-center gap-2">
+                <RefreshCw className="w-5 h-5 text-[#FF8E8B]" />
+                Grammar Corrections
+              </h3>
+              <div className="space-y-4">
+                {corrections.map((corr, idx) => (
+                  <div key={idx} className="bg-[#F6F1EA] p-4 rounded-xl border border-[#ECE5DD]">
+                    <div className="text-[13px] text-[#FF8E8B] line-through mb-1 font-medium">{corr.original}</div>
+                    <div className="text-[14px] text-[#10B981] font-bold mb-2">{corr.suggested}</div>
+                    <div className="text-[12px] text-[#747474] leading-relaxed">{corr.explanation}</div>
                   </div>
                 ))}
-                {(isRecording || liveTranscript) && (
-                  <div className="cp-transcript-message student temporary" style={{ opacity: 0.75 }}>
-                    <span className="cp-message-sender">👤 You (Speaking...)</span>
-                    <span className="cp-message-text">"{liveTranscript || 'Listening...'}"</span>
-                  </div>
-                )}
-                {isWaitingForAI && (
-                  <div className="cp-transcript-message ai temporary" style={{ opacity: 0.8 }}>
-                    <span className="cp-message-sender">🤖 Coach</span>
-                    <span className="cp-message-text">Thinking...</span>
-                  </div>
-                )}
-                <div ref={transcriptEndRef} />
-              </div>
-
-              {/* Type Message Row */}
-              <div style={{ display: 'flex', gap: '8px', padding: '10px 14px', background: '#FAF8F5', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.1)', marginBottom: '16px', alignItems: 'center' }}>
-                <input
-                  type="text"
-                  placeholder={isRecording ? "Stop recording to send, or type a message here..." : "Type your response here..."}
-                  value={typedMessage}
-                  onChange={(e) => setTypedMessage(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleSendTextMessage(); }}
-                  style={{ flex: 1, border: 'none', background: 'transparent', outline: 'none', fontSize: '13.5px', color: '#1F2937' }}
-                  disabled={isWaitingForAI || isRecording}
-                />
-                <button
-                  type="button"
-                  onClick={handleSendTextMessage}
-                  disabled={isWaitingForAI || isRecording || !typedMessage.trim()}
-                  className="btn-premium-primary"
-                  style={{ padding: '6px 12px', fontSize: '12px', borderRadius: '6px', cursor: (isWaitingForAI || isRecording || !typedMessage.trim()) ? 'not-allowed' : 'pointer' }}
-                >
-                  Send
-                </button>
-              </div>
-
-              {/* Microphone Controls */}
-              <div className="cp-mic-wrapper">
-                {/* Secondary pause/stop button */}
-                {(isRecording || isPaused) && (
-                  <button 
-                    type="button" 
-                    className="cp-sec-btn" 
-                    title="Stop Speech & Process"
-                    onClick={handleStopSpeech}
-                  >
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                      <rect x="6" y="6" width="12" height="12" rx="1.5" />
-                    </svg>
-                  </button>
-                )}
-
-                {/* Primary Mic Toggle */}
-                <button 
-                  type="button" 
-                  className={`cp-mic-btn ${isRecording ? 'recording' : ''}`}
-                  onClick={handleMicClick}
-                  title={isRecording ? 'Pause Recording' : 'Start Speaking'}
-                >
-                  {isRecording ? (
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" />
-                      <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="currentColor" />
-                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                      <line x1="12" y1="19" x2="12" y2="23" />
-                      <line x1="8" y1="23" x2="16" y2="23" />
-                    </svg>
-                  )}
-                </button>
-
-                {/* Secondary Exit button */}
-                <button 
-                  type="button" 
-                  className="cp-sec-btn" 
-                  title="Finish Conversation Session"
-                  onClick={handleEndSession}
-                >
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                    <polyline points="16 17 21 12 16 7" />
-                    <line x1="21" y1="12" x2="9" y2="12" />
-                  </svg>
-                </button>
               </div>
             </div>
+          )}
 
-            {/* RIGHT COLUMN: Live Speech Feedback */}
-            <div className="cp-room-card cp-feedback-panel">
-              <h3>Live Audio Analytics</h3>
-              
-              <div className="cp-badge-card">
-                <div className="cp-badge-card-info">
-                  <span className="cp-badge-card-label">Confidence</span>
-                  <span className="cp-badge-card-val">{badges.confidence.split(' ')[0]}</span>
-                </div>
-                <span className={`cp-badge-tag ${badges.confidence.includes('Excellent') ? 'excellent' : badges.confidence.includes('Good') ? 'good' : 'average'}`}>
-                  {badges.confidence.includes('(') ? badges.confidence.split('(')[1].replace(')', '') : 'N/A'}
-                </span>
-              </div>
-
-              <div className="cp-badge-card">
-                <div className="cp-badge-card-info">
-                  <span className="cp-badge-card-label">Fluency</span>
-                  <span className="cp-badge-card-val">{badges.fluency.split(' ')[0]}</span>
-                </div>
-                <span className={`cp-badge-tag ${badges.fluency.includes('Excellent') ? 'excellent' : badges.fluency.includes('Good') ? 'good' : 'average'}`}>
-                  {badges.fluency.includes('(') ? badges.fluency.split('(')[1].replace(')', '') : 'N/A'}
-                </span>
-              </div>
-
-              <div className="cp-badge-card">
-                <div className="cp-badge-card-info">
-                  <span className="cp-badge-card-label">Vocabulary</span>
-                  <span className="cp-badge-card-val">{badges.vocabulary.split(' ')[0]}</span>
-                </div>
-                <span className={`cp-badge-tag ${badges.vocabulary.includes('Excellent') ? 'excellent' : badges.vocabulary.includes('Good') ? 'good' : 'average'}`}>
-                  {badges.vocabulary.includes('(') ? badges.vocabulary.split('(')[1].replace(')', '') : 'N/A'}
-                </span>
-              </div>
-
-              <div className="cp-badge-card">
-                <div className="cp-badge-card-info">
-                  <span className="cp-badge-card-label">Grammar Accuracy</span>
-                  <span className="cp-badge-card-val">{badges.grammar.split(' ')[0]}</span>
-                </div>
-                <span className={`cp-badge-tag ${badges.grammar.includes('Excellent') ? 'excellent' : badges.grammar.includes('Good') ? 'good' : 'average'}`}>
-                  {badges.grammar.includes('(') ? badges.grammar.split('(')[1].replace(')', '') : 'N/A'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Evaluation Blocks: Vocabulary Learned & Corrections */}
-          <div className="cp-eval-grid">
-            
-            {/* Vocabulary Learned */}
-            <div className="cp-eval-card">
-              <h3>📚 Vocabulary Learned</h3>
-              {vocabList.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#8BA1A0', padding: '24px 0', fontSize: '14px' }}>
-                  No vocabulary registered yet. Speak into the microphone to start practicing.
-                </div>
-              ) : (
-                <div className="cp-vocab-list">
-                  {vocabList.map((item, idx) => (
-                    <div key={idx} className="cp-vocab-item">
-                      <div className="cp-vocab-word-group">
-                        <span className="cp-vocab-word">{item.word}</span>
-                        <span className="cp-vocab-badge">Active</span>
-                      </div>
-                      <p className="cp-vocab-meaning">{item.meaning}</p>
-                      <p className="cp-vocab-example"><strong>Example:</strong> "{item.example}"</p>
+          {/* Vocabulary */}
+          {vocabList.length > 0 && (
+            <div className="bg-white rounded-[24px] p-6 border border-[#ECE5DD] shadow-[0_12px_40px_rgba(0,0,0,0.05)]">
+              <h3 className="text-[16px] font-bold text-[#1F2022] mb-4 flex items-center gap-2">
+                <Zap className="w-5 h-5 text-[#C89B63]" />
+                New Vocabulary
+              </h3>
+              <div className="space-y-3">
+                {vocabList.map((v, idx) => (
+                  <div key={idx} className="bg-[#F6F1EA] p-3 rounded-xl border border-[#ECE5DD] flex justify-between items-start gap-2">
+                    <div>
+                      <div className="text-[14px] font-bold text-[#2F3338]">{v.word}</div>
+                      <div className="text-[12px] text-[#747474] mt-1">{v.meaning}</div>
                     </div>
-                  ))}
-                </div>
-              )}
+                  </div>
+                ))}
+              </div>
             </div>
+          )}
 
-            {/* AI Corrections */}
-            <div className="cp-eval-card">
-              <h3>💡 AI Coach Corrections</h3>
-              {corrections.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#8BA1A0', padding: '24px 0', fontSize: '14px' }}>
-                  No grammatical corrections registered yet. Everything sounds perfect!
-                </div>
-              ) : (
-                <div className="cp-corrections-list">
-                  {corrections.map((item, idx) => {
-                    const isObj = typeof item === 'object' && item !== null && 'original' in item;
-                    return (
-                      <div key={idx} className="cp-correction-card" style={{ marginBottom: '12px' }}>
-                        {isObj ? (
-                          <>
-                            <div className="cp-correction-row">
-                              <span className="cp-correction-label">You Said</span>
-                              <span className="cp-correction-text said">"{item.original}"</span>
-                            </div>
-                            <div className="cp-correction-row">
-                              <span className="cp-correction-label" style={{ color: '#10B981' }}>Suggested</span>
-                              <span className="cp-correction-text suggested">"{item.suggested}"</span>
-                            </div>
-                            <div className="cp-correction-explanation">
-                              <strong>Coach Note:</strong> {item.explanation}
-                            </div>
-                          </>
-                        ) : (
-                          <div className="cp-correction-explanation" style={{ marginTop: 0 }}>
-                            <strong>Coach Tip:</strong> {String(item)}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-          </div>
-        </>
-      )}
-
+        </div>
+      </div>
     </div>
   );
 };

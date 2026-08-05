@@ -317,6 +317,18 @@ def request_session_deletion(request, pk):
         session_id=pk,
         session_info=f"{session.interview_type} session attempted on {session.created_at.strftime('%Y-%m-%d')}",
     )
+    
+    # Create notification for admin
+    from apps.accounts.models import Notification
+    from django.contrib.auth.models import User
+    admins = User.objects.filter(is_staff=True)
+    for admin in admins:
+        Notification.objects.create(
+            user=admin,
+            title="New Deletion Request",
+            message=f"Student {request.user.first_name or request.user.username} requested deletion of interview session #{pk}."
+        )
+
     return Response({"detail": "Deletion request submitted. Awaiting admin approval."}, status=status.HTTP_201_CREATED)
 
 
@@ -344,4 +356,16 @@ def request_conversation_deletion(request, pk):
         session_id=pk,
         session_info=f"Conversation session on {session.created_at.strftime('%Y-%m-%d')}",
     )
+
+    # Create notification for admin
+    from apps.accounts.models import Notification
+    from django.contrib.auth.models import User
+    admins = User.objects.filter(is_staff=True)
+    for admin in admins:
+        Notification.objects.create(
+            user=admin,
+            title="New Deletion Request",
+            message=f"Student {request.user.first_name or request.user.username} requested deletion of conversation session #{pk}."
+        )
+
     return Response({"detail": "Deletion request submitted. Awaiting admin approval."}, status=status.HTTP_201_CREATED)

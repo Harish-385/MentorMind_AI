@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from .models import StudentProfile
+from .models import StudentProfile, Notification
 
 
 class StudentProfileSerializer(serializers.ModelSerializer):
@@ -83,3 +83,10 @@ class LoginSerializer(serializers.Serializer):
     """Login using register_number + password."""
     register_number = serializers.CharField(max_length=50)
     password = serializers.CharField(write_only=True)
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notification
+        fields = ["id", "title", "message", "is_read", "created_at"]
+

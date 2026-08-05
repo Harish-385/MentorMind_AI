@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import './Auth.css';
+import clgLogo from '../../assets/clg_logo_rembg.png';
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = (import.meta.env && import.meta.env.VITE_API_BASE) || 'http://localhost:8000';
 
 export default function Auth({ onAuthSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
@@ -15,7 +16,7 @@ export default function Auth({ onAuthSuccess }) {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const [errors, setErrors] = useState({});
   const [nonFieldErrors, setNonFieldErrors] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -126,29 +127,7 @@ export default function Auth({ onAuthSuccess }) {
     e.preventDefault();
     if (!validateForm()) return;
 
-    if (isLogin && formData.register_number === '0000' && formData.password === 'harish') {
-      const mockAdminData = {
-        access: 'mock-admin-token',
-        refresh: 'mock-admin-refresh-token',
-        user: {
-          username: '0000',
-          email: 'admin@visionvoice.ai',
-          profile: {
-            full_name: 'Administrator',
-            register_number: '0000',
-            department: 'AI&ML',
-            cgpa: 10.0,
-            graduation_year: 2026,
-            career_goal: 'System Admin',
-            target_role: 'Administrator',
-            current_skills: ['Management', 'Architecture', 'AI'],
-            years_of_experience: 5
-          }
-        }
-      };
-      onAuthSuccess(mockAdminData);
-      return;
-    }
+
 
     setIsLoading(true);
     setNonFieldErrors('');
@@ -157,12 +136,12 @@ export default function Auth({ onAuthSuccess }) {
     const payload = isLogin
       ? { register_number: formData.register_number, password: formData.password }
       : {
-          username: formData.username,
-          email: formData.email,
-          register_number: formData.register_number,
-          password: formData.password,
-          confirm_password: formData.confirm_password,
-        };
+        username: formData.username,
+        email: formData.email,
+        register_number: formData.register_number,
+        password: formData.password,
+        confirm_password: formData.confirm_password,
+      };
 
     try {
       const response = await fetch(endpoint, {
@@ -223,6 +202,18 @@ export default function Auth({ onAuthSuccess }) {
 
   return (
     <div className="auth-container">
+      <div className="institution-banner">
+        <div className="institution-banner-crest">
+          <img src={clgLogo} alt="College Logo" style={{ width: '48px', height: 'auto', objectFit: 'contain' }} />
+        </div>
+        <div className="institution-banner-text">
+          <h2>Ramco Institute of Technology</h2>
+          <p className="institution-banner-sub">(An Autonomous Institution)</p>
+          <p className="institution-banner-detail">Approved By AICTE, New Delhi &amp; Affiliated to Anna University</p>
+          <p className="institution-banner-detail">NAAC Accredited with 'A+' Grade &amp; An ISO 9001:2015 Certified Institution</p>
+          <p className="institution-banner-detail">Rajapalayam, Tamil Nadu, India - 626 117.</p>
+        </div>
+      </div>
       <div className="auth-card">
         {/* Left Branded Panel */}
         <div className="auth-brand-panel">
@@ -243,7 +234,7 @@ export default function Auth({ onAuthSuccess }) {
                 </defs>
               </svg>
             </div>
-            <span className="brand-name">VisionVoice AI</span>
+            <span className="brand-name">Learn2Lead AI</span>
           </div>
 
           <div className="brand-body">
@@ -251,8 +242,8 @@ export default function Auth({ onAuthSuccess }) {
               Agentic Career Development
             </h1>
             <p className="brand-description">
-              VisionVoice AI is an Agentic AI-powered Career Development Platform that combines resume intelligence, 
-              communication coaching, interview preparation, skill-gap analysis, and personalized learning roadmaps 
+              Learn2Lead AI is an Agentic AI-powered Career Development Platform that combines resume intelligence,
+              communication coaching, interview preparation, skill-gap analysis, and personalized learning roadmaps
               to improve students' placement readiness.
             </p>
           </div>
@@ -261,8 +252,8 @@ export default function Auth({ onAuthSuccess }) {
           <div className="brand-carousel">
             <div className="carousel-track">
               {features.map((feature, idx) => (
-                <div 
-                  key={idx} 
+                <div
+                  key={idx}
                   className={`carousel-slide ${idx === activeFeature ? 'active' : ''}`}
                 >
                   <div className="feature-icon">{feature.icon}</div>
@@ -310,8 +301,8 @@ export default function Auth({ onAuthSuccess }) {
               {isLogin ? 'Welcome Back' : 'Create Student Account'}
             </h2>
             <p className="form-subtitle">
-              {isLogin 
-                ? 'Enter your institutional credentials to continue your growth.' 
+              {isLogin
+                ? 'Enter your institutional credentials to continue your growth.'
                 : 'Fill in the information below to register and unlock your custom dashboard.'}
             </p>
           </div>

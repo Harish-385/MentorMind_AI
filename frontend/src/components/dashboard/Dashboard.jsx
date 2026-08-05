@@ -7,7 +7,8 @@ const Dashboard = ({
   API_BASE,
   latestAnalysis,
   commAnalytics,
-  setActiveTab
+  setActiveTab,
+  setActiveSkillTarget
 }) => {
   // Local states
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -168,9 +169,9 @@ const Dashboard = ({
         .hero-section-card {
           background: #FFFFFF;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 32px;
-          box-shadow: 0 4px 30px rgba(15, 118, 110, 0.03);
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
           margin-bottom: 24px;
           display: flex;
           justify-content: space-between;
@@ -181,7 +182,7 @@ const Dashboard = ({
         .hero-title-group h1 {
           font-size: 26px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 6px 0;
           display: flex;
           align-items: center;
@@ -199,16 +200,16 @@ const Dashboard = ({
         }
         .hero-badge {
           background: #F8F3EA;
-          color: #0F766E;
+          color: #2E3135;
           font-size: 12.5px;
           font-weight: 700;
           padding: 6px 12px;
           border-radius: 8px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
         }
 
         .cta-btn-teal {
-          background: #0F766E;
+          background: #2E3135;
           color: #F8F3EA;
           border: none;
           padding: 12px 24px;
@@ -220,7 +221,7 @@ const Dashboard = ({
           display: flex;
           align-items: center;
           gap: 8px;
-          box-shadow: 0 4px 15px rgba(15, 118, 110, 0.15);
+          box-shadow: 0 4px 15px rgba(46, 49, 53, 0.15);
         }
         .cta-btn-teal:hover {
           background: #0D615B;
@@ -246,9 +247,9 @@ const Dashboard = ({
         .premium-card-20 {
           background: #FFFFFF;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 24px;
-          box-shadow: 0 4px 30px rgba(15, 118, 110, 0.03);
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
           box-sizing: border-box;
           position: relative;
         }
@@ -267,7 +268,7 @@ const Dashboard = ({
         .kpi-score {
           font-size: 32px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           line-height: 1.1;
         }
         .kpi-trend {
@@ -305,7 +306,7 @@ const Dashboard = ({
         .agent-hub-card {
           background: #FFFFFF;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 24px;
           transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.01);
@@ -313,13 +314,13 @@ const Dashboard = ({
         }
         .agent-hub-card:hover {
           transform: translateY(-3px);
-          box-shadow: 0 12px 30px rgba(15, 118, 110, 0.06);
-          border-color: #0F766E;
+          box-shadow: 0 12px 30px rgba(46, 49, 53, 0.06);
+          border-color: #2E3135;
         }
         .agent-hub-title {
           font-size: 16px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 12px 0;
           display: flex;
           align-items: center;
@@ -364,7 +365,7 @@ const Dashboard = ({
         .heatmap-cell.level-0 { background-color: #F8F3EA; }
         .heatmap-cell.level-1 { background-color: #A3DFD9; }
         .heatmap-cell.level-2 { background-color: #14B8A6; }
-        .heatmap-cell.level-3 { background-color: #0F766E; }
+        .heatmap-cell.level-3 { background-color: #2E3135; }
         .heatmap-cell.level-4 { background-color: #052624; }
 
         /* Timeline and timeline elements */
@@ -379,7 +380,7 @@ const Dashboard = ({
           gap: 12px;
           align-items: flex-start;
           padding-bottom: 12px;
-          border-bottom: 1px solid rgba(15, 118, 110, 0.06);
+          border-bottom: 1px solid rgba(46, 49, 53, 0.06);
         }
         .timeline-item:last-child {
           border-bottom: none;
@@ -426,19 +427,19 @@ const Dashboard = ({
         }
         .quick-action-btn {
           background: #FAF8F5;
-          border: 1px solid rgba(15, 118, 110, 0.12);
+          border: 1px solid rgba(46, 49, 53, 0.12);
           padding: 12px;
           border-radius: 10px;
           font-size: 12.5px;
           font-weight: 700;
-          color: #0F766E;
+          color: #2E3135;
           cursor: pointer;
           text-align: center;
           transition: all 0.2s;
         }
         .quick-action-btn:hover {
-          background: rgba(15, 118, 110, 0.05);
-          border-color: #0F766E;
+          background: rgba(46, 49, 53, 0.05);
+          border-color: #2E3135;
         }
 
         /* Search input styling in Header */
@@ -454,7 +455,7 @@ const Dashboard = ({
           align-items: center;
         }
         .search-input-wrapper input {
-          border: 1px solid rgba(15, 118, 110, 0.2);
+          border: 1px solid rgba(46, 49, 53, 0.2);
           border-radius: 12px;
           padding: 8px 14px 8px 36px;
           font-size: 13.5px;
@@ -465,9 +466,9 @@ const Dashboard = ({
           transition: all 0.2s;
         }
         .search-input-wrapper input:focus {
-          border-color: #0F766E;
+          border-color: #2E3135;
           width: 280px;
-          box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.1);
+          box-shadow: 0 0 0 2px rgba(46, 49, 53, 0.1);
         }
 
         /* Profile edit modal */
@@ -493,7 +494,7 @@ const Dashboard = ({
           max-height: 90vh;
           overflow-y: auto;
           box-shadow: 0 20px 40px rgba(9, 62, 59, 0.1);
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           box-sizing: border-box;
         }
         .modal-title-row {
@@ -501,12 +502,12 @@ const Dashboard = ({
           justify-content: space-between;
           align-items: center;
           padding: 20px 24px;
-          border-bottom: 1px solid rgba(15, 118, 110, 0.08);
+          border-bottom: 1px solid rgba(46, 49, 53, 0.08);
         }
         .modal-title-row h2 {
           font-size: 18px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0;
         }
         .modal-close-x {
@@ -529,11 +530,11 @@ const Dashboard = ({
         .modal-form-group label {
           font-size: 13.5px;
           font-weight: 700;
-          color: #0F766E;
+          color: #2E3135;
         }
         .modal-form-group input,
         .modal-form-group textarea {
-          border: 1px solid rgba(15, 118, 110, 0.2);
+          border: 1px solid rgba(46, 49, 53, 0.2);
           border-radius: 10px;
           padding: 10px 12px;
           font-size: 14px;
@@ -543,7 +544,7 @@ const Dashboard = ({
         }
         .modal-form-group input:focus,
         .modal-form-group textarea:focus {
-          border-color: #0F766E;
+          border-color: #2E3135;
         }
         .role-tags-selection-grid {
           display: flex;
@@ -553,7 +554,7 @@ const Dashboard = ({
         }
         .role-selection-pill {
           background-color: #FAF8F5;
-          border: 1px solid rgba(15, 118, 110, 0.12);
+          border: 1px solid rgba(46, 49, 53, 0.12);
           color: #5C6E6D;
           font-size: 12px;
           font-weight: 600;
@@ -563,9 +564,9 @@ const Dashboard = ({
           transition: all 0.2s;
         }
         .role-selection-pill.selected {
-          background-color: #0F766E;
+          background-color: #2E3135;
           color: #FFFFFF;
-          border-color: #0F766E;
+          border-color: #2E3135;
         }
         .save-profile-indicator {
           background-color: rgba(16, 185, 129, 0.08);
@@ -583,7 +584,7 @@ const Dashboard = ({
       {/* HEADER SECTION */}
       <header className="header-search-box">
         <div>
-          <h2 style={{ fontSize: '18px', fontWeight: '800', color: '#0F766E', margin: '0' }}>VisionVoice Portal</h2>
+          <h2 style={{ fontSize: '18px', fontWeight: '800', color: '#2E3135', margin: '0' }}>Learn2Lead Portal</h2>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -591,21 +592,21 @@ const Dashboard = ({
           <div className="search-input-wrapper">
             <input
               type="text"
-              placeholder="Ask VisionVoice AI..."
+              placeholder="Ask Learn2Lead AI..."
               value={balancerQuery}
               onChange={(e) => setBalancerQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleLoadBalancerSearch();
               }}
             />
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#0F766E" strokeWidth="2.5" style={{ position: 'absolute', left: '12px' }}>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#2E3135" strokeWidth="2.5" style={{ position: 'absolute', left: '12px' }}>
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </div>
 
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="cta-btn-teal"
             style={{ padding: '8px 16px', fontSize: '13px' }}
             onClick={handleLoadBalancerSearch}
@@ -621,8 +622,8 @@ const Dashboard = ({
         <div className="hero-title-group">
           <h1>
             Welcome back, {user?.profile?.full_name || user?.username || 'Harish'} 👋
-            <button 
-              onClick={handleOpenProfileModal} 
+            <button
+              onClick={handleOpenProfileModal}
               style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: '16px' }}
               title="Edit Profile"
             >
@@ -655,12 +656,12 @@ const Dashboard = ({
           <div>
             <svg width="48" height="48" className="progress-ring-svg">
               <circle cx="24" cy="24" r="18" className="progress-ring-circle-bg" strokeWidth="3" />
-              <circle 
-                cx="24" cy="24" r="18" 
-                className="progress-ring-circle-fill" 
-                strokeWidth="3" 
-                strokeDasharray="113" 
-                strokeDashoffset={113 - (113 * resumeScore / 100)} 
+              <circle
+                cx="24" cy="24" r="18"
+                className="progress-ring-circle-fill"
+                strokeWidth="3"
+                strokeDasharray="113"
+                strokeDashoffset={113 - (113 * resumeScore / 100)}
               />
             </svg>
           </div>
@@ -676,12 +677,12 @@ const Dashboard = ({
           <div>
             <svg width="48" height="48" className="progress-ring-svg">
               <circle cx="24" cy="24" r="18" className="progress-ring-circle-bg" strokeWidth="3" />
-              <circle 
-                cx="24" cy="24" r="18" 
-                className="progress-ring-circle-fill" 
-                strokeWidth="3" 
-                strokeDasharray="113" 
-                strokeDashoffset={113 - (113 * commScore / 100)} 
+              <circle
+                cx="24" cy="24" r="18"
+                className="progress-ring-circle-fill"
+                strokeWidth="3"
+                strokeDasharray="113"
+                strokeDashoffset={113 - (113 * commScore / 100)}
               />
             </svg>
           </div>
@@ -697,12 +698,12 @@ const Dashboard = ({
           <div>
             <svg width="48" height="48" className="progress-ring-svg">
               <circle cx="24" cy="24" r="18" className="progress-ring-circle-bg" strokeWidth="3" />
-              <circle 
-                cx="24" cy="24" r="18" 
-                className="progress-ring-circle-fill" 
-                strokeWidth="3" 
-                strokeDasharray="113" 
-                strokeDashoffset={113 - (113 * interviewScore / 100)} 
+              <circle
+                cx="24" cy="24" r="18"
+                className="progress-ring-circle-fill"
+                strokeWidth="3"
+                strokeDasharray="113"
+                strokeDashoffset={113 - (113 * interviewScore / 100)}
               />
             </svg>
           </div>
@@ -718,12 +719,12 @@ const Dashboard = ({
           <div>
             <svg width="48" height="48" className="progress-ring-svg">
               <circle cx="24" cy="24" r="18" className="progress-ring-circle-bg" strokeWidth="3" />
-              <circle 
-                cx="24" cy="24" r="18" 
-                className="progress-ring-circle-fill" 
-                strokeWidth="3" 
-                strokeDasharray="113" 
-                strokeDashoffset={113 - (113 * careerReadiness / 100)} 
+              <circle
+                cx="24" cy="24" r="18"
+                className="progress-ring-circle-fill"
+                strokeWidth="3"
+                strokeDasharray="113"
+                strokeDashoffset={113 - (113 * careerReadiness / 100)}
               />
             </svg>
           </div>
@@ -731,7 +732,7 @@ const Dashboard = ({
       </section>
 
       {/* AGENT HUB SECTION */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#0F766E', marginBottom: '16px' }}>Agent Hub</h3>
+      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>Agent Hub</h3>
       <section className="agent-hub-grid">
         {/* Resume Agent Card */}
         <div className="agent-hub-card" onClick={() => setActiveTab('resume_analysis')}>
@@ -785,30 +786,30 @@ const Dashboard = ({
       <section className="dashboard-grid-3cols">
         {/* 1. Daily Focus */}
         <div className="premium-card-20">
-          <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#0F766E', margin: '0 0 16px 0' }}>Daily Focus</h3>
+          <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#2E3135', margin: '0 0 16px 0' }}>Daily Focus</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div style={{ background: '#FAF8F5', padding: '12px 14px', borderRadius: '10px', borderLeft: '3px solid #14B8A6' }}>
               <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '700', textTransform: 'uppercase' }}>Today's Challenge</span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: '700', color: '#0F766E' }}>"The Impact of AI on Future Jobs" Speak Challenge</p>
+              <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: '700', color: '#2E3135' }}>"The Impact of AI on Future Jobs" Speak Challenge</p>
             </div>
-            
-            <div style={{ background: '#FAF8F5', padding: '12px 14px', borderRadius: '10px', borderLeft: '3px solid #0F766E' }}>
+
+            <div style={{ background: '#FAF8F5', padding: '12px 14px', borderRadius: '10px', borderLeft: '3px solid #2E3135' }}>
               <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '700', textTransform: 'uppercase' }}>AI Recommended Activity</span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: '700', color: '#0F766E' }}>Complete Technical Mock Interview</p>
+              <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: '700', color: '#2E3135' }}>Complete Technical Mock Interview</p>
             </div>
 
             <div style={{ background: '#FAF8F5', padding: '12px 14px', borderRadius: '10px', borderLeft: '3px solid #5C6E6D' }}>
               <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '700', textTransform: 'uppercase' }}>Remaining Goal</span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: '700', color: '#0F766E' }}>Solve 3 LeetCode problems</p>
+              <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: '700', color: '#2E3135' }}>Solve 3 LeetCode problems</p>
             </div>
           </div>
         </div>
 
         {/* 2. Practice Consistency (Calendar) */}
         <div className="premium-card-20">
-          <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#0F766E', margin: '0 0 4px 0' }}>Practice Consistency</h3>
+          <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#2E3135', margin: '0 0 4px 0' }}>Practice Consistency</h3>
           <p style={{ fontSize: '12px', color: '#8BA1A0', margin: '0 0 12px 0' }}>Daily streak: <strong>12 Days</strong> &bull; Challenge completion: <strong>85%</strong></p>
-          
+
           {/* GitHub style contributions calendar */}
           <div className="heatmap-grid">
             {/* Generate 36 mock cells representing 12 weeks of career activities */}
@@ -817,8 +818,8 @@ const Dashboard = ({
               3, 2, 1, 0, 4, 3, 2, 1, 2, 3, 1, 0,
               4, 2, 1, 3, 0, 1, 4, 2, 3, 1, 2, 3
             ].map((level, idx) => (
-              <div 
-                key={idx} 
+              <div
+                key={idx}
                 className={`heatmap-cell level-${level}`}
                 title={`Level ${level} Activity`}
               />
@@ -830,7 +831,7 @@ const Dashboard = ({
               <span style={{ width: '10px', height: '10px', background: '#F8F3EA', borderRadius: '1px' }}></span>
               <span style={{ width: '10px', height: '10px', background: '#A3DFD9', borderRadius: '1px' }}></span>
               <span style={{ width: '10px', height: '10px', background: '#14B8A6', borderRadius: '1px' }}></span>
-              <span style={{ width: '10px', height: '10px', background: '#0F766E', borderRadius: '1px' }}></span>
+              <span style={{ width: '10px', height: '10px', background: '#2E3135', borderRadius: '1px' }}></span>
               <span style={{ width: '10px', height: '10px', background: '#052624', borderRadius: '1px' }}></span>
             </div>
             <span>More</span>
@@ -839,7 +840,7 @@ const Dashboard = ({
 
         {/* 3. Recent Activity Timeline */}
         <div className="premium-card-20">
-          <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#0F766E', margin: '0 0 12px 0' }}>Recent Activity</h3>
+          <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#2E3135', margin: '0 0 12px 0' }}>Recent Activity</h3>
           <div className="timeline-card-list">
             <div className="timeline-item">
               <div className="timeline-dot" />
@@ -885,8 +886,8 @@ const Dashboard = ({
             "Good evening Harish. Your communication score increased by 8% this week. Recommended next step: Complete Technical Mock Interview."
           </p>
           <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', color: '#A3DFD9', fontWeight: '700' }}>VisionVoice Advisor AI</span>
-            <button 
+            <span style={{ fontSize: '12px', color: '#A3DFD9', fontWeight: '700' }}>Learn2Lead Advisor AI</span>
+            <button
               className="cta-btn-teal"
               style={{ background: '#14B8A6', color: '#052624', padding: '6px 12px', borderRadius: '8px', fontSize: '12.5px', boxShadow: 'none' }}
               onClick={() => setActiveTab('interviews')}
@@ -898,7 +899,7 @@ const Dashboard = ({
 
         {/* Quick Actions Panel */}
         <div className="premium-card-20">
-          <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#0F766E', margin: '0 0 12px 0' }}>Quick Actions</h3>
+          <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#2E3135', margin: '0 0 12px 0' }}>Quick Actions</h3>
           <div className="quick-actions-panel">
             <button className="quick-action-btn" onClick={() => setActiveTab('resume_analysis')}>Analyze Resume</button>
             <button className="quick-action-btn" onClick={() => setActiveTab('daily_challenge')}>Start Daily Challenge</button>
@@ -912,7 +913,7 @@ const Dashboard = ({
       {showProfileModal && (
         <div className="modal-overlay-bg" onClick={() => setShowProfileModal(false)}>
           <div className="modal-content-panel" onClick={(e) => e.stopPropagation()}>
-            
+
             <div className="modal-title-row">
               <h2>Edit Career Profile</h2>
               <button className="modal-close-x" onClick={() => setShowProfileModal(false)}>&times;</button>
@@ -999,8 +1000,8 @@ const Dashboard = ({
                     }}
                     style={{ flex: 1, padding: '6px 10px', fontSize: '13px' }}
                   />
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => {
                       const val = customRoleInput.trim();
                       if (val && !selectedRoles.includes(val)) {
@@ -1010,7 +1011,7 @@ const Dashboard = ({
                     }}
                     style={{
                       padding: '6px 12px',
-                      backgroundColor: '#0F766E',
+                      backgroundColor: '#2E3135',
                       color: 'white',
                       border: 'none',
                       borderRadius: '6px',
@@ -1052,9 +1053,9 @@ const Dashboard = ({
       {loadBalancerResult && (
         <div className="modal-overlay-bg" onClick={() => setLoadBalancerResult(null)}>
           <div className="modal-content-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px' }}>
-            
+
             <div className="modal-title-row">
-              <h2>🪄 VisionVoice AI Specialty Router</h2>
+              <h2>🪄 Learn2Lead AI Specialty Router</h2>
               <button className="modal-close-x" onClick={() => setLoadBalancerResult(null)}>&times;</button>
             </div>
 
@@ -1067,11 +1068,11 @@ const Dashboard = ({
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', margin: '16px 0' }}>
-                <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '8px', padding: '12px' }}>
+                <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.08)', borderRadius: '8px', padding: '12px' }}>
                   <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '600', textTransform: 'uppercase' }}>Routed Intent</span>
-                  <div style={{ fontSize: '14px', fontWeight: '800', color: '#0F766E' }}>{loadBalancerResult.intent?.toUpperCase()}</div>
+                  <div style={{ fontSize: '14px', fontWeight: '800', color: '#2E3135' }}>{loadBalancerResult.intent?.toUpperCase()}</div>
                 </div>
-                <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '8px', padding: '12px' }}>
+                <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.08)', borderRadius: '8px', padding: '12px' }}>
                   <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '600', textTransform: 'uppercase' }}>Specialist Agent</span>
                   <div style={{ fontSize: '14px', fontWeight: '800', color: '#2F3E46' }}>{loadBalancerResult.routed_agent}</div>
                 </div>
@@ -1081,9 +1082,9 @@ const Dashboard = ({
                 <strong>Routing Reasoning:</strong> {loadBalancerResult.reasoning}
               </div>
 
-              <button 
-                type="button" 
-                className="cta-btn-teal" 
+              <button
+                type="button"
+                className="cta-btn-teal"
                 style={{ width: '100%', padding: '12px', justifyContent: 'center' }}
                 onClick={() => {
                   const intentMap = {
@@ -1093,6 +1094,9 @@ const Dashboard = ({
                     'career': 'roadmap'
                   };
                   const dest = intentMap[loadBalancerResult.intent] || 'dashboard';
+                  if (loadBalancerResult.intent === 'career' && loadBalancerResult.target_skill) {
+                    setActiveSkillTarget(loadBalancerResult.target_skill);
+                  }
                   setActiveTab(dest);
                   setLoadBalancerResult(null);
                   setBalancerQuery('');

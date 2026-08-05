@@ -1,8 +1,8 @@
-# VisionVoice AI - Agents & Components Documentation
+# Learn2Lead AI - Agents & Components Documentation
 
 ## Overview
 
-VisionVoice AI is a comprehensive career and skill development platform built with Django REST Framework. The system is organized around specialized agents, each managing a distinct set of components for specific user workflows. Below is a detailed breakdown of each agent and its associated components.
+Learn2Lead AI is a comprehensive career and skill development platform built with Django REST Framework. The system is organized around specialized agents, each managing a distinct set of components for specific user workflows. Below is a detailed breakdown of each agent and its associated components.
 
 ---
 
@@ -338,7 +338,7 @@ VisionVoice AI is a comprehensive career and skill development platform built wi
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│               VisionVoice AI Platform                    │
+│               Learn2Lead AI Platform                    │
 ├─────────────────────────────────────────────────────────┤
 │                                                         │
 │  ┌──────────────────┐  ┌──────────────────────────┐   │

@@ -139,3 +139,28 @@ class ResumeEngineTests(APITestCase):
         self.assertIn("history", response.data)
         self.assertEqual(len(response.data["history"]), 1)
         self.assertEqual(response.data["history"][0]["ats_score"], response.data["latest_analysis"]["ats_score"])
+
+    def test_semantic_skill_matching(self):
+        """Test intelligent semantic skill recognition, alias normalization, and hierarchy graph."""
+        from apps.resume_engine.services.semantic_matcher import normalize_skill, is_descendant_skill, match_skills_pipeline
+        
+        # Test alias normalization
+        norm_ml = normalize_skill("ML")
+        self.assertEqual(norm_ml, "Machine Learning")
+        
+        norm_dl = normalize_skill("DL")
+        self.assertEqual(norm_dl, "Deep Learning")
+
+        # Test graph relationship lookup
+        self.assertTrue(is_descendant_skill("Deep Learning", "Machine Learning"))
+        self.assertTrue(is_descendant_skill("Deep Learning", "Artificial Intelligence"))
+        self.assertFalse(is_descendant_skill("Machine Learning", "Deep Learning"))
+
+        # Test match pipeline
+        required = ["Artificial Intelligence", "Deep Learning", "Docker"]
+        student = ["ML", "DL", "docker containers"]
+        
+        results = match_skills_pipeline(required, student)
+        self.assertGreater(results["compatibility_score"], 70)
+        self.assertTrue(len(results["matched_skills"]) > 0 or len(results["semantic_matches"]) > 0)
+

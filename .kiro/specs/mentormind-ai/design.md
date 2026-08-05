@@ -1,8 +1,8 @@
-# Design Document: VisionVoice AI AI — Agentic AI Career & Communication Coach
+# Design Document: Learn2Lead AI AI — Agentic AI Career & Communication Coach
 
 ## Overview
 
-VisionVoice AI is a modular, agentic coaching platform that helps students improve their careers and communication skills through five distinct AI-powered modules: Resume Engine, Communication Hub, Career Coach, Interview Coach, and Learning Tracker. The platform is built on a React/Tailwind CSS frontend, a Django REST Framework backend, and an AI stack comprising Groq API (LLM inference), LangChain (prompt orchestration), FAISS (semantic vector search), and LangGraph (multi-step agentic workflows, future phase).
+Learn2Lead AI is a modular, agentic coaching platform that helps students improve their careers and communication skills through five distinct AI-powered modules: Resume Engine, Communication Hub, Career Coach, Interview Coach, and Learning Tracker. The platform is built on a React/Tailwind CSS frontend, a Django REST Framework backend, and an AI stack comprising Groq API (LLM inference), LangChain (prompt orchestration), FAISS (semantic vector search), and LangGraph (multi-step agentic workflows, future phase).
 
 The system follows clean architecture principles — each module is a self-contained Django app with its own models, serializers, services (business logic), and API views. A shared `core` package provides cross-cutting concerns: authentication, AI client initialization, file handling, and analytics. This separation ensures individual modules can be developed, tested, and scaled independently without coupling.
 

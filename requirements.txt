@@ -1,0 +1,29 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Core framework
+Django==5.2.1
+djangorestframework==3.16.1
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
+
+# Production server / deployment
+gunicorn==23.0.0
+whitenoise==6.12.0
+dj-database-url==3.1.2
+psycopg2-binary==2.9.11
+python-dotenv==1.1.1
+
+# Document parsing
+PyPDF2==3.0.1
+python-docx==1.2.0
+openpyxl==3.1.5
+
+# LLM client
+groq==1.2.0
+requests==2.32.5
+
+# Semantic skill matching / RAG
+numpy==2.3.5
+scikit-learn==1.7.1
+sentence-transformers==5.6.0
+torch==2.10.0+cpu

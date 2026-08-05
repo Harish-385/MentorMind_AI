@@ -146,9 +146,14 @@ def jd_match(request):
     Matches the user's latest resume against a provided job description.
     Updates the jd_match_score in the database.
     """
-    job_description = request.data.get("job_description")
+    job_description = (request.data.get("job_description") or "").strip()
     if not job_description:
         return Response({"detail": "job_description is required in the body."}, status=status.HTTP_400_BAD_REQUEST)
+    if len(job_description.split()) < 8:
+        return Response(
+            {"detail": "That job description looks too short to extract real requirements from. Paste the full job posting (responsibilities/requirements), not just a job title."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     try:
         resume = Resume.objects.filter(user=request.user).latest("uploaded_at")
@@ -177,7 +182,7 @@ def jd_match(request):
         resume.save()
 
     # Match JD
-    match_data = agent.compare_with_jd(resume_text, job_description)
+    match_data = agent.compare_with_jd(resume_text, job_description, detected_skills=analysis.detected_skills)
 
     # Update jd_match_score on the analysis model
     analysis.jd_match_score = match_data.get("jd_match_score", 0)

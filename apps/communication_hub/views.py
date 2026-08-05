@@ -449,6 +449,14 @@ def log_visit(request):
             })
             
         streak = calculate_streak(user, today)
+        
+        # Save streak in StudentProfile so it reflects globally
+        try:
+            profile = user.student_profile
+            profile.streak = streak
+            profile.save()
+        except Exception:
+            pass
             
         return Response({
             "success": True,
@@ -622,11 +630,22 @@ def submit_daily_challenge(request):
         streak = calculate_streak(user, today)
         
         # Save XP and streak in StudentProfile
-        xp_earned = 100
         try:
             profile = user.student_profile
             overall_score = float(eval_data.get("overall_score", 70.0))
-            xp_earned = int(overall_score * 1.5)
+            if overall_score >= 90:
+                xp_earned = 120
+            elif overall_score >= 80:
+                xp_earned = 100
+            elif overall_score >= 70:
+                xp_earned = 70
+            elif overall_score>=60:
+                xp_earned = 50
+            elif overall_score>=50:
+                xp_earned = 40
+            else:
+                xp_earned = 0
+                
             if not already_completed:
                 profile.xp += xp_earned
             profile.streak = streak

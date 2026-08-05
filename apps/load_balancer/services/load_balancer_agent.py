@@ -28,7 +28,8 @@ class LoadBalancerAgent:
             "- intent: one of ['resume', 'communication', 'interview', 'career']\n"
             "- routed_agent: one of ['ResumeAgent', 'CommunicationAgent', 'InterviewAgent', 'SmartRoadmap']\n"
             "- confidence_score: float (0.0 to 1.0 representing classification confidence)\n"
-            "- reasoning: brief string explanation of why this agent was chosen.\n\n"
+            "- reasoning: brief string explanation of why this agent was chosen.\n"
+            "- target_skill: string (the specific skill/technology name the user wants to learn, e.g. 'Rust', if applicable, otherwise null/empty string).\n\n"
             "Respond strictly with valid JSON."
         )
 
@@ -51,6 +52,12 @@ class LoadBalancerAgent:
         if not route_data:
             route_data = self._fallback_routing(query)
 
+        # Heuristic regex backup if target_skill is not in route_data
+        if "target_skill" not in route_data or not route_data["target_skill"]:
+            import re
+            match = re.search(r"(?:learn|study|master)\s+([a-zA-Z\+\#\.\s]+)(?:\b|$)", query, re.IGNORECASE)
+            route_data["target_skill"] = match.group(1).strip() if match else ""
+
         end_time = time.time()
         duration_ms = int((end_time - start_time) * 1000)
 
@@ -71,7 +78,8 @@ class LoadBalancerAgent:
             "routed_agent": routing_log.routed_agent,
             "confidence_score": routing_log.confidence_score,
             "response_time_ms": duration_ms,
-            "reasoning": route_data.get("reasoning", "Routing resolved via keyword-based fallback system.")
+            "reasoning": route_data.get("reasoning", "Routing classification completed."),
+            "target_skill": route_data.get("target_skill", "")
         }
 
     def _fallback_routing(self, query):

@@ -14,6 +14,7 @@ class LearningPlan(models.Model):
     status = models.CharField(max_length=50, default="active")
     profile_fingerprint = models.CharField(max_length=64, blank=True, default="")
     company_checklist = models.JSONField(default=list)
+    ai_generated = models.BooleanField(default=True)
 
     def __str__(self):
         return f"Plan {self.id} — {self.title} (User: {self.user.username})"

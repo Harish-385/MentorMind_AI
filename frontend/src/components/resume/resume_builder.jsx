@@ -34,6 +34,14 @@ const ResumeBuilderView = ({
     setResumeFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => handleInputChange('photo', reader.result);
+    reader.readAsDataURL(file);
+  };
+
   const handleArrayItemChange = (arrayField, index, field, value) => {
     setResumeFormData(prev => {
       const arr = prev[arrayField] || [];
@@ -57,40 +65,53 @@ const ResumeBuilderView = ({
   };
 
   const templateThemes = {
-    teal:      { primary: '#0F766E', secondary: '#E6F4F1', fontColor: '#2F3E46' },
-    indigo:    { primary: '#4F46E5', secondary: '#EEF2FF', fontColor: '#1E293B' },
-    crimson:   { primary: '#BE123C', secondary: '#FFF1F2', fontColor: '#3F2F32' },
-    charcoal:  { primary: '#374151', secondary: '#F3F4F6', fontColor: '#1F2937' },
-    slate:     { primary: '#475569', secondary: '#F1F5F9', fontColor: '#334155' },
-    mono:      { primary: '#0f0f0f', secondary: '#F9FAFB', fontColor: '#111827' },
-    emerald:   { primary: '#059669', secondary: '#ECFDF5', fontColor: '#064E3B' },
-    stone:     { primary: '#57534E', secondary: '#F5F5F4', fontColor: '#292524' },
-    olive:     { primary: '#65A30D', secondary: '#F7FEE7', fontColor: '#1A2E05' },
-    mint:      { primary: '#10B981', secondary: '#F0FDF4', fontColor: '#064E3B' },
-    lavender:  { primary: '#7C3AED', secondary: '#F5F3FF', fontColor: '#2E1065' },
-    cyan:      { primary: '#0891B2', secondary: '#ECFEFF', fontColor: '#164E63' },
-    silver:    { primary: '#4B5563', secondary: '#F3F4F6', fontColor: '#1F2937' },
-    copper:    { primary: '#B45309', secondary: '#FFF7ED', fontColor: '#451A03' },
-    amber:     { primary: '#D97706', secondary: '#FEF3C7', fontColor: '#451A03' },
-    cobalt:    { primary: '#1D4ED8', secondary: '#EFF6FF', fontColor: '#172554' },
-    bronze:    { primary: '#78350F', secondary: '#FEF3C7', fontColor: '#451A03' },
-    navy:      { primary: '#1E3A8A', secondary: '#EFF6FF', fontColor: '#172554' },
-    gold:      { primary: '#B45309', secondary: '#FEFDF0', fontColor: '#451A03' },
+    teal: { primary: '#2E3135', secondary: '#E6F4F1', fontColor: '#2F3E46' },
+    indigo: { primary: '#4F46E5', secondary: '#EEF2FF', fontColor: '#1E293B' },
+    crimson: { primary: '#BE123C', secondary: '#FFF1F2', fontColor: '#3F2F32' },
+    charcoal: { primary: '#374151', secondary: '#F3F4F6', fontColor: '#1F2937' },
+    slate: { primary: '#475569', secondary: '#F1F5F9', fontColor: '#334155' },
+    mono: { primary: '#0f0f0f', secondary: '#F9FAFB', fontColor: '#111827' },
+    emerald: { primary: '#059669', secondary: '#ECFDF5', fontColor: '#064E3B' },
+    stone: { primary: '#57534E', secondary: '#F5F5F4', fontColor: '#292524' },
+    olive: { primary: '#65A30D', secondary: '#F7FEE7', fontColor: '#1A2E05' },
+    mint: { primary: '#10B981', secondary: '#F0FDF4', fontColor: '#064E3B' },
+    lavender: { primary: '#7C3AED', secondary: '#F5F3FF', fontColor: '#2E1065' },
+    cyan: { primary: '#0891B2', secondary: '#ECFEFF', fontColor: '#164E63' },
+    silver: { primary: '#4B5563', secondary: '#F3F4F6', fontColor: '#1F2937' },
+    copper: { primary: '#B45309', secondary: '#FFF7ED', fontColor: '#451A03' },
+    amber: { primary: '#D97706', secondary: '#FEF3C7', fontColor: '#451A03' },
+    cobalt: { primary: '#1D4ED8', secondary: '#EFF6FF', fontColor: '#172554' },
+    bronze: { primary: '#78350F', secondary: '#FEF3C7', fontColor: '#451A03' },
+    navy: { primary: '#1E3A8A', secondary: '#EFF6FF', fontColor: '#172554' },
+    gold: { primary: '#B45309', secondary: '#FEFDF0', fontColor: '#451A03' },
     teal_dark: { primary: '#0D9488', secondary: '#F0FDFA', fontColor: '#115E59' },
-    platinum:  { primary: '#6B7280', secondary: '#F9FAFB', fontColor: '#374151' },
-    sand:      { primary: '#A27B5C', secondary: '#FDFBF7', fontColor: '#3F2E21' },
-    sky:       { primary: '#0284C7', secondary: '#F0F9FF', fontColor: '#0C4A6E' },
-    violet:    { primary: '#7C3AED', secondary: '#FAF5FF', fontColor: '#4C1D95' },
-    ruby:      { primary: '#E11D48', secondary: '#FFF1F2', fontColor: '#4C0519' },
-    plum:      { primary: '#9333EA', secondary: '#FDF4FF', fontColor: '#581C87' },
-    peach:     { primary: '#EA580C', secondary: '#FFF7ED', fontColor: '#7C2D12' },
-    rust:      { primary: '#C2410C', secondary: '#FFF8F6', fontColor: '#7C2D12' },
-    forest:    { primary: '#15803D', secondary: '#F0FDF4', fontColor: '#14532D' },
-    rose:      { primary: '#E11D48', secondary: '#FFF1F2', fontColor: '#4C0519' },
-    sunset:    { primary: '#EA580C', secondary: '#FFF8F0', fontColor: '#7C2D12' }
+    platinum: { primary: '#6B7280', secondary: '#F9FAFB', fontColor: '#374151' },
+    sand: { primary: '#A27B5C', secondary: '#FDFBF7', fontColor: '#3F2E21' },
+    sky: { primary: '#0284C7', secondary: '#F0F9FF', fontColor: '#0C4A6E' },
+    violet: { primary: '#7C3AED', secondary: '#FAF5FF', fontColor: '#4C1D95' },
+    ruby: { primary: '#E11D48', secondary: '#FFF1F2', fontColor: '#4C0519' },
+    plum: { primary: '#9333EA', secondary: '#FDF4FF', fontColor: '#581C87' },
+    peach: { primary: '#EA580C', secondary: '#FFF7ED', fontColor: '#7C2D12' },
+    rust: { primary: '#C2410C', secondary: '#FFF8F6', fontColor: '#7C2D12' },
+    forest: { primary: '#15803D', secondary: '#F0FDF4', fontColor: '#14532D' },
+    rose: { primary: '#E11D48', secondary: '#FFF1F2', fontColor: '#4C0519' },
+    sunset: { primary: '#EA580C', secondary: '#FFF8F0', fontColor: '#7C2D12' }
   };
 
   const currentTheme = templateThemes[selectedTemplate] || templateThemes.teal;
+
+  // Structural layout for the current template — 'sidebar' | 'twocolumn' | 'banner' | 'minimal'
+  const layoutStyles = {
+    teal: 'twocolumn', indigo: 'twocolumn', crimson: 'banner', charcoal: 'sidebar', slate: 'minimal',
+    mono: 'sidebar', emerald: 'twocolumn', stone: 'sidebar', olive: 'twocolumn', mint: 'twocolumn',
+    lavender: 'banner', cyan: 'twocolumn', silver: 'twocolumn', copper: 'minimal', amber: 'minimal',
+    cobalt: 'sidebar', bronze: 'sidebar', navy: 'sidebar', gold: 'banner', teal_dark: 'sidebar',
+    platinum: 'sidebar', sand: 'minimal', sky: 'twocolumn', violet: 'banner', ruby: 'banner',
+    plum: 'banner', peach: 'minimal', rust: 'minimal', forest: 'minimal', rose: 'banner', sunset: 'banner',
+  };
+  const currentLayout = layoutStyles[selectedTemplate] || 'minimal';
+
+  const getInitials = (name) => (name || 'HS').trim().split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase();
 
   // Smart rewrite simulation
   const handleSmartRewrite = () => {
@@ -104,122 +125,250 @@ const ResumeBuilderView = ({
     alert('AI Smart Rewrite Applied: Resume summary, experiences, and projects optimized with quantified achievements & keywords.');
   };
 
-  // Central A4 Resume Renderer
+  // ── Shared section block renderers (reused across layouts) ──
+  const skillsList = (resumeFormData.skills || '').split(',').map(s => s.trim()).filter(Boolean);
+
+  const SectionTitle = ({ children, color }) => (
+    <h4 style={{ margin: '0 0 8px 0', fontSize: '12px', fontWeight: '800', color: color || currentTheme.primary, letterSpacing: '0.5px' }}>{children}</h4>
+  );
+
+  const EducationBlock = ({ color, compact }) => (
+    edList.length > 0 && (
+      <div style={{ marginBottom: '16px' }}>
+        <SectionTitle color={color}>EDUCATION</SectionTitle>
+        {edList.map((edu, i) => (
+          <div key={i} style={{ marginBottom: '8px', fontSize: compact ? '10.5px' : '11.5px' }}>
+            <strong style={{ display: 'block' }}>{edu.school || 'School'}</strong>
+            <span style={{ color: compact ? 'inherit' : '#8BA1A0', opacity: compact ? 0.85 : 1 }}>{edu.degree || 'Degree'}</span>
+            <div style={{ color: compact ? 'inherit' : '#8BA1A0', opacity: compact ? 0.7 : 1, fontSize: '10px' }}>{edu.year} {edu.gpa && `• GPA ${edu.gpa}`}</div>
+          </div>
+        ))}
+      </div>
+    )
+  );
+
+  const ExperienceBlock = ({ color }) => (
+    expList.length > 0 && (
+      <div style={{ marginBottom: '16px' }}>
+        <SectionTitle color={color}>WORK EXPERIENCE</SectionTitle>
+        {expList.map((exp, i) => (
+          <div key={i} style={{ marginBottom: '12px' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: '700', color: currentTheme.fontColor, lineHeight: '1.35' }}>
+              {exp.company}{exp.company && exp.role ? ' • ' : ''}{exp.role}
+            </div>
+            {exp.year && <div style={{ fontSize: '10px', color: '#8BA1A0', marginTop: '1px' }}>{exp.year}</div>}
+            <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#5C6E6D', whiteSpace: 'pre-line', lineHeight: '1.4' }}>{exp.bullets}</p>
+          </div>
+        ))}
+      </div>
+    )
+  );
+
+  const ProjectsBlock = ({ color }) => (
+    projList.length > 0 && (
+      <div style={{ marginBottom: '16px' }}>
+        <SectionTitle color={color}>PROJECTS</SectionTitle>
+        {projList.map((proj, i) => (
+          <div key={i} style={{ marginBottom: '12px' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: '700', lineHeight: '1.35' }}>{proj.title}</div>
+            {proj.tech && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
+                {proj.tech.split(',').map((t, ti) => t.trim()).filter(Boolean).map((t, ti) => (
+                  <span key={ti} style={{ fontSize: '9.5px', color: currentTheme.primary, background: currentTheme.secondary, padding: '2px 6px', borderRadius: '4px', fontWeight: '700', whiteSpace: 'nowrap' }}>{t}</span>
+                ))}
+              </div>
+            )}
+            <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#5C6E6D', whiteSpace: 'pre-line', lineHeight: '1.4' }}>{proj.bullets}</p>
+          </div>
+        ))}
+      </div>
+    )
+  );
+
+  const CertsAndAchievementsBlock = ({ color }) => (
+    <>
+      {certsList.length > 0 && (
+        <div style={{ marginBottom: '16px' }}>
+          <SectionTitle color={color}>CERTIFICATIONS</SectionTitle>
+          {certsList.map((cert, i) => (
+            <div key={i} style={{ marginBottom: '6px', fontSize: '11px', display: 'flex', justifyContent: 'space-between' }}>
+              <div><strong>{cert.title}</strong> &bull; {cert.authority}</div>
+              <span style={{ color: '#8BA1A0' }}>{cert.year}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {achsList.length > 0 && (
+        <div>
+          <SectionTitle color={color}>ACHIEVEMENTS</SectionTitle>
+          {achsList.map((ach, i) => (
+            <div key={i} style={{ marginBottom: '4px', fontSize: '11px', color: currentTheme.fontColor }}>&bull; {ach.title}</div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  const SkillsBlock = ({ color, pills }) => (
+    (skillsList.length > 0 || resumeFormData.skills) && (
+      <div style={{ marginBottom: '16px' }}>
+        <SectionTitle color={color}>SKILLS</SectionTitle>
+        {pills ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+            {(skillsList.length > 0 ? skillsList : [resumeFormData.skills]).map((s, i) => (
+              <span key={i} style={{ fontSize: '10px', padding: '3px 8px', borderRadius: '10px', background: 'rgba(255,255,255,0.18)', fontWeight: '700' }}>{s}</span>
+            ))}
+          </div>
+        ) : (
+          <ul style={{ margin: 0, padding: '0 0 0 14px', fontSize: '11px', lineHeight: '1.6' }}>
+            {(skillsList.length > 0 ? skillsList : [resumeFormData.skills]).map((s, i) => <li key={i}>{s}</li>)}
+          </ul>
+        )}
+      </div>
+    )
+  );
+
+  const ContactBlock = ({ color, iconColor }) => (
+    <div style={{ marginBottom: '16px', fontSize: '11px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <SectionTitle color={color}>CONTACT</SectionTitle>
+      {resumeFormData.email && <div style={{ wordBreak: 'break-word' }}>✉ {resumeFormData.email}</div>}
+      {resumeFormData.phone && <div style={{ wordBreak: 'break-word' }}>☎ {resumeFormData.phone}</div>}
+      {resumeFormData.linkedin && <div style={{ wordBreak: 'break-word' }}>🔗 {resumeFormData.linkedin}</div>}
+    </div>
+  );
+
+  // ── Layout: Minimal (single column, centered header) ──
+  const renderMinimalLayout = () => (
+    <>
+      <div style={{ textAlign: 'center', marginBottom: '20px', borderBottom: `2px solid ${currentTheme.primary}`, paddingBottom: '12px' }}>
+        <h2 style={{ margin: '0 0 4px 0', fontSize: '20px', fontWeight: '800', color: currentTheme.primary }}>{resumeFormData.fullName || 'Harish S'}</h2>
+        <div style={{ fontSize: '11px', color: '#5C6E6D' }}>
+          {resumeFormData.email} &bull; {resumeFormData.phone} &bull; {resumeFormData.linkedin}
+        </div>
+      </div>
+      {resumeFormData.summary && (
+        <div style={{ marginBottom: '16px' }}>
+          <SectionTitle>PROFESSIONAL SUMMARY</SectionTitle>
+          <p style={{ margin: '0', fontSize: '11.5px', color: currentTheme.fontColor, lineHeight: '1.4' }}>{resumeFormData.summary}</p>
+        </div>
+      )}
+      <EducationBlock />
+      <ExperienceBlock />
+      <ProjectsBlock />
+      <SkillsBlock />
+      <CertsAndAchievementsBlock />
+    </>
+  );
+
+  // ── Layout: Two-column (light body + boxed contact/skills side panel) ──
+  const renderTwoColumnLayout = () => (
+    <>
+      <div style={{ marginBottom: '20px', borderBottom: `3px solid ${currentTheme.primary}`, paddingBottom: '14px' }}>
+        <h2 style={{ margin: '0 0 4px 0', fontSize: '22px', fontWeight: '800', color: currentTheme.primary }}>{resumeFormData.fullName || 'Harish S'}</h2>
+        {resumeFormData.summary && <p style={{ margin: 0, fontSize: '11px', color: '#5C6E6D', lineHeight: '1.4', maxWidth: '480px' }}>{resumeFormData.summary}</p>}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) clamp(130px, 30%, 190px)', gap: '16px' }}>
+        <div style={{ minWidth: 0 }}>
+          <ExperienceBlock />
+          <ProjectsBlock />
+        </div>
+        <div style={{ background: currentTheme.secondary, borderRadius: '12px', padding: '14px', minWidth: 0 }}>
+          <ContactBlock />
+          <SkillsBlock pills={false} />
+          <EducationBlock compact />
+          <CertsAndAchievementsBlock />
+        </div>
+      </div>
+    </>
+  );
+
+  // ── Layout: Sidebar (full-height colored left rail) ──
+  const renderSidebarLayout = () => (
+    <div style={{ display: 'flex', minHeight: '800px' }}>
+      <div style={{ width: '34%', background: currentTheme.primary, color: '#FFFFFF', padding: '32px 20px', boxSizing: 'border-box' }}>
+        <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: '800', marginBottom: '14px', overflow: 'hidden' }}>
+          {resumeFormData.photo ? (
+            <img src={resumeFormData.photo} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : getInitials(resumeFormData.fullName)}
+        </div>
+        <h2 style={{ margin: '0 0 4px 0', fontSize: '18px', fontWeight: '800' }}>{resumeFormData.fullName || 'Harish S'}</h2>
+        <div style={{ fontSize: '10.5px', opacity: 0.85, marginBottom: '18px' }}>{expList[0]?.role || 'Software Engineer'}</div>
+        <ContactBlock color="#FFFFFF" />
+        <SkillsBlock color="#FFFFFF" pills />
+        <EducationBlock color="#FFFFFF" compact />
+      </div>
+      <div style={{ flex: 1, padding: '32px 28px', boxSizing: 'border-box' }}>
+        {resumeFormData.summary && (
+          <div style={{ marginBottom: '16px' }}>
+            <SectionTitle>PROFESSIONAL SUMMARY</SectionTitle>
+            <p style={{ margin: '0', fontSize: '11.5px', color: currentTheme.fontColor, lineHeight: '1.4' }}>{resumeFormData.summary}</p>
+          </div>
+        )}
+        <ExperienceBlock />
+        <ProjectsBlock />
+        <CertsAndAchievementsBlock />
+      </div>
+    </div>
+  );
+
+  // ── Layout: Banner (colored top header band with avatar) ──
+  const renderBannerLayout = () => (
+    <>
+      <div style={{ background: currentTheme.primary, color: '#FFFFFF', margin: '-40px -40px 20px -40px', padding: '32px 40px', display: 'flex', alignItems: 'center', gap: '18px' }}>
+        <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '17px', fontWeight: '800', flexShrink: 0, overflow: 'hidden' }}>
+          {resumeFormData.photo ? (
+            <img src={resumeFormData.photo} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : getInitials(resumeFormData.fullName)}
+        </div>
+        <div>
+          <h2 style={{ margin: '0 0 4px 0', fontSize: '21px', fontWeight: '800' }}>{resumeFormData.fullName || 'Harish S'}</h2>
+          <div style={{ fontSize: '10.5px', opacity: 0.9 }}>{resumeFormData.email} &bull; {resumeFormData.phone} &bull; {resumeFormData.linkedin}</div>
+        </div>
+      </div>
+      {resumeFormData.summary && (
+        <div style={{ marginBottom: '16px' }}>
+          <SectionTitle>PROFESSIONAL SUMMARY</SectionTitle>
+          <p style={{ margin: '0', fontSize: '11.5px', color: currentTheme.fontColor, lineHeight: '1.4' }}>{resumeFormData.summary}</p>
+        </div>
+      )}
+      <EducationBlock />
+      <ExperienceBlock />
+      <ProjectsBlock />
+      <SkillsBlock />
+      <CertsAndAchievementsBlock />
+    </>
+  );
+
+  const layoutRenderers = {
+    minimal: renderMinimalLayout,
+    twocolumn: renderTwoColumnLayout,
+    sidebar: renderSidebarLayout,
+    banner: renderBannerLayout,
+  };
+
+  // Central A4 Resume Renderer — dispatches to the structural layout for the selected template
   const renderResumePaper = (scale = 1, border = true) => {
+    const isEdgeToEdge = currentLayout === 'sidebar';
     return (
-      <div 
-        className="a4-paper-sheet" 
-        style={{ 
-          transform: `scale(${scale})`, 
-          transformOrigin: 'top center', 
-          width: '100%', 
-          maxWidth: '800px', 
-          border: border ? '1px solid #E2E8F0' : 'none', 
+      <div
+        className="a4-paper-sheet"
+        style={{
+          transform: `scale(${scale})`,
+          transformOrigin: 'top center',
+          width: '100%',
+          maxWidth: '800px',
+          border: border ? '1px solid #E2E8F0' : 'none',
           borderRadius: '4px',
-          padding: '40px',
+          padding: isEdgeToEdge ? 0 : '40px',
           background: '#FFFFFF',
           boxShadow: '0 4px 15px rgba(0,0,0,0.05)',
           boxSizing: 'border-box',
           minHeight: '800px',
-          textAlign: 'left'
+          textAlign: 'left',
+          overflow: 'hidden'
         }}
       >
-        {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: '20px', borderBottom: `2px solid ${currentTheme.primary}`, paddingBottom: '12px' }}>
-          <h2 style={{ margin: '0 0 4px 0', fontSize: '20px', fontWeight: '800', color: currentTheme.primary }}>{resumeFormData.fullName || 'Harish S'}</h2>
-          <div style={{ fontSize: '11px', color: '#5C6E6D' }}>
-            {resumeFormData.email} &bull; {resumeFormData.phone} &bull; {resumeFormData.linkedin}
-          </div>
-        </div>
-
-        {/* Summary */}
-        {resumeFormData.summary && (
-          <div style={{ marginBottom: '16px' }}>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>PROFESSIONAL SUMMARY</h4>
-            <p style={{ margin: '0', fontSize: '11.5px', color: currentTheme.fontColor, lineHeight: '1.4' }}>{resumeFormData.summary}</p>
-          </div>
-        )}
-
-        {/* Education */}
-        {edList.length > 0 && (
-          <div style={{ marginBottom: '16px' }}>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>EDUCATION</h4>
-            {edList.map((edu, i) => (
-              <div key={i} style={{ marginBottom: '6px', fontSize: '11.5px', display: 'flex', justifyContent: 'space-between' }}>
-                <div>
-                  <strong>{edu.school || 'School'}</strong> &bull; {edu.degree || 'Degree'}
-                </div>
-                <span style={{ color: '#8BA1A0' }}>{edu.year} &bull; {edu.gpa}</span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Experience */}
-        {expList.length > 0 && (
-          <div style={{ marginBottom: '16px' }}>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>WORK EXPERIENCE</h4>
-            {expList.map((exp, i) => (
-              <div key={i} style={{ marginBottom: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', fontWeight: '700', color: currentTheme.fontColor }}>
-                  <span>{exp.company} &bull; {exp.role}</span>
-                  <span style={{ color: '#8BA1A0', fontWeight: 'normal' }}>{exp.year}</span>
-                </div>
-                <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#5C6E6D', whiteSpace: 'pre-line', lineHeight: '1.4' }}>{exp.bullets}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Projects */}
-        {projList.length > 0 && (
-          <div style={{ marginBottom: '16px' }}>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>PROJECTS</h4>
-            {projList.map((proj, i) => (
-              <div key={i} style={{ marginBottom: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', fontWeight: '700' }}>
-                  <span>{proj.title} <span style={{ fontSize: '10px', color: currentTheme.primary, background: currentTheme.secondary, padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>{proj.tech}</span></span>
-                </div>
-                <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#5C6E6D', whiteSpace: 'pre-line', lineHeight: '1.4' }}>{proj.bullets}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Skills */}
-        {resumeFormData.skills && (
-          <div style={{ marginBottom: '16px' }}>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>TECHNICAL SKILLS</h4>
-            <p style={{ margin: '0', fontSize: '11.5px', color: currentTheme.fontColor, lineHeight: '1.4' }}>{resumeFormData.skills}</p>
-          </div>
-        )}
-
-        {/* Certifications */}
-        {certsList.length > 0 && (
-          <div style={{ marginBottom: '16px' }}>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>CERTIFICATIONS</h4>
-            {certsList.map((cert, i) => (
-              <div key={i} style={{ marginBottom: '6px', fontSize: '11px', display: 'flex', justifyContent: 'space-between' }}>
-                <div>
-                  <strong>{cert.title}</strong> &bull; {cert.authority}
-                </div>
-                <span style={{ color: '#8BA1A0' }}>{cert.year}</span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Achievements */}
-        {achsList.length > 0 && (
-          <div>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', fontWeight: '800', color: currentTheme.primary, letterSpacing: '0.5px' }}>ACHIEVEMENTS</h4>
-            {achsList.map((ach, i) => (
-              <div key={i} style={{ marginBottom: '4px', fontSize: '11px', color: currentTheme.fontColor }}>
-                &bull; {ach.title}
-              </div>
-            ))}
-          </div>
-        )}
+        {(layoutRenderers[currentLayout] || renderMinimalLayout)()}
       </div>
     );
   };
@@ -227,7 +376,7 @@ const ResumeBuilderView = ({
   // Templates Definition with styles
   const allTemplates = (() => {
     const presets = [
-      { id: 'teal', name: 'Classic Emerald', rating: 'ATS 95%', bestFor: 'Tech roles & Engineering', desc: 'Clear structures, subtle green layouts.', bg: 'linear-gradient(135deg, #E6F4F1 0%, rgba(15, 118, 110, 0.2) 100%)', categories: ['minimal', 'modern', 'creative'] },
+      { id: 'teal', name: 'Classic Emerald', rating: 'ATS 95%', bestFor: 'Tech roles & Engineering', desc: 'Clear structures, subtle green layouts.', bg: 'linear-gradient(135deg, #E6F4F1 0%, rgba(46, 49, 53, 0.2) 100%)', categories: ['minimal', 'modern', 'creative'] },
       { id: 'indigo', name: 'Modern Indigo', rating: 'ATS 96%', bestFor: 'Modern SDE, AI & Product roles', desc: 'Bold typography headers and clean hierarchy.', bg: 'linear-gradient(135deg, #EEF2FF 0%, rgba(79, 70, 229, 0.2) 100%)', categories: ['modern', 'professional'] },
       { id: 'crimson', name: 'Sleek Crimson', rating: 'ATS 92%', bestFor: 'General developers & SREs', desc: 'Formal crimson dividers with solid headers.', bg: 'linear-gradient(135deg, #FFF1F2 0%, rgba(190, 18, 60, 0.2) 100%)', categories: ['creative'] },
       { id: 'charcoal', name: 'Elegant Charcoal', rating: 'ATS 94%', bestFor: 'Corporate standard & Finance', desc: 'Classic grayscale structure, minimal accent.', bg: 'linear-gradient(135deg, #F3F4F6 0%, rgba(55, 65, 81, 0.2) 100%)', categories: ['minimal', 'professional'] },
@@ -246,7 +395,7 @@ const ResumeBuilderView = ({
       { id: 'bronze', name: 'Bronze Director', rating: 'ATS 94%', bestFor: 'Public Sector & NGOs', desc: 'Conservative layout utilizing professional bronze accents.', bg: 'linear-gradient(135deg, #FAF7F2 0%, rgba(139, 115, 85, 0.2) 100%)', categories: ['professional'] },
       { id: 'navy', name: 'Navy Professional', rating: 'ATS 96%', bestFor: 'Data Science & Backend SDE', desc: 'Dark navy accents with modern sans-serif typography.', bg: 'linear-gradient(135deg, #EEF2FF 0%, rgba(30, 58, 138, 0.2) 100%)', categories: ['professional', 'modern'] },
       { id: 'gold', name: 'Gold Premium', rating: 'ATS 92%', bestFor: 'Creative Direction & Marketing', desc: 'Warm gold highlights and creative asymmetrical layout.', bg: 'linear-gradient(135deg, #FEFDF0 0%, rgba(202, 138, 4, 0.2) 100%)', categories: ['professional', 'creative'] },
-      { id: 'teal_dark', name: 'Teal Executive', rating: 'ATS 95%', bestFor: 'Product Managers & Tech Leads', desc: 'Deep teal accents with modern tabular layout.', bg: 'linear-gradient(135deg, #F0FDFA 0%, rgba(15, 118, 110, 0.2) 100%)', categories: ['professional', 'modern'] },
+      { id: 'teal_dark', name: 'Teal Executive', rating: 'ATS 95%', bestFor: 'Product Managers & Tech Leads', desc: 'Deep teal accents with modern tabular layout.', bg: 'linear-gradient(135deg, #F0FDFA 0%, rgba(46, 49, 53, 0.2) 100%)', categories: ['professional', 'modern'] },
       { id: 'platinum', name: 'Platinum Leader', rating: 'ATS 96%', bestFor: 'C-Suite & Executives', desc: 'Extremely clean look with thin borders and platinum hues.', bg: 'linear-gradient(135deg, #FAFAF9 0%, rgba(120, 113, 108, 0.2) 100%)', categories: ['professional', 'modern'] },
       { id: 'sand', name: 'Sand Classic', rating: 'ATS 93%', bestFor: 'Human Resources & Recruiting', desc: 'Warm sand background with a solid structured look.', bg: 'linear-gradient(135deg, #FEFBF6 0%, rgba(216, 187, 134, 0.2) 100%)', categories: ['professional'] },
       { id: 'sky', name: 'Skyline Developer', rating: 'ATS 95%', bestFor: 'Frontend & Mobile Developers', desc: 'Vibrant sky blue details with clean vertical split grid.', bg: 'linear-gradient(135deg, #F0F9FF 0%, rgba(14, 165, 233, 0.2) 100%)', categories: ['modern'] },
@@ -292,6 +441,70 @@ const ResumeBuilderView = ({
 
   const filteredTemplates = allTemplates.filter(tpl => tpl.categories.includes(selectedStyle));
 
+  // Small structural mockup shown in the template picker/preview modal, so users can see the
+  // actual layout shape (sidebar/two-column/banner/minimal) before choosing, not just a color swatch.
+  const renderThumbMock = (templateId, big = false) => {
+    const theme = templateThemes[templateId] || templateThemes.teal;
+    const layout = layoutStyles[templateId] || 'minimal';
+    const w = big ? 220 : 90;
+    const h = big ? 290 : 120;
+    const line = (width, color = '#E2E8F0', height = 3) => (
+      <div style={{ width, height, background: color, borderRadius: '1px', marginBottom: big ? 8 : 4 }}></div>
+    );
+
+    if (layout === 'sidebar') {
+      return (
+        <div style={{ width: w, height: h, background: '#FFFFFF', borderRadius: '4px', boxShadow: '0 4px 10px rgba(0,0,0,0.06)', display: 'flex', overflow: 'hidden' }}>
+          <div style={{ width: '36%', background: theme.primary, padding: big ? 12 : 6 }}>
+            <div style={{ width: big ? 24 : 12, height: big ? 24 : 12, borderRadius: '50%', background: 'rgba(255,255,255,0.3)', marginBottom: big ? 10 : 5 }}></div>
+            {line(big ? 30 : 14, 'rgba(255,255,255,0.5)')}
+            {line(big ? 24 : 10, 'rgba(255,255,255,0.35)')}
+          </div>
+          <div style={{ flex: 1, padding: big ? 14 : 7 }}>
+            {line(big ? 60 : 26, theme.primary, big ? 5 : 3)}
+            {line(big ? 90 : 40)}
+            {line(big ? 80 : 32)}
+          </div>
+        </div>
+      );
+    }
+    if (layout === 'banner') {
+      return (
+        <div style={{ width: w, height: h, background: '#FFFFFF', borderRadius: '4px', boxShadow: '0 4px 10px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
+          <div style={{ height: big ? 44 : 20, background: theme.primary }}></div>
+          <div style={{ padding: big ? 14 : 7 }}>
+            {line(big ? 70 : 30)}
+            {line(big ? 90 : 40)}
+            {line(big ? 60 : 26)}
+          </div>
+        </div>
+      );
+    }
+    if (layout === 'twocolumn') {
+      return (
+        <div style={{ width: w, height: h, background: '#FFFFFF', borderRadius: '4px', boxShadow: '0 4px 10px rgba(0,0,0,0.06)', display: 'flex', padding: big ? 14 : 7, gap: big ? 10 : 5, boxSizing: 'border-box' }}>
+          <div style={{ flex: 1 }}>
+            {line(big ? 60 : 26, theme.primary, big ? 5 : 3)}
+            {line(big ? 90 : 40)}
+            {line(big ? 70 : 30)}
+          </div>
+          <div style={{ width: big ? 60 : 24, background: theme.secondary, borderRadius: '3px' }}></div>
+        </div>
+      );
+    }
+    // minimal
+    return (
+      <div style={{ width: w, height: h, background: '#FFFFFF', borderRadius: '4px', boxShadow: '0 4px 10px rgba(0,0,0,0.06)', padding: big ? 14 : 10, boxSizing: 'border-box' }}>
+        {line(big ? 90 : 40, theme.primary, big ? 5 : 3)}
+        {line(big ? 60 : 30)}
+        {line(big ? 100 : 45)}
+        <div style={{ marginTop: big ? 10 : 6 }}></div>
+        {line(big ? 90 : 42, '#F1F5F9')}
+        {line(big ? 70 : 32, '#F1F5F9')}
+      </div>
+    );
+  };
+
   return (
     <div className="resume-builder-stepper">
       {/* Stepper CSS */}
@@ -309,7 +522,7 @@ const ResumeBuilderView = ({
           justify-content: space-between;
           align-items: center;
           background: #FFFFFF;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           border-radius: 16px;
           padding: 14px 28px;
           margin-bottom: 32px;
@@ -324,10 +537,10 @@ const ResumeBuilderView = ({
           gap: 8px;
         }
         .step-indicator.active {
-          color: #0F766E;
+          color: #2E3135;
         }
         .step-indicator.active .num {
-          background: #0F766E;
+          background: #2E3135;
           color: #F8F3EA;
         }
         .step-indicator .num {
@@ -352,7 +565,7 @@ const ResumeBuilderView = ({
         .style-card {
           background: #FFFFFF;
           border-radius: 16px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 18px;
           cursor: pointer;
           transition: all 0.2s ease;
@@ -363,12 +576,12 @@ const ResumeBuilderView = ({
         }
         .style-card:hover {
           transform: translateY(-2px);
-          box-shadow: 0 8px 24px rgba(15, 118, 110, 0.04);
-          border-color: #0F766E;
+          box-shadow: 0 8px 24px rgba(46, 49, 53, 0.04);
+          border-color: #2E3135;
         }
         .style-card.active {
-          border: 2px solid #0F766E;
-          background: rgba(15, 118, 110, 0.02);
+          border: 2px solid #2E3135;
+          background: rgba(46, 49, 53, 0.02);
         }
         .style-card-header {
           display: flex;
@@ -396,7 +609,7 @@ const ResumeBuilderView = ({
         .template-card {
           background: #FFFFFF;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           overflow: hidden;
           cursor: pointer;
           transition: all 0.25s;
@@ -404,10 +617,10 @@ const ResumeBuilderView = ({
         }
         .template-card:hover {
           transform: translateY(-2px);
-          box-shadow: 0 12px 30px rgba(15, 118, 110, 0.06);
+          box-shadow: 0 12px 30px rgba(46, 49, 53, 0.06);
         }
         .template-card.selected {
-          border: 2px solid #0F766E;
+          border: 2px solid #2E3135;
         }
         .template-card-preview {
           height: 180px;
@@ -432,7 +645,7 @@ const ResumeBuilderView = ({
         .editor-section-card {
           background: #FFFFFF;
           border-radius: 16px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           margin-bottom: 12px;
           overflow: hidden;
         }
@@ -444,9 +657,9 @@ const ResumeBuilderView = ({
           justify-content: space-between;
           align-items: center;
           font-weight: 700;
-          color: #0F766E;
+          color: #2E3135;
           font-size: 14.5px;
-          border-bottom: 1px solid rgba(15, 118, 110, 0.05);
+          border-bottom: 1px solid rgba(46, 49, 53, 0.05);
         }
         .editor-section-body {
           padding: 20px;
@@ -460,9 +673,9 @@ const ResumeBuilderView = ({
           flex-wrap: wrap;
         }
         .ai-action-mini-btn {
-          background: rgba(20, 184, 166, 0.06);
+          background: rgba(46, 49, 53, 0.06);
           color: #0B5E56;
-          border: 1px solid rgba(20, 184, 166, 0.15);
+          border: 1px solid rgba(46, 49, 53, 0.15);
           border-radius: 6px;
           padding: 5px 10px;
           font-size: 11px;
@@ -474,14 +687,14 @@ const ResumeBuilderView = ({
           transition: all 0.15s ease;
         }
         .ai-action-mini-btn:hover {
-          background: rgba(20, 184, 166, 0.12);
+          background: rgba(46, 49, 53, 0.12);
         }
 
         /* Live A4 Preview */
         .a4-simulation-container {
           background: #FAF8F5;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 24px;
           box-shadow: 0 4px 20px rgba(0,0,0,0.01);
           height: 75vh;
@@ -499,7 +712,7 @@ const ResumeBuilderView = ({
         }
         .audit-item {
           background: #FAF8F5;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           border-radius: 12px;
           padding: 14px 18px;
           font-size: 13.5px;
@@ -537,11 +750,11 @@ const ResumeBuilderView = ({
         <div style={{ animation: 'fadeIn 0.3s' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
             <header>
-              <h3 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 4px 0' }}>Choose Your Resume Template</h3>
+              <h3 style={{ color: '#2E3135', fontWeight: 800, margin: '0 0 4px 0' }}>Choose Your Resume Template</h3>
               <p style={{ color: '#5C6E6D', margin: 0, fontSize: '14.5px' }}>Select an ATS-friendly template.</p>
             </header>
-            <button 
-              className="btn-premium-secondary" 
+            <button
+              className="btn-premium-secondary"
               style={{ padding: '8px 16px', fontSize: '13px' }}
               onClick={() => setResumeSubView('menu')}
             >
@@ -549,51 +762,59 @@ const ResumeBuilderView = ({
             </button>
           </div>
 
-          <div style={{ background: 'rgba(20, 184, 166, 0.04)', border: '1px solid rgba(20, 184, 166, 0.15)', borderRadius: '12px', padding: '16px 20px', fontSize: '13.5px', color: '#0B5E56', fontWeight: '700', marginBottom: '24px' }}>
+          <div style={{ background: 'rgba(46, 49, 53, 0.04)', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '12px', padding: '16px 20px', fontSize: '13.5px', color: '#0B5E56', fontWeight: '700', marginBottom: '24px' }}>
             ✨ <strong>AI Recommended Template: Modern Indigo</strong> &bull; Based on your target AI/ML SDE aspirations.
           </div>
 
           {/* Popular Template Styles Category Section */}
-          <div style={{ background: '#FFFFFF', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '20px', padding: '24px', marginBottom: '24px' }}>
-            <h4 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 6px 0', fontSize: '16px' }}>Popular Template Styles</h4>
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(46, 49, 53, 0.08)', borderRadius: '20px', padding: '24px', marginBottom: '24px' }}>
+            <h4 style={{ color: '#2E3135', fontWeight: 800, margin: '0 0 6px 0', fontSize: '16px' }}>Popular Template Styles</h4>
             <p style={{ color: '#5C6E6D', margin: '0 0 20px 0', fontSize: '13px' }}>Browse templates by style to find your perfect match.</p>
-            
+
             <div className="style-cards-grid">
               {[
-                { id: 'minimal', name: 'Minimal', count: 12, desc: 'Clean, simple and easy to read.', color: '#0F766E', bg: 'rgba(15, 118, 110, 0.06)', icon: (
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <line x1="4" y1="21" x2="4" y2="14" />
-                    <line x1="4" y1="10" x2="4" y2="3" />
-                    <line x1="12" y1="21" x2="12" y2="12" />
-                    <line x1="12" y1="8" x2="12" y2="3" />
-                    <line x1="20" y1="21" x2="20" y2="16" />
-                    <line x1="20" y1="12" x2="20" y2="3" />
-                    <line x1="1" y1="14" x2="7" y2="14" />
-                    <line x1="9" y1="8" x2="15" y2="8" />
-                    <line x1="17" y1="16" x2="23" y2="16" />
-                  </svg>
-                )},
-                { id: 'professional', name: 'Professional', count: 14, desc: 'Traditional layouts for all industries.', color: '#B45309', bg: 'rgba(180, 83, 9, 0.06)', icon: (
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-                  </svg>
-                )},
-                { id: 'modern', name: 'Modern', count: 16, desc: 'Contemporary designs with a modern touch.', color: '#0F766E', bg: 'rgba(15, 118, 110, 0.06)', icon: (
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                    <polyline points="9 22 9 12 15 12 15 22" />
-                  </svg>
-                )},
-                { id: 'creative', name: 'Creative', count: 10, desc: 'Unique layouts to stand out from the rest.', color: '#B45309', bg: 'rgba(180, 83, 9, 0.06)', icon: (
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                  </svg>
-                )}
+                {
+                  id: 'minimal', name: 'Minimal', count: 12, desc: 'Clean, simple and easy to read.', color: '#2E3135', bg: 'rgba(46, 49, 53, 0.06)', icon: (
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <line x1="4" y1="21" x2="4" y2="14" />
+                      <line x1="4" y1="10" x2="4" y2="3" />
+                      <line x1="12" y1="21" x2="12" y2="12" />
+                      <line x1="12" y1="8" x2="12" y2="3" />
+                      <line x1="20" y1="21" x2="20" y2="16" />
+                      <line x1="20" y1="12" x2="20" y2="3" />
+                      <line x1="1" y1="14" x2="7" y2="14" />
+                      <line x1="9" y1="8" x2="15" y2="8" />
+                      <line x1="17" y1="16" x2="23" y2="16" />
+                    </svg>
+                  )
+                },
+                {
+                  id: 'professional', name: 'Professional', count: 14, desc: 'Traditional layouts for all industries.', color: '#B45309', bg: 'rgba(180, 83, 9, 0.06)', icon: (
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                    </svg>
+                  )
+                },
+                {
+                  id: 'modern', name: 'Modern', count: 16, desc: 'Contemporary designs with a modern touch.', color: '#2E3135', bg: 'rgba(46, 49, 53, 0.06)', icon: (
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                      <polyline points="9 22 9 12 15 12 15 22" />
+                    </svg>
+                  )
+                },
+                {
+                  id: 'creative', name: 'Creative', count: 10, desc: 'Unique layouts to stand out from the rest.', color: '#B45309', bg: 'rgba(180, 83, 9, 0.06)', icon: (
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                    </svg>
+                  )
+                }
               ].map(style => (
-                <div 
-                  key={style.id} 
+                <div
+                  key={style.id}
                   className={`style-card ${selectedStyle === style.id ? 'active' : ''}`}
                   onClick={() => setSelectedStyle(style.id)}
                 >
@@ -603,14 +824,14 @@ const ResumeBuilderView = ({
                         {style.icon}
                       </div>
                       <div>
-                        <strong style={{ display: 'block', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>{style.name}</strong>
+                        <strong style={{ display: 'block', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>{style.name}</strong>
                       </div>
                     </div>
                     <p style={{ margin: 0, fontSize: '11.5px', color: '#5C6E6D', lineHeight: '1.4' }}>{style.desc}</p>
                   </div>
-                  
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', borderTop: '1px solid rgba(15, 118, 110, 0.05)', paddingTop: '10px' }}>
-                    <span style={{ fontSize: '12.5px', color: '#0F766E', fontWeight: '700' }}>{style.count} Templates</span>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', borderTop: '1px solid rgba(46, 49, 53, 0.05)', paddingTop: '10px' }}>
+                    <span style={{ fontSize: '12.5px', color: '#2E3135', fontWeight: '700' }}>{style.count} Templates</span>
                     <span style={{ fontSize: '14px', color: style.color }}>&rarr;</span>
                   </div>
                 </div>
@@ -621,31 +842,28 @@ const ResumeBuilderView = ({
           {/* Render Filtered Templates */}
           <div className="templates-grid">
             {filteredTemplates.map(tpl => (
-              <div 
-                key={tpl.id} 
+              <div
+                key={tpl.id}
                 className={`template-card ${selectedTemplate === tpl.id ? 'selected' : ''}`}
                 onClick={() => setSelectedTemplate(tpl.id)}
               >
                 <div className="template-card-preview" style={{ background: tpl.bg }}>
-                  <div style={{ width: '90px', height: '120px', background: '#FFFFFF', borderRadius: '4px', boxShadow: '0 4px 10px rgba(0,0,0,0.06)', padding: '10px' }}>
-                    <div style={{ height: '8px', background: selectedTemplate === tpl.id ? '#0F766E' : '#E2E8F0', borderRadius: '2px', marginBottom: '6px' }}></div>
-                    <div style={{ width: '40px', height: '3px', background: '#E2E8F0', borderRadius: '1px', marginBottom: '4px' }}></div>
-                    <div style={{ width: '60px', height: '3px', background: '#E2E8F0', borderRadius: '1px', marginBottom: '12px' }}></div>
-                    <div style={{ width: '70px', height: '3px', background: '#F1F5F9', borderRadius: '1px', marginBottom: '4px' }}></div>
-                    <div style={{ width: '50px', height: '3px', background: '#F1F5F9', borderRadius: '1px', marginBottom: '4px' }}></div>
-                  </div>
+                  {renderThumbMock(tpl.id)}
                 </div>
-                <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(46, 49, 53, 0.05)' }}>
+                  <span style={{ display: 'inline-block', fontSize: '9.5px', fontWeight: '800', color: '#8BA1A0', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>
+                    {{ sidebar: 'Sidebar Layout', twocolumn: 'Two-Column Layout', banner: 'Banner Layout', minimal: 'Minimal Layout' }[layoutStyles[tpl.id] || 'minimal']}
+                  </span>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <h4 style={{ margin: 0, fontSize: '14.5px', fontWeight: '800', color: '#0F766E' }}>{tpl.name}</h4>
+                    <h4 style={{ margin: 0, fontSize: '14.5px', fontWeight: '800', color: '#2E3135' }}>{tpl.name}</h4>
                     <span style={{ fontSize: '10.5px', fontWeight: '700', color: '#14B8A6' }}>{tpl.rating}</span>
                   </div>
                   <p style={{ margin: '0 0 6px 0', fontSize: '12px', color: '#5C6E6D', lineHeight: '1.4' }}>{tpl.desc}</p>
-                  <p style={{ margin: '0 0 14px 0', fontSize: '11.5px', color: '#0F766E', lineHeight: '1.4' }}><strong>Best For:</strong> {tpl.bestFor}</p>
-                  
+                  <p style={{ margin: '0 0 14px 0', fontSize: '11.5px', color: '#2E3135', lineHeight: '1.4' }}><strong>Best For:</strong> {tpl.bestFor}</p>
+
                   <div style={{ display: 'flex', gap: '8px' }}>
-                    <button 
-                      className="btn-premium-secondary" 
+                    <button
+                      className="btn-premium-secondary"
                       style={{ flex: 1, padding: '6px 0', fontSize: '12px', borderRadius: '8px' }}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -654,8 +872,8 @@ const ResumeBuilderView = ({
                     >
                       Preview
                     </button>
-                    <button 
-                      className="btn-premium-primary" 
+                    <button
+                      className="btn-premium-primary"
                       style={{ flex: 1, padding: '6px 0', fontSize: '12px', borderRadius: '8px' }}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -674,20 +892,16 @@ const ResumeBuilderView = ({
           {/* Template preview large modal */}
           {previewingTemplate && (
             <div className="modal-overlay" onClick={() => setPreviewingTemplate(null)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(9, 62, 59, 0.35)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
-              <div className="modal-container" onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: '24px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(9, 62, 59, 0.15)', border: '1px solid rgba(15, 118, 110, 0.08)', padding: '32px' }}>
+              <div className="modal-container" onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: '24px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(9, 62, 59, 0.15)', border: '1px solid rgba(46, 49, 53, 0.08)', padding: '32px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                  <h3 style={{ color: '#0F766E', fontWeight: 800, margin: 0 }}>Template Preview: {previewingTemplate.name}</h3>
+                  <h3 style={{ color: '#2E3135', fontWeight: 800, margin: 0 }}>Template Preview: {previewingTemplate.name}</h3>
                   <button onClick={() => setPreviewingTemplate(null)} style={{ background: 'none', border: 'none', fontSize: '24px', color: '#8BA1A0', cursor: 'pointer' }}>&times;</button>
                 </div>
-                <div style={{ border: '1px solid #E2E8F0', padding: '32px', borderRadius: '12px', background: '#FFFFFF', marginBottom: '24px' }}>
-                  <div style={{ borderBottom: `2px solid ${templateThemes[previewingTemplate.id].primary}`, paddingBottom: '12px', marginBottom: '16px', textAlign: 'center' }}>
-                    <h2 style={{ color: templateThemes[previewingTemplate.id].primary, margin: '0 0 4px 0', fontSize: '18px' }}>HARISH S</h2>
-                    <span style={{ fontSize: '10px', color: '#5C6E6D' }}>harish@visionvoice.ai &bull; +91 98765 43210</span>
-                  </div>
-                  <strong style={{ color: templateThemes[previewingTemplate.id].primary, fontSize: '11px', display: 'block', marginBottom: '4px' }}>PROFESSIONAL SUMMARY</strong>
-                  <p style={{ fontSize: '11px', color: templateThemes[previewingTemplate.id].fontColor, margin: '0 0 12px 0' }}>Results-oriented software engineer with expertise in React & Django.</p>
-                  <strong style={{ color: templateThemes[previewingTemplate.id].primary, fontSize: '11px', display: 'block', marginBottom: '4px' }}>TECHNICAL SKILLS</strong>
-                  <p style={{ fontSize: '11px', color: templateThemes[previewingTemplate.id].fontColor, margin: 0 }}>Python, React, Django, PostgreSQL, Git</p>
+                <span style={{ display: 'inline-block', fontSize: '10.5px', fontWeight: '800', color: '#2E3135', background: 'rgba(46, 49, 53, 0.06)', padding: '4px 10px', borderRadius: '6px', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '16px' }}>
+                  {{ sidebar: 'Sidebar Layout', twocolumn: 'Two-Column Layout', banner: 'Banner Layout', minimal: 'Minimal Layout' }[layoutStyles[previewingTemplate.id] || 'minimal']}
+                </span>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
+                  {renderThumbMock(previewingTemplate.id, true)}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
                   <button className="btn-premium-secondary" onClick={() => setPreviewingTemplate(null)}>Close Preview</button>
@@ -708,11 +922,11 @@ const ResumeBuilderView = ({
         <div style={{ animation: 'fadeIn 0.3s' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
             <div>
-              <h3 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 4px 0' }}>Customize Content</h3>
+              <h3 style={{ color: '#2E3135', fontWeight: 800, margin: '0 0 4px 0' }}>Customize Content</h3>
               <p style={{ color: '#5C6E6D', margin: 0, fontSize: '13.5px' }}>Fill in sections. Click AI buttons to generate and optimize bullets.</p>
             </div>
-            <button 
-              className="btn-premium-secondary" 
+            <button
+              className="btn-premium-secondary"
               style={{ padding: '8px 16px', fontSize: '13px' }}
               onClick={() => setBuilderStep('templates')}
             >
@@ -731,31 +945,50 @@ const ResumeBuilderView = ({
                 </div>
                 {activeSection === 'personal' && (
                   <div className="editor-section-body">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '16px' }}>
+                      <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: currentTheme.secondary, color: currentTheme.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '17px', fontWeight: '800', overflow: 'hidden', flexShrink: 0, border: `1px solid ${currentTheme.primary}22` }}>
+                        {resumeFormData.photo ? (
+                          <img src={resumeFormData.photo} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : getInitials(resumeFormData.fullName)}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Profile Photo</label>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <label className="ai-action-mini-btn" style={{ cursor: 'pointer' }}>
+                            📷 Upload Photo
+                            <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
+                          </label>
+                          {resumeFormData.photo && (
+                            <button className="btn-premium-secondary" style={{ padding: '5px 10px', fontSize: '11px' }} onClick={() => handleInputChange('photo', '')}>Remove</button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Full Name</label>
-                        <input type="text" value={resumeFormData.fullName} onChange={(e) => handleInputChange('fullName', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                        <input type="text" value={resumeFormData.fullName} onChange={(e) => handleInputChange('fullName', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Email</label>
-                        <input type="email" value={resumeFormData.email} onChange={(e) => handleInputChange('email', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                        <input type="email" value={resumeFormData.email} onChange={(e) => handleInputChange('email', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
                       </div>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Phone</label>
-                        <input type="text" value={resumeFormData.phone} onChange={(e) => handleInputChange('phone', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                        <input type="text" value={resumeFormData.phone} onChange={(e) => handleInputChange('phone', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>LinkedIn</label>
-                        <input type="text" value={resumeFormData.linkedin} onChange={(e) => handleInputChange('linkedin', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                        <input type="text" value={resumeFormData.linkedin} onChange={(e) => handleInputChange('linkedin', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
                       </div>
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Professional Summary</label>
-                      <textarea rows="3" value={resumeFormData.summary} onChange={(e) => handleInputChange('summary', e.target.value)} style={{ padding: '10px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px', fontFamily: 'inherit', resize: 'none' }} />
+                      <textarea rows="3" value={resumeFormData.summary} onChange={(e) => handleInputChange('summary', e.target.value)} style={{ padding: '10px 12px', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '8px', fontSize: '13px', fontFamily: 'inherit', resize: 'none' }} />
                       <div className="ai-assist-row">
                         <button className="ai-action-mini-btn" onClick={() => handleInputChange('summary', 'Results-oriented Software Engineer specializing in scalable AI architectures. Proficient in PyTorch, Django, and React, with a proven history of designing real-time RAG pipelines and optimizing database queries by 25%.')}>✨ AI Improve</button>
                         <button className="ai-action-mini-btn" onClick={() => handleInputChange('summary', 'Dedicated Software & AI/ML Engineer with a strong foundation in Django backends and React frontends. Expert at optimizing database indexing and creating low-latency inference endpoints.')}>✨ AI Rewrite</button>
@@ -775,14 +1008,14 @@ const ResumeBuilderView = ({
                 {activeSection === 'education' && (
                   <div className="editor-section-body">
                     {edList.map((edu, idx) => (
-                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
-                          <input type="text" placeholder="School" value={edu.school} onChange={(e) => handleArrayItemChange('education', idx, 'school', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
-                          <input type="text" placeholder="Degree" value={edu.degree} onChange={(e) => handleArrayItemChange('education', idx, 'degree', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="School" value={edu.school} onChange={(e) => handleArrayItemChange('education', idx, 'school', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Degree" value={edu.degree} onChange={(e) => handleArrayItemChange('education', idx, 'degree', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
-                          <input type="text" placeholder="Year" value={edu.year} onChange={(e) => handleArrayItemChange('education', idx, 'year', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
-                          <input type="text" placeholder="GPA" value={edu.gpa} onChange={(e) => handleArrayItemChange('education', idx, 'gpa', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Year" value={edu.year} onChange={(e) => handleArrayItemChange('education', idx, 'year', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="GPA" value={edu.gpa} onChange={(e) => handleArrayItemChange('education', idx, 'gpa', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
                         </div>
                         <button className="btn-premium-secondary" style={{ width: '100%', padding: '4px 0', fontSize: '11px', marginTop: '4px' }} onClick={() => removeArrayItem('education', idx)}>Delete</button>
                       </div>
@@ -803,13 +1036,13 @@ const ResumeBuilderView = ({
                 {activeSection === 'experience' && (
                   <div className="editor-section-body">
                     {expList.map((exp, idx) => (
-                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '8px' }}>
-                          <input type="text" placeholder="Company" value={exp.company} onChange={(e) => handleArrayItemChange('experience', idx, 'company', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
-                          <input type="text" placeholder="Role" value={exp.role} onChange={(e) => handleArrayItemChange('experience', idx, 'role', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
-                          <input type="text" placeholder="Year" value={exp.year} onChange={(e) => handleArrayItemChange('experience', idx, 'year', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Company" value={exp.company} onChange={(e) => handleArrayItemChange('experience', idx, 'company', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Role" value={exp.role} onChange={(e) => handleArrayItemChange('experience', idx, 'role', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Year" value={exp.year} onChange={(e) => handleArrayItemChange('experience', idx, 'year', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
                         </div>
-                        <textarea placeholder="Description Bullets" rows="3" value={exp.bullets} onChange={(e) => handleArrayItemChange('experience', idx, 'bullets', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px', fontFamily: 'inherit', resize: 'none' }} />
+                        <textarea placeholder="Description Bullets" rows="3" value={exp.bullets} onChange={(e) => handleArrayItemChange('experience', idx, 'bullets', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px', fontFamily: 'inherit', resize: 'none' }} />
                         <div className="ai-assist-row">
                           <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('experience', idx, 'bullets', '• Optimized dashboard loading times by 20% by implementing lazy loading.\n• Designed scalable RESTful endpoints in Django REST Framework.')}>✨ AI Improve</button>
                           <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('experience', idx, 'bullets', '• Directed the frontend migration to React 19, increasing client responsiveness by 40%.\n• Designed database schemas in PostgreSQL, securing optimal indexing layouts.')}>✨ AI Rewrite</button>
@@ -834,12 +1067,12 @@ const ResumeBuilderView = ({
                 {activeSection === 'projects' && (
                   <div className="editor-section-body">
                     {projList.map((proj, idx) => (
-                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+                      <div key={idx} style={{ padding: '12px', background: '#FAF8F5', borderRadius: '10px', marginBottom: '10px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
-                          <input type="text" placeholder="Title" value={proj.title} onChange={(e) => handleArrayItemChange('projects', idx, 'title', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
-                          <input type="text" placeholder="Tech" value={proj.tech} onChange={(e) => handleArrayItemChange('projects', idx, 'tech', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Title" value={proj.title} onChange={(e) => handleArrayItemChange('projects', idx, 'title', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
+                          <input type="text" placeholder="Tech" value={proj.tech} onChange={(e) => handleArrayItemChange('projects', idx, 'tech', e.target.value)} style={{ padding: '6px 8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px' }} />
                         </div>
-                        <textarea placeholder="Bullets" rows="2" value={proj.bullets} onChange={(e) => handleArrayItemChange('projects', idx, 'bullets', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '6px', fontSize: '12px', fontFamily: 'inherit', resize: 'none' }} />
+                        <textarea placeholder="Bullets" rows="2" value={proj.bullets} onChange={(e) => handleArrayItemChange('projects', idx, 'bullets', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '6px', fontSize: '12px', fontFamily: 'inherit', resize: 'none' }} />
                         <div className="ai-assist-row">
                           <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('projects', idx, 'bullets', '• Constructed high-throughput ETL data flows.\n• Utilized Pinecone DB vector stores for similarity search.')}>✨ AI Improve</button>
                           <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('projects', idx, 'bullets', '• Engineered an end-to-end RAG system for intelligent document query routing.\n• Hosted models inside Docker microservices, reducing AWS cloud spend.')}>✨ AI Rewrite</button>
@@ -865,7 +1098,7 @@ const ResumeBuilderView = ({
                   <div className="editor-section-body">
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <label style={{ fontSize: '11px', fontWeight: '700', color: '#5C6E6D' }}>Skills (comma separated)</label>
-                      <input type="text" value={resumeFormData.skills} onChange={(e) => handleInputChange('skills', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(15, 118, 110, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
+                      <input type="text" value={resumeFormData.skills} onChange={(e) => handleInputChange('skills', e.target.value)} style={{ padding: '8px 12px', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '8px', fontSize: '13px' }} />
                     </div>
                   </div>
                 )}
@@ -882,9 +1115,9 @@ const ResumeBuilderView = ({
                     {certsList.map((cert, idx) => (
                       <div key={idx} style={{ padding: '10px', background: '#FAF8F5', borderRadius: '8px', marginBottom: '8px' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px', gap: '6px', marginBottom: '6px' }}>
-                          <input type="text" placeholder="Title" value={cert.title} onChange={(e) => handleArrayItemChange('certifications', idx, 'title', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '4px' }} />
-                          <input type="text" placeholder="Authority" value={cert.authority} onChange={(e) => handleArrayItemChange('certifications', idx, 'authority', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '4px' }} />
-                          <input type="text" placeholder="Year" value={cert.year} onChange={(e) => handleArrayItemChange('certifications', idx, 'year', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '4px' }} />
+                          <input type="text" placeholder="Title" value={cert.title} onChange={(e) => handleArrayItemChange('certifications', idx, 'title', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '4px' }} />
+                          <input type="text" placeholder="Authority" value={cert.authority} onChange={(e) => handleArrayItemChange('certifications', idx, 'authority', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '4px' }} />
+                          <input type="text" placeholder="Year" value={cert.year} onChange={(e) => handleArrayItemChange('certifications', idx, 'year', e.target.value)} style={{ padding: '4px 6px', fontSize: '11.5px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '4px' }} />
                         </div>
                         <button className="btn-premium-secondary" style={{ width: '100%', padding: '3px 0', fontSize: '10.5px' }} onClick={() => removeArrayItem('certifications', idx)}>Delete</button>
                       </div>
@@ -906,7 +1139,7 @@ const ResumeBuilderView = ({
                   <div className="editor-section-body">
                     {achsList.map((ach, idx) => (
                       <div key={idx} style={{ marginBottom: '8px', padding: '10px', background: '#FAF8F5', borderRadius: '8px' }}>
-                        <input type="text" placeholder="Achievement Detail" value={ach.title} onChange={(e) => handleArrayItemChange('achievements', idx, 'title', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', fontSize: '12px', border: '1px solid rgba(15, 118, 110, 0.12)', borderRadius: '4px', marginBottom: '6px' }} />
+                        <input type="text" placeholder="Achievement Detail" value={ach.title} onChange={(e) => handleArrayItemChange('achievements', idx, 'title', e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', fontSize: '12px', border: '1px solid rgba(46, 49, 53, 0.12)', borderRadius: '4px', marginBottom: '6px' }} />
                         <div className="ai-assist-row" style={{ marginBottom: '6px' }}>
                           <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('achievements', idx, 'title', 'Awarded 1st Place out of 150+ teams in the National AI Hackathon 2026.')}>✨ AI Improve</button>
                           <button className="ai-action-mini-btn" onClick={() => handleArrayItemChange('achievements', idx, 'title', 'Won top honors in Hackathon 2026 for building a low-latency LLM agent.')}>✨ AI Rewrite</button>
@@ -930,35 +1163,35 @@ const ResumeBuilderView = ({
 
             {/* Column 2: Live scrollable A4 simulation */}
             <div className="a4-simulation-container">
-              <h5 style={{ margin: '0 0 12px 0', fontSize: '13.5px', color: '#0F766E', fontWeight: '800' }}>Live Resume Preview</h5>
+              <h5 style={{ margin: '0 0 12px 0', fontSize: '13.5px', color: '#2E3135', fontWeight: '800' }}>Live Resume Preview</h5>
               {renderResumePaper(1)}
             </div>
           </div>
 
           {/* AI Assistant Panel brought to the bottom of the page */}
-          <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(15, 118, 110, 0.08)', padding: '28px', marginTop: '32px', boxShadow: '0 4px 30px rgba(15, 118, 110, 0.03)' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(46, 49, 53, 0.08)', padding: '28px', marginTop: '32px', boxShadow: '0 4px 30px rgba(46, 49, 53, 0.03)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
               <div>
-                <h4 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 4px 0', fontSize: '16px' }}>AI Assistant Panel</h4>
+                <h4 style={{ color: '#2E3135', fontWeight: 800, margin: '0 0 4px 0', fontSize: '16px' }}>AI Assistant Panel</h4>
                 <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Resume Suggestions</span>
               </div>
-              <button 
-                className="btn-premium-primary" 
+              <button
+                className="btn-premium-primary"
                 style={{ padding: '12px 28px', fontSize: '13.5px' }}
                 onClick={handleSmartRewrite}
               >
                 ✨ Smart Rewrite
               </button>
             </div>
-            
+
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginTop: '20px' }}>
-              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
                 <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Quantify achievements
               </div>
-              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
                 <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Add internship outcomes
               </div>
-              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
                 <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Include missing keywords
               </div>
             </div>
@@ -971,10 +1204,10 @@ const ResumeBuilderView = ({
         <div style={{ animation: 'fadeIn 0.3s' }}>
           <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
             <div>
-              <h3 style={{ color: '#0F766E', fontWeight: 800, margin: '0 0 4px 0' }}>AI Resume Quality Check</h3>
+              <h3 style={{ color: '#2E3135', fontWeight: 800, margin: '0 0 4px 0' }}>AI Resume Quality Check</h3>
               <p style={{ color: '#5C6E6D', margin: 0, fontSize: '13.5px' }}>Verify formatting and keyword optimization details before downloading.</p>
             </div>
-            
+
             <div style={{ display: 'flex', gap: '12px' }}>
               <button className="btn-premium-secondary" onClick={() => setBuilderStep('editor')}>
                 Edit Resume
@@ -990,7 +1223,7 @@ const ResumeBuilderView = ({
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
             {/* Top side: View Selector Controls & Large Preview */}
-            <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '20px', padding: '24px' }}>
+            <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.08)', borderRadius: '20px', padding: '24px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
                 <span style={{ fontSize: '12px', fontWeight: '700', color: '#8BA1A0' }}>PREVIEW CONFIGURATION</span>
                 <div style={{ display: 'flex', gap: '8px' }}>
@@ -1001,17 +1234,17 @@ const ResumeBuilderView = ({
               </div>
 
               {/* Toolbar: Zoom + FullScreen */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', alignItems: 'center', marginBottom: '16px', background: '#FFFFFF', padding: '8px 16px', borderRadius: '10px', border: '1px solid rgba(15, 118, 110, 0.05)' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', alignItems: 'center', marginBottom: '16px', background: '#FFFFFF', padding: '8px 16px', borderRadius: '10px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
                 <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '700' }}>Zoom:</span>
                 <button className="btn-premium-secondary" style={{ padding: '4px 8px', fontSize: '11px' }} onClick={() => setZoomScale(prev => Math.max(0.5, prev - 0.1))}>-</button>
                 <span style={{ fontSize: '11.5px', color: '#2F3E46', minWidth: '36px', textAlign: 'center', fontWeight: '700' }}>{Math.round(zoomScale * 100)}%</span>
                 <button className="btn-premium-secondary" style={{ padding: '4px 8px', fontSize: '11px' }} onClick={() => setZoomScale(prev => Math.min(1.5, prev + 0.1))}>+</button>
-                
+
                 <button className="btn-premium-secondary" style={{ padding: '6px 12px', fontSize: '12px', marginLeft: '12px' }} onClick={() => setIsFullscreen(true)}>⛶ Full Screen</button>
               </div>
 
               {/* Device simulating preview window */}
-              <div style={{ display: 'flex', justifyContent: 'center', background: '#FFFFFF', padding: '32px 20px', borderRadius: '12px', border: '1px solid rgba(15, 118, 110, 0.06)', overflow: 'hidden' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', background: '#FFFFFF', padding: '32px 20px', borderRadius: '12px', border: '1px solid rgba(46, 49, 53, 0.06)', overflow: 'hidden' }}>
                 {previewDevice === 'mobile' ? (
                   /* Phone frame */
                   <div style={{ width: '320px', height: '560px', border: '12px solid #2F3E46', borderRadius: '24px', overflowY: 'auto', background: '#FFFFFF', boxShadow: '0 8px 30px rgba(0,0,0,0.1)', padding: '16px' }}>
@@ -1024,7 +1257,7 @@ const ResumeBuilderView = ({
                       <span style={{ width: '10px', height: '10px', background: '#EF4444', borderRadius: '50%' }}></span>
                       <span style={{ width: '10px', height: '10px', background: '#F59E0B', borderRadius: '50%' }}></span>
                       <span style={{ width: '10px', height: '10px', background: '#10B981', borderRadius: '50%' }}></span>
-                      <span style={{ flex: 1, textAlign: 'center', fontSize: '11px', color: '#8BA1A0', background: '#FFFFFF', borderRadius: '4px', padding: '2px 0' }}>visionvoice.ai/resume/preview</span>
+                      <span style={{ flex: 1, textAlign: 'center', fontSize: '11px', color: '#8BA1A0', background: '#FFFFFF', borderRadius: '4px', padding: '2px 0' }}>Learn2Lead.ai/resume/preview</span>
                     </div>
                     <div style={{ padding: '20px', height: '700px', overflowY: 'auto' }}>
                       {renderResumePaper(1.05, false)}
@@ -1040,8 +1273,8 @@ const ResumeBuilderView = ({
             </div>
 
             {/* Bottom side: AI Quality Check */}
-            <div style={{ background: '#FFFFFF', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '20px', padding: '24px' }}>
-              <h4 style={{ margin: '0 0 16px 0', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>AI Quality Check</h4>
+            <div style={{ background: '#FFFFFF', border: '1px solid rgba(46, 49, 53, 0.08)', borderRadius: '20px', padding: '24px' }}>
+              <h4 style={{ margin: '0 0 16px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>AI Quality Check</h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
                 <div className="audit-item" style={{ margin: 0 }}>
                   <span>✓</span> ATS Friendly
@@ -1066,7 +1299,7 @@ const ResumeBuilderView = ({
           {isFullscreen && (
             <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(9, 62, 59, 0.65)', zIndex: 2000, display: 'flex', flexDirection: 'column', padding: '20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FFFFFF', padding: '16px 32px', borderRadius: '12px', marginBottom: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
-                <span style={{ fontWeight: '800', color: '#0F766E', fontSize: '16px' }}>Fullscreen Preview</span>
+                <span style={{ fontWeight: '800', color: '#2E3135', fontSize: '16px' }}>Fullscreen Preview</span>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                   <button className="btn-premium-secondary" style={{ padding: '6px 12px' }} onClick={() => setZoomScale(prev => Math.max(0.5, prev - 0.1))}>-</button>
                   <span style={{ fontSize: '12px', fontWeight: '700', color: '#2F3E46' }}>{Math.round(zoomScale * 100)}%</span>
@@ -1086,18 +1319,18 @@ const ResumeBuilderView = ({
       {builderStep === 'download' && (
         <div style={{ textAlign: 'center', padding: '40px 24px', animation: 'fadeIn 0.3s' }}>
           <div style={{ fontSize: '56px', marginBottom: '20px' }}>🎉</div>
-          
+
           {/* Success Card */}
-          <div style={{ maxWidth: '520px', margin: '0 auto 32px auto', background: '#FFFFFF', border: '1px solid rgba(15, 118, 110, 0.08)', borderRadius: '24px', padding: '40px', boxShadow: '0 10px 40px rgba(15, 118, 110, 0.04)' }}>
-            <h2 style={{ fontSize: '24px', fontWeight: '800', color: '#0F766E', marginBottom: '12px' }}>Resume Ready</h2>
+          <div style={{ maxWidth: '520px', margin: '0 auto 32px auto', background: '#FFFFFF', border: '1px solid rgba(46, 49, 53, 0.08)', borderRadius: '24px', padding: '40px', boxShadow: '0 10px 40px rgba(46, 49, 53, 0.04)' }}>
+            <h2 style={{ fontSize: '24px', fontWeight: '800', color: '#2E3135', marginBottom: '12px' }}>Resume Ready</h2>
             <p style={{ fontSize: '14px', color: '#5C6E6D', marginBottom: '32px', lineHeight: '1.6' }}>
               Your document has successfully compiled and passed all agentic ATS checks. You can now download the layout.
             </p>
 
-            <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '16px', padding: '20px', textAlign: 'left', marginBottom: '32px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', borderBottom: '1px solid rgba(15, 118, 110, 0.05)', paddingBottom: '10px' }}>
+            <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '16px', padding: '20px', textAlign: 'left', marginBottom: '32px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', borderBottom: '1px solid rgba(46, 49, 53, 0.05)', paddingBottom: '10px' }}>
                 <span style={{ color: '#8BA1A0', fontWeight: '700', fontSize: '13px' }}>Template Used</span>
-                <strong style={{ color: '#0F766E', fontSize: '13px' }}>{selectedTemplate?.toUpperCase()}</strong>
+                <strong style={{ color: '#2E3135', fontSize: '13px' }}>{selectedTemplate?.toUpperCase()}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '4px' }}>
                 <span style={{ color: '#8BA1A0', fontWeight: '700', fontSize: '13px' }}>ATS Score</span>
@@ -1114,8 +1347,8 @@ const ResumeBuilderView = ({
                   Download DOCX
                 </button>
                 <button className="btn-premium-secondary" style={{ flex: 1, padding: '10px 0', fontSize: '13px', justifyContent: 'center' }} onClick={() => {
-                  navigator.clipboard.writeText('https://visionvoice.ai/share/harish-resume-2026');
-                  alert('Share link copied to clipboard: https://visionvoice.ai/share/harish-resume-2026');
+                  navigator.clipboard.writeText('https://Learn2Lead.ai/share/harish-resume-2026');
+                  alert('Share link copied to clipboard: https://Learn2Lead.ai/share/harish-resume-2026');
                 }}>
                   Share Link
                 </button>

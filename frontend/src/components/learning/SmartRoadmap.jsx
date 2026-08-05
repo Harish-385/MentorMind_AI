@@ -36,26 +36,36 @@ const getInAppTab = (category) => {
   return null;
 };
 
-const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActiveTab }) => {
+const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActiveTab, activeSkillTarget, setActiveSkillTarget }) => {
   // Advisor states loaded from backend
   const [advisorData, setAdvisorData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [targetCompany, setTargetCompany] = useState('Zoho');
   const [regenerating, setRegenerating] = useState(false);
   const [expandedMilestone, setExpandedMilestone] = useState(null);
+  const [error, setError] = useState('');
+  const [adapting, setAdapting] = useState(false);
+
+  // Custom skill roadmap states
+  const [customSkillInput, setCustomSkillInput] = useState('');
 
   // List of target companies
   const companies = ['Zoho', 'TCS', 'Infosys', 'HCL', 'Accenture', 'Amazon', 'Microsoft'];
 
   useEffect(() => {
-    fetchAdvisorData(targetCompany);
-  }, [token, targetCompany]);
+    fetchAdvisorData(targetCompany, activeSkillTarget);
+  }, [token, targetCompany, activeSkillTarget]);
 
-  const fetchAdvisorData = async (company) => {
+  const fetchAdvisorData = async (company, skill = '') => {
     if (!token || !fetchWithAuth) return;
     setLoading(true);
+    setError('');
     try {
-      const response = await fetch(`${API_BASE}/api/learning/advisor/?target_company=${company}`, {
+      const url = skill
+        ? `${API_BASE}/api/learning/advisor/?learn_skill=${encodeURIComponent(skill)}`
+        : `${API_BASE}/api/learning/advisor/?target_company=${company}`;
+
+      const response = await fetch(url, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -64,9 +74,12 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
       if (response.ok) {
         const data = await response.json();
         setAdvisorData(data);
+      } else {
+        setError(`Couldn't generate the roadmap (server returned ${response.status}). Please try again.`);
       }
     } catch (err) {
       console.error('Error fetching advisor roadmap:', err);
+      setError('Network error while generating the roadmap. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -103,6 +116,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
       }));
     }
 
+    setAdapting(true);
     try {
       const response = await fetch(`${API_BASE}/api/learning/tasks/${taskId}/complete/`, {
         method: 'POST',
@@ -118,30 +132,43 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           const updatedProfile = { ...user.profile, xp: (user.profile?.xp || 0) + 50 };
           setUser({ ...user, profile: updatedProfile });
         }
-        // Re-fetch to sync calculations
-        fetchAdvisorData(targetCompany);
+        // Re-fetch to sync calculations (and pick up any adaptive re-plan of remaining milestones)
+        await fetchAdvisorData(targetCompany, activeSkillTarget);
+      } else {
+        setError(`Couldn't update task status (server returned ${response.status}).`);
       }
     } catch (err) {
       console.error('Error completing task:', err);
+      setError('Network error while updating task status.');
+    } finally {
+      setAdapting(false);
     }
   };
 
   const handleRegeneratePathway = async () => {
     if (!token || !fetchWithAuth) return;
     setRegenerating(true);
+    setError('');
     try {
-      const response = await fetch(`${API_BASE}/api/learning/generate/`, {
-        method: 'POST',
+      const url = activeSkillTarget
+        ? `${API_BASE}/api/learning/advisor/?learn_skill=${encodeURIComponent(activeSkillTarget)}&force_regen=true`
+        : `${API_BASE}/api/learning/advisor/?target_company=${targetCompany}&force_regen=true`;
+
+      const response = await fetch(url, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
       if (response.ok) {
-        fetchAdvisorData(targetCompany);
+        const data = await response.json();
+        setAdvisorData(data);
+      } else {
+        setError(`Couldn't regenerate the roadmap (server returned ${response.status}). Please try again.`);
       }
     } catch (err) {
-      console.error('Error generating roadmap:', err);
+      console.error('Error regenerating roadmap:', err);
+      setError('Network error while regenerating the roadmap.');
     } finally {
       setRegenerating(false);
     }
@@ -180,16 +207,16 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         .advisor-card {
           background: #FFFFFF;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 28px;
-          box-shadow: 0 4px 30px rgba(15, 118, 110, 0.03);
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
           box-sizing: border-box;
           margin-bottom: 24px;
         }
         .advisor-card h2 {
           font-size: 20px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 6px 0;
         }
         .advisor-card-subtitle {
@@ -212,7 +239,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           width: 72px;
           height: 72px;
           border-radius: 50%;
-          background: conic-gradient(#14B8A6 calc(var(--score) * 1%), rgba(15, 118, 110, 0.1) 0);
+          background: conic-gradient(#14B8A6 calc(var(--score) * 1%), rgba(46, 49, 53, 0.1) 0);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -230,13 +257,13 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           position: relative;
           font-size: 18px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
         .readiness-score-details h3 {
           margin: 0;
           font-size: 22px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
 
         /* Readiness Breakdown grid */
@@ -264,7 +291,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         }
         .breakdown-bar-track {
           height: 6px;
-          background: rgba(15, 118, 110, 0.08);
+          background: rgba(46, 49, 53, 0.08);
           border-radius: 3px;
           overflow: hidden;
         }
@@ -278,8 +305,8 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         /* Skill gaps */
         .skill-gap-layout {
           display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 20px;
+          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+          gap: 16px;
         }
         .skill-gap-card {
           border-radius: 16px;
@@ -287,9 +314,9 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           box-shadow: 0 2px 8px rgba(0,0,0,0.01);
         }
         .skill-gap-card.strengths {
-          background: rgba(20, 184, 166, 0.06);
+          background: rgba(46, 49, 53, 0.06);
           color: #0B5E56;
-          border: 1px solid rgba(20, 184, 166, 0.15);
+          border: 1px solid rgba(46, 49, 53, 0.15);
         }
         .skill-gap-card.weaknesses {
           background: rgba(245, 158, 11, 0.06);
@@ -337,7 +364,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           flex-wrap: wrap;
         }
         .coach-meta-badge {
-          background: rgba(20, 184, 166, 0.15);
+          background: rgba(46, 49, 53, 0.15);
           color: #14B8A6;
           padding: 4px 10px;
           border-radius: 6px;
@@ -358,7 +385,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           top: 8px;
           bottom: 8px;
           width: 2px;
-          background: rgba(15, 118, 110, 0.12);
+          background: rgba(46, 49, 53, 0.12);
         }
         .milestone-node {
           position: relative;
@@ -372,13 +399,13 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           height: 24px;
           border-radius: 50%;
           background: #FFFFFF;
-          border: 2px solid rgba(15, 118, 110, 0.2);
+          border: 2px solid rgba(46, 49, 53, 0.2);
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 11px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           z-index: 2;
           cursor: pointer;
         }
@@ -389,14 +416,14 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         }
         .milestone-collapsible-card {
           background: #FFFFFF;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           border-radius: 20px;
           padding: 20px 24px;
           box-shadow: 0 4px 15px rgba(0, 0, 0, 0.01);
           transition: border-color 0.2s;
         }
         .milestone-collapsible-card:hover {
-          border-color: rgba(15, 118, 110, 0.2);
+          border-color: rgba(46, 49, 53, 0.2);
         }
         .milestone-header-row {
           display: flex;
@@ -407,8 +434,8 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         .milestone-category-pill {
           font-size: 10px;
           font-weight: 700;
-          color: #0F766E;
-          background: rgba(15, 118, 110, 0.06);
+          color: #2E3135;
+          background: rgba(46, 49, 53, 0.06);
           padding: 2px 8px;
           border-radius: 4px;
           text-transform: uppercase;
@@ -419,7 +446,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           font-weight: 700;
         }
         .milestone-details-expanded {
-          border-top: 1px solid rgba(15, 118, 110, 0.06);
+          border-top: 1px solid rgba(46, 49, 53, 0.06);
           margin-top: 16px;
           padding-top: 16px;
         }
@@ -427,7 +454,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         /* Target company prep checklist styling */
         .company-checklist-row {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
           gap: 12px;
           margin-top: 16px;
         }
@@ -479,7 +506,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         }
         .resource-link-card {
           background: #FAF8F5;
-          border: 1px solid rgba(15, 118, 110, 0.04);
+          border: 1px solid rgba(46, 49, 53, 0.04);
           border-radius: 10px;
           padding: 10px;
           text-decoration: none;
@@ -495,7 +522,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         }
         .resource-link-card strong {
           font-size: 12px;
-          color: #0F766E;
+          color: #2E3135;
         }
 
         /* XP widget in card */
@@ -503,23 +530,23 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           display: flex;
           justify-content: space-between;
           align-items: center;
-          background: rgba(20, 184, 166, 0.03);
+          background: rgba(46, 49, 53, 0.03);
           border-radius: 12px;
           padding: 12px 18px;
-          border: 1px dashed rgba(20, 184, 166, 0.3);
+          border: 1px dashed rgba(46, 49, 53, 0.3);
           margin-bottom: 24px;
         }
         .xp-rewards-bar span {
           font-size: 13.5px;
           font-weight: 700;
-          color: #0F766E;
+          color: #2E3135;
         }
       `}</style>
 
       {/* HEADER SECTION */}
       <section style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
         <div>
-          <h1 style={{ fontSize: '28px', fontWeight: '800', color: '#0F766E', margin: '0 0 6px 0' }}>AI Placement Coach & Mentor</h1>
+          <h1 style={{ fontSize: '28px', fontWeight: '800', color: '#2E3135', margin: '0 0 6px 0' }}>AI Placement Coach & Mentor</h1>
           <p style={{ fontSize: '15px', color: '#5C6E6D', margin: '0' }}>Dynamic learning path with real-time preparation metrics and weakness-targeted roadmap milestones.</p>
         </div>
         <div>
@@ -528,7 +555,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
             onClick={handleRegeneratePathway}
             disabled={regenerating}
             style={{
-              background: '#0F766E',
+              background: '#2E3135',
               color: '#F8F3EA',
               border: 'none',
               padding: '12px 28px',
@@ -536,7 +563,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
               fontWeight: 700,
               fontSize: '14.5px',
               cursor: 'pointer',
-              boxShadow: '0 4px 15px rgba(15, 118, 110, 0.15)',
+              boxShadow: '0 4px 15px rgba(46, 49, 53, 0.15)',
               transition: 'all 0.2s'
             }}
           >
@@ -545,14 +572,30 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         </div>
       </section>
 
+      {error && (
+        <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#B91C1C', borderRadius: '12px', padding: '12px 18px', marginBottom: '20px', fontSize: '13.5px', fontWeight: '700' }}>
+          ⚠ {error}
+        </div>
+      )}
+
       {loading && (
-        <div style={{ textAlign: 'center', padding: '60px 0', color: '#0F766E', fontWeight: '700' }}>
+        <div style={{ textAlign: 'center', padding: '60px 0', color: '#2E3135', fontWeight: '700' }}>
           Consulting AI placement engine details...
         </div>
       )}
 
       {!loading && advisorData && (
         <div>
+          {adapting && (
+            <div style={{ background: 'rgba(46, 49, 53, 0.08)', border: '1px dashed rgba(46, 49, 53, 0.35)', color: '#2E3135', borderRadius: '12px', padding: '10px 18px', marginBottom: '16px', fontSize: '13px', fontWeight: '700' }}>
+              🤖 Re-optimizing your remaining roadmap based on progress...
+            </div>
+          )}
+          {advisorData.ai_generated === false && (
+            <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', color: '#92400E', borderRadius: '12px', padding: '10px 18px', marginBottom: '16px', fontSize: '13px', fontWeight: '700' }}>
+              ⚠ The AI couldn't generate a custom plan this time, so a general starter roadmap is shown. Try "Regenerate Pathway" to retry.
+            </div>
+          )}
           {/* XP & Streak Rewards Bar */}
           <div className="xp-rewards-bar">
             <span>🏆 Level {Math.floor((advisorData.xp || 0) / 500) + 1} Placement Aspirant</span>
@@ -574,7 +617,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                     </div>
                   </div>
                   <div className="readiness-score-details">
-                    <h3>Placement Readiness Index</h3>
+                    <h3>{activeSkillTarget ? 'Skill Growth Index' : 'Placement Readiness Index'}</h3>
                     <p style={{ margin: '4px 0 0 0', fontSize: '13.5px', color: '#5C6E6D' }}>Calculated dynamically based on resume analysis, mock interviews, and communication scores.</p>
                   </div>
                 </div>
@@ -596,73 +639,6 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                       <div className="breakdown-bar-track">
                         <div className="breakdown-bar-fill" style={{ width: `${bar.value}%` }} />
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Skill Gap Analysis Panel */}
-              <div className="advisor-card">
-                <h2>Skill Gap Analysis</h2>
-                <span className="advisor-card-subtitle">Automatically comparing your profile stack to target roles.</span>
-                
-                <div className="skill-gap-layout">
-                  <div className="skill-gap-card strengths">
-                    <strong>✓ Key Strengths</strong>
-                    <ul className="skill-list-bullets">
-                      {advisorData.strengths.map((s, idx) => (
-                        <li key={idx}>⚡ {s}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="skill-gap-card weaknesses">
-                    <strong>⚠ Target Weaknesses</strong>
-                    <ul className="skill-list-bullets">
-                      {advisorData.weaknesses.map((w, idx) => (
-                        <li key={idx}>🚨 {w}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-
-              {/* Company Preparation Tracker */}
-              <div className="advisor-card">
-                <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                  <div>
-                    <h2>Company-Based Tracker</h2>
-                    <span className="advisor-card-subtitle" style={{ marginBottom: 0 }}>Required skill preparation checklists.</span>
-                  </div>
-                  <div>
-                    <select
-                      value={targetCompany}
-                      onChange={(e) => setTargetCompany(e.target.value)}
-                      style={{
-                        background: '#FFFFFF',
-                        border: '1px solid rgba(15, 118, 110, 0.15)',
-                        borderRadius: '8px',
-                        padding: '6px 12px',
-                        fontSize: '13.5px',
-                        fontWeight: '700',
-                        color: '#0F766E',
-                        outline: 'none',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      {companies.map(c => (
-                        <option key={c} value={c}>{c} Target</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="company-checklist-row">
-                  {advisorData.company_checklist.map((item, idx) => (
-                    <div key={idx} className="company-checklist-item">
-                      <span className={item.status ? "checklist-check" : "checklist-cross"}>
-                        {item.status ? "✓" : "✗"}
-                      </span>
-                      <span>{item.skill_name}</span>
                     </div>
                   ))}
                 </div>
@@ -696,14 +672,14 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                                 </span>
                                 <span className="milestone-duration-pill">({m.duration})</span>
                               </div>
-                              <h4 style={{ margin: '0 0 4px 0', fontSize: '15.5px', fontWeight: '800', color: '#0F766E' }}>
+                              <h4 style={{ margin: '0 0 4px 0', fontSize: '15.5px', fontWeight: '800', color: '#2E3135' }}>
                                 {m.milestone_name}
                               </h4>
                               <p style={{ margin: 0, fontSize: '13px', color: '#5C6E6D', lineHeight: '1.4' }}>
                                 {m.description}
                               </p>
                             </div>
-                            <div style={{ fontSize: '18px', color: '#0F766E', paddingLeft: '16px' }}>
+                            <div style={{ fontSize: '18px', color: '#2E3135', paddingLeft: '16px' }}>
                               {isExpanded ? "▲" : "▼"}
                             </div>
                           </div>
@@ -761,7 +737,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                                       <button
                                         type="button"
                                         onClick={() => setActiveTab('resume_analysis')}
-                                        style={{ background: 'rgba(15,118,110,0.08)', border: '1px solid rgba(15,118,110,0.2)', color: '#0F766E', fontSize: '12px', fontWeight: '700', padding: '5px 12px', borderRadius: '8px', cursor: 'pointer' }}
+                                        style={{ background: 'rgba(46, 49, 53,0.08)', border: '1px solid rgba(46, 49, 53,0.2)', color: '#2E3135', fontSize: '12px', fontWeight: '700', padding: '5px 12px', borderRadius: '8px', cursor: 'pointer' }}
                                       >
                                         📄 Practice in Resume Intelligence →
                                       </button>
@@ -819,6 +795,127 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                 </div>
               </div>
 
+              {/* Custom Skill Learning Inputs */}
+              <div className="advisor-card">
+                <h2>Custom Skill Roadmap</h2>
+                <span className="advisor-card-subtitle">Tell the AI Coach what specific skill or technology you want to learn.</span>
+                
+                <div style={{ display: 'flex', gap: '12px', marginTop: '12px', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    placeholder="E.g., learn Rust, Go, GraphQL, Kubernetes..."
+                    value={customSkillInput}
+                    onChange={(e) => setCustomSkillInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && customSkillInput.trim()) {
+                        setActiveSkillTarget(customSkillInput.trim());
+                      }
+                    }}
+                    style={{
+                      flex: 1,
+                      minWidth: '200px',
+                      background: '#FFFFFF',
+                      border: '1px solid rgba(46, 49, 53, 0.15)',
+                      borderRadius: '8px',
+                      padding: '10px 14px',
+                      fontSize: '14.5px',
+                      outline: 'none',
+                      color: '#2F3E46'
+                    }}
+                  />
+                  <button
+                    onClick={() => {
+                      if (customSkillInput.trim()) {
+                        setActiveSkillTarget(customSkillInput.trim());
+                      }
+                    }}
+                    className="premium-btn"
+                    style={{
+                      background: '#2E3135',
+                      color: '#F8F3EA',
+                      border: 'none',
+                      padding: '10px 20px',
+                      borderRadius: '8px',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Learn Skill 🚀
+                  </button>
+                  {activeSkillTarget && (
+                    <button
+                      onClick={() => {
+                        setActiveSkillTarget('');
+                        setCustomSkillInput('');
+                      }}
+                      className="premium-btn"
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.08)',
+                        color: '#EF4444',
+                        border: '1px solid rgba(239, 68, 68, 0.2)',
+                        padding: '10px 20px',
+                        borderRadius: '8px',
+                        fontWeight: 700,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Clear Target ✗
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Company Preparation Tracker / Custom Target Tracker */}
+              <div className="advisor-card">
+                <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                  {activeSkillTarget ? (
+                    <div>
+                      <h2>Custom Tracker: {activeSkillTarget}</h2>
+                      <span className="advisor-card-subtitle" style={{ marginBottom: 0 }}>Custom required skill preparation checkpoints.</span>
+                    </div>
+                  ) : (
+                    <div>
+                      <h2>Company-Based Tracker</h2>
+                      <span className="advisor-card-subtitle" style={{ marginBottom: 0 }}>Required skill preparation checklists.</span>
+                    </div>
+                  )}
+                  <div>
+                    {!activeSkillTarget && (
+                      <select
+                        value={targetCompany}
+                        onChange={(e) => setTargetCompany(e.target.value)}
+                        style={{
+                          background: '#FFFFFF',
+                          border: '1px solid rgba(46, 49, 53, 0.15)',
+                          borderRadius: '8px',
+                          padding: '6px 12px',
+                          fontSize: '13.5px',
+                          fontWeight: '700',
+                          color: '#2E3135',
+                          outline: 'none',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {companies.map(c => (
+                          <option key={c} value={c}>{c} Target</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                </div>
+
+                <div className="company-checklist-row">
+                  {advisorData.company_checklist.map((item, idx) => (
+                    <div key={idx} className="company-checklist-item">
+                      <span className={item.status ? "checklist-check" : "checklist-cross"}>
+                        {item.status ? "✓" : "✗"}
+                      </span>
+                      <span>{item.skill_name}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* Weekly AI Review */}
               <div className="advisor-card">
                 <h2>Weekly AI Review</h2>
@@ -827,7 +924,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                     <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Tasks Completed</span>
-                    <strong style={{ color: '#0F766E' }}>{advisorData.weekly_review.tasks_completed} Milestones</strong>
+                    <strong style={{ color: '#2E3135' }}>{advisorData.weekly_review.tasks_completed} Milestones</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                     <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Roadmap Progress</span>
@@ -843,6 +940,31 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                   </div>
                   <div style={{ borderTop: '1px solid #F8F3EA', paddingTop: '12px', background: '#FFFBEB', padding: '10px 14px', borderRadius: '8px', fontSize: '12.5px', color: '#78350F', lineHeight: '1.4' }}>
                     <strong>Next Action recommendation:</strong> {advisorData.weekly_review.recommendations}
+                  </div>
+                </div>
+              </div>
+
+              {/* Skill Gap Analysis Panel */}
+              <div className="advisor-card">
+                <h2>Skill Gap Analysis</h2>
+                <span className="advisor-card-subtitle">Automatically comparing your profile stack to target roles.</span>
+                
+                <div className="skill-gap-layout">
+                  <div className="skill-gap-card strengths">
+                    <strong>✓ Key Strengths</strong>
+                    <ul className="skill-list-bullets">
+                      {advisorData.strengths.map((s, idx) => (
+                        <li key={idx}>⚡ {s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="skill-gap-card weaknesses">
+                    <strong>⚠ Target Weaknesses</strong>
+                    <ul className="skill-list-bullets">
+                      {advisorData.weaknesses.map((w, idx) => (
+                        <li key={idx}>🚨 {w}</li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
               </div>

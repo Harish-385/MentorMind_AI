@@ -30,6 +30,25 @@ class ResumeAnalysis(models.Model):
     def __str__(self):
         return f"Analysis of Resume {self.resume.id} (Score: {self.resume_score})"
 
+class SkillMaster(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    category = models.CharField(max_length=100)
+    description = models.TextField(blank=True)
+    difficulty = models.CharField(max_length=20, default='Medium') # Easy, Medium, Hard
+    parent = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='subskills')
+    display_name = models.CharField(max_length=100)
+    weight = models.IntegerField(default=10)
+
+    def __str__(self):
+        return self.name
+
+class SkillAlias(models.Model):
+    skill = models.ForeignKey(SkillMaster, on_delete=models.CASCADE, related_name='aliases')
+    alias = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return f"{self.alias} -> {self.skill.name}"
+
 class SkillGap(models.Model):
     analysis = models.OneToOneField(ResumeAnalysis, on_delete=models.CASCADE, related_name="skill_gap")
     missing_skills = models.JSONField(default=list)

@@ -8,7 +8,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
 
   // Dynamic States
   const [audioUrl, setAudioUrl] = useState(null);
-  const [finalDuration, setFinalDuration] = useState(0); 
+  const [finalDuration, setFinalDuration] = useState(0);
   const [evaluation, setEvaluation] = useState(null);
   const [transcriptText, setTranscriptText] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
@@ -84,7 +84,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           // Set the default displayed evaluation to the latest one
           const latest = data.speaking_sessions[0];
           setTranscriptText(latest.transcript);
-          
+
           if (latest.audio_file) {
             const url = latest.audio_file.startsWith('http') ? latest.audio_file : `${API_BASE}${latest.audio_file}`;
             setAudioUrl(url);
@@ -122,7 +122,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
       setAudioUrl(null);
     }
     setTranscriptText(session.transcript);
-    
+
     const baseScore = session.score || 80;
     setEvaluation({
       overall_score: baseScore,
@@ -152,7 +152,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         audioStreamRef.current = stream;
-        
+
         let options = { mimeType: 'audio/webm' };
         if (!MediaRecorder.isTypeSupported('audio/webm')) {
           options = { mimeType: 'audio/ogg' };
@@ -223,7 +223,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
       setRecordState('paused');
     } else if (recordState === 'paused') {
       mediaRecorderRef.current.resume();
-      
+
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
@@ -246,7 +246,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         recognition.start();
         recognitionRef.current = recognition;
       }
-      
+
       setRecordState('recording');
     }
   };
@@ -284,7 +284,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
       if (response.ok) {
         const data = await response.json();
         setTranscriptText(data.transcript);
-        
+
         const evalObj = data.assessment || {
           overall_score: data.score || 80,
           grammar_score: 80,
@@ -296,7 +296,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           recommendations: ['Keep practicing']
         };
         setEvaluation(evalObj);
-        
+
         setRecordState('idle');
         setShowModal(true);
 
@@ -379,7 +379,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
     if (words.length === 0) return "0.0% (Low)";
     const fillerList = ['like', 'um', 'uh', 'so', 'basically', 'actually', 'you know'];
     const fillerCount = words.filter(w => {
-      const cleanWord = w.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+      const cleanWord = w.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
       return fillerList.includes(cleanWord);
     }).length;
     const ratio = ((fillerCount / words.length) * 100).toFixed(1);
@@ -444,30 +444,30 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
     printWindow.document.write(`
       <html>
         <head>
-          <title>Speech Analysis Report - VisionVoice AI</title>
+          <title>Speech Analysis Report - Learn2Lead AI</title>
           <style>
             body { font-family: 'Inter', sans-serif; padding: 40px; color: #2F3E46; }
-            .header { text-align: center; border-bottom: 2px solid #0F766E; padding-bottom: 20px; margin-bottom: 30px; }
-            .title { font-size: 28px; font-weight: 800; color: #0F766E; margin: 0; }
+            .header { text-align: center; border-bottom: 2px solid #2E3135; padding-bottom: 20px; margin-bottom: 30px; }
+            .title { font-size: 28px; font-weight: 800; color: #2E3135; margin: 0; }
             .subtitle { font-size: 14px; color: #5C6E6D; margin-top: 5px; }
             .score-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px; }
-            .score-card { background: #FAF8F5; border: 1px solid #0F766E20; border-radius: 12px; padding: 15px; text-align: center; }
+            .score-card { background: #FAF8F5; border: 1px solid #2E313520; border-radius: 12px; padding: 15px; text-align: center; }
             .score-card span { font-size: 11px; text-transform: uppercase; color: #8BA1A0; font-weight: 700; }
-            .score-card h4 { font-size: 22px; color: #0F766E; margin: 5px 0 0 0; font-weight: 800; }
+            .score-card h4 { font-size: 22px; color: #2E3135; margin: 5px 0 0 0; font-weight: 800; }
             .metrics { margin-bottom: 30px; }
             .metric-row { display: flex; justify-content: space-between; border-bottom: 1px solid #FAF8F5; padding: 8px 0; font-size: 14px; }
             .metric-row span { color: #8BA1A0; }
-            .metric-row strong { color: #0F766E; }
+            .metric-row strong { color: #2E3135; }
             .suggestion-box { background: #FFFBEB; border-left: 4px solid #F59E0B; padding: 15px; border-radius: 4px; font-size: 14px; color: #78350F; line-height: 1.5; margin-bottom: 30px; }
             .transcript-section { border-top: 1px solid #E2E8F0; padding-top: 20px; }
-            .transcript-title { font-size: 16px; font-weight: 800; color: #0F766E; margin-bottom: 10px; }
+            .transcript-title { font-size: 16px; font-weight: 800; color: #2E3135; margin-bottom: 10px; }
             .transcript-text { font-size: 14px; color: #5C6E6D; line-height: 1.6; font-style: italic; }
           </style>
         </head>
         <body>
           <div class="header">
             <h1 class="title">Speech Analysis Report</h1>
-            <p class="subtitle">VisionVoice AI Career Companion</p>
+            <p class="subtitle">Learn2Lead AI Career Companion</p>
           </div>
           <div class="score-grid">
             <div class="score-card">
@@ -557,7 +557,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .speak-title-group h1 {
           font-size: 24px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 4px 0;
           letter-spacing: -0.5px;
         }
@@ -574,8 +574,8 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         /* Premium Buttons */
         .btn-premium-secondary {
           background: #FFFFFF;
-          border: 1px solid rgba(15, 118, 110, 0.15);
-          color: #0F766E;
+          border: 1px solid rgba(46, 49, 53, 0.15);
+          color: #2E3135;
           padding: 8px 16px;
           border-radius: 8px;
           font-weight: 700;
@@ -585,12 +585,12 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           box-shadow: 0 2px 4px rgba(0, 0, 0, 0.01);
         }
         .btn-premium-secondary:hover {
-          background: rgba(15, 118, 110, 0.03);
-          border-color: #0F766E;
+          background: rgba(46, 49, 53, 0.03);
+          border-color: #2E3135;
         }
         
         .btn-premium-primary {
-          background: #0F766E;
+          background: #2E3135;
           color: #F8F3EA;
           border: none;
           padding: 8px 16px;
@@ -599,7 +599,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           font-size: 12.5px;
           cursor: pointer;
           transition: all 0.2s ease;
-          box-shadow: 0 4px 12px rgba(15, 118, 110, 0.15);
+          box-shadow: 0 4px 12px rgba(46, 49, 53, 0.15);
         }
         .btn-premium-primary:hover {
           background: #0D615B;
@@ -623,17 +623,17 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .speak-card {
           background: #FFFFFF;
           border-radius: 12px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 20px;
-          box-shadow: 0 4px 30px rgba(15, 118, 110, 0.03);
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
           box-sizing: border-box;
           position: relative;
         }
 
         /* Topic block */
         .topic-pill {
-          background: rgba(15, 118, 110, 0.06);
-          color: #0F766E;
+          background: rgba(46, 49, 53, 0.06);
+          color: #2E3135;
           font-size: 11px;
           font-weight: 800;
           padding: 4px 10px;
@@ -645,7 +645,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .topic-title {
           font-size: 20px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 24px 0;
           line-height: 1.4;
         }
@@ -654,7 +654,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .mic-recording-area {
           background: #FAF8F5;
           border-radius: 16px;
-          border: 1px solid rgba(15, 118, 110, 0.06);
+          border: 1px solid rgba(46, 49, 53, 0.06);
           padding: 40px 24px;
           text-align: center;
           position: relative;
@@ -689,7 +689,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           width: 90px;
           height: 90px;
           border-radius: 50%;
-          background: #0F766E;
+          background: #2E3135;
           border: 6px solid #FFFFFF;
           color: #FFFFFF;
           font-size: 28px;
@@ -698,7 +698,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           justify-content: center;
           margin: 0 auto 16px auto;
           cursor: pointer;
-          box-shadow: 0 6px 20px rgba(15, 118, 110, 0.2);
+          box-shadow: 0 6px 20px rgba(46, 49, 53, 0.2);
           transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
           position: relative;
           z-index: 10;
@@ -724,7 +724,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
 
         /* Processing spinner */
         .processing-spinner {
-          border: 4px solid rgba(15, 118, 110, 0.1);
+          border: 4px solid rgba(46, 49, 53, 0.1);
           border-left-color: #14B8A6;
           width: 48px;
           height: 48px;
@@ -740,14 +740,14 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .timer-display {
           font-size: 20px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           font-variant-numeric: tabular-nums;
           margin-bottom: 24px;
         }
 
         .transcription-box {
           background: #FFFFFF;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           border-radius: 12px;
           padding: 16px 20px;
           font-size: 14px;
@@ -776,9 +776,9 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           box-shadow: 0 2px 8px rgba(0,0,0,0.01);
         }
         .feedback-badge-card.success {
-          background: rgba(20, 184, 166, 0.06);
+          background: rgba(46, 49, 53, 0.06);
           color: #0B5E56;
-          border: 1px solid rgba(20, 184, 166, 0.15);
+          border: 1px solid rgba(46, 49, 53, 0.15);
         }
         .feedback-badge-card.warning {
           background: rgba(245, 158, 11, 0.06);
@@ -796,7 +796,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .correction-card {
           background: #FFFFFF;
           border-radius: 16px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 18px 20px;
         }
         .correction-said {
@@ -808,7 +808,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .correction-suggested {
           font-size: 14px;
           font-weight: 700;
-          color: #0F766E;
+          color: #2E3135;
         }
 
         /* AI Coach Insight */
@@ -831,7 +831,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .bottom-title-row h3 {
           font-size: 18px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0;
         }
         .recent-sessions-list {
@@ -842,7 +842,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         .session-mini-card {
           background: #FFFFFF;
           border-radius: 16px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 20px;
           display: flex;
           justify-content: space-between;
@@ -852,7 +852,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           margin: 0 0 4px 0;
           font-size: 14.5px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
         .session-info span {
           font-size: 12px;
@@ -882,7 +882,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           max-height: 90vh;
           overflow-y: auto;
           box-shadow: 0 25px 50px -12px rgba(9, 62, 59, 0.15);
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           box-sizing: border-box;
           animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
@@ -895,13 +895,13 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           justify-content: space-between;
           align-items: center;
           padding: 24px 32px;
-          border-bottom: 1px solid rgba(15, 118, 110, 0.08);
+          border-bottom: 1px solid rgba(46, 49, 53, 0.08);
         }
         .modal-header h2 {
           margin: 0;
           font-size: 20px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
         .modal-body {
           padding: 32px;
@@ -916,7 +916,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         }
         .modal-score-tile {
           background: #FAF8F5;
-          border: 1px solid rgba(15, 118, 110, 0.06);
+          border: 1px solid rgba(46, 49, 53, 0.06);
           border-radius: 12px;
           padding: 14px 16px;
           text-align: center;
@@ -931,7 +931,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           margin: 6px 0 0 0;
           font-size: 20px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
 
         /* Custom Radar Layout */
@@ -950,13 +950,13 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           align-items: center;
           gap: 16px;
           margin-bottom: 24px;
-          border: 1px solid rgba(15, 118, 110, 0.06);
+          border: 1px solid rgba(46, 49, 53, 0.06);
         }
         .playback-play-btn {
           width: 36px;
           height: 36px;
           border-radius: 50%;
-          background: #0F766E;
+          background: #2E3135;
           color: white;
           border: none;
           font-size: 12px;
@@ -983,7 +983,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           justify-content: flex-end;
           gap: 12px;
           padding: 20px 32px;
-          border-top: 1px solid rgba(15, 118, 110, 0.08);
+          border-top: 1px solid rgba(46, 49, 53, 0.08);
         }
       `}</style>
 
@@ -1025,12 +1025,12 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
                 disabled={recordState !== 'idle'}
                 style={{
                   background: '#FFFFFF',
-                  border: '1px solid rgba(15, 118, 110, 0.15)',
+                  border: '1px solid rgba(46, 49, 53, 0.15)',
                   borderRadius: '8px',
                   padding: '6px 12px',
                   fontSize: '13px',
                   fontWeight: '700',
-                  color: '#0F766E',
+                  color: '#2E3135',
                   outline: 'none',
                   cursor: recordState !== 'idle' ? 'not-allowed' : 'pointer'
                 }}
@@ -1045,17 +1045,17 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
             {recordState === 'processing' ? (
               <div style={{ padding: '20px 0' }}>
                 <div className="processing-spinner"></div>
-                <h4 style={{ margin: '0', fontSize: '15px', color: '#0F766E', fontWeight: '800' }}>AI Advisor evaluating speech parameters...</h4>
+                <h4 style={{ margin: '0', fontSize: '15px', color: '#2E3135', fontWeight: '800' }}>AI Advisor evaluating speech parameters...</h4>
               </div>
             ) : (
               <div>
                 {/* Waveform */}
                 <div className="waveform-container">
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((idx) => (
-                    <div 
-                      key={idx} 
+                    <div
+                      key={idx}
                       className={`waveform-bar ${recordState === 'recording' ? 'active' : ''}`}
-                      style={{ 
+                      style={{
                         animationDelay: `${idx * 0.07}s`,
                         height: recordState === 'paused' ? '12px' : '8px'
                       }}
@@ -1066,11 +1066,11 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
                 {/* Big circular mic button */}
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '20px' }}>
                   {(recordState === 'recording' || recordState === 'paused') && (
-                    <button 
+                    <button
                       onClick={handleStopClick}
                       style={{
                         background: '#FFFFFF',
-                        border: '1px solid rgba(15, 118, 110, 0.2)',
+                        border: '1px solid rgba(46, 49, 53, 0.2)',
                         color: '#EF4444',
                         width: '48px',
                         height: '48px',
@@ -1087,8 +1087,8 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
                       ⏹️
                     </button>
                   )}
-                  
-                  <button 
+
+                  <button
                     className={`large-mic-circle ${recordState === 'recording' ? 'recording' : ''} ${recordState === 'paused' ? 'paused' : ''}`}
                     onClick={handleRecordClick}
                   >
@@ -1141,14 +1141,14 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
               <p className="mentor-quote">
                 {evaluation ? `"${evaluation.recommendations?.[0] || 'Keep explaining concepts clearly.'}"` : '"Introduce your final year project by stating its core objective and technological implementation."'}
               </p>
-              <span style={{ fontSize: '12px', color: '#A3DFD9', fontWeight: '700' }}>VisionVoice Advisor AI</span>
+              <span style={{ fontSize: '12px', color: '#A3DFD9', fontWeight: '700' }}>Learn2Lead Advisor AI</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* ── AI FEEDBACK SECTION ── */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#0F766E', marginBottom: '16px' }}>AI Feedback Highlights</h3>
+      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>AI Feedback Highlights</h3>
       <section className="feedback-cards-grid">
         {evaluation ? (
           <>
@@ -1173,7 +1173,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
       </section>
 
       {/* ── SMART SUGGESTIONS ── */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#0F766E', marginBottom: '16px' }}>Coaching Recommendations</h3>
+      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>Coaching Recommendations</h3>
       <section className="corrections-grid">
         {evaluation && evaluation.recommendations ? (
           evaluation.recommendations.map((rec, idx) => (
@@ -1209,9 +1209,9 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
                 <h4>{session.transcript ? (session.transcript.slice(0, 25) + '...') : 'Project Explanation'}</h4>
                 <span>{new Date(session.created_at).toLocaleDateString()} &bull; Score: {session.score}/100</span>
               </div>
-              <button 
-                className="btn-premium-secondary" 
-                style={{ padding: '8px 16px', fontSize: '13px' }} 
+              <button
+                className="btn-premium-secondary"
+                style={{ padding: '8px 16px', fontSize: '13px' }}
                 onClick={() => handleViewSessionReport(session)}
               >
                 View Report
@@ -1227,7 +1227,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           <div className="modal-container" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Speech Analysis Report</h2>
-              <button className="modal-close-x" style={{ border: 'none', background: 'none', fontSize: '24px', cursor: 'pointer', color: '#0F766E' }} onClick={() => setShowModal(false)}>&times;</button>
+              <button className="modal-close-x" style={{ border: 'none', background: 'none', fontSize: '24px', cursor: 'pointer', color: '#2E3135' }} onClick={() => setShowModal(false)}>&times;</button>
             </div>
 
             <div className="modal-body">
@@ -1262,34 +1262,34 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '24px' }}>
                 {/* Visual radar chart */}
                 <div>
-                  <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>Competency Mapping</h4>
+                  <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Competency Mapping</h4>
                   <div className="radar-chart-container">
                     {/* SVG Radar Chart */}
                     <svg width="220" height="220" viewBox="0 0 100 100">
                       <polygon points="50,15 80,35 80,75 50,95 20,75 20,35" fill="none" stroke="#E2E8F0" strokeWidth="0.5" />
                       <polygon points="50,25 72,40 72,70 50,85 28,70 28,40" fill="none" stroke="#E2E8F0" strokeWidth="0.5" />
                       <polygon points="50,35 64,45 64,65 50,75 36,65 36,45" fill="none" stroke="#E2E8F0" strokeWidth="0.5" />
-                      
+
                       {/* Grid Lines */}
                       <line x1="50" y1="15" x2="50" y2="95" stroke="#E2E8F0" strokeWidth="0.5" />
                       <line x1="20" y1="35" x2="80" y2="75" stroke="#E2E8F0" strokeWidth="0.5" />
                       <line x1="80" y1="35" x2="20" y2="75" stroke="#E2E8F0" strokeWidth="0.5" />
-                      
+
                       {/* Radar area fill */}
-                      <polygon points={getRadarPoints()} fill="rgba(20, 184, 166, 0.15)" stroke="#14B8A6" strokeWidth="1.5" />
-                      
+                      <polygon points={getRadarPoints()} fill="rgba(46, 49, 53, 0.15)" stroke="#14B8A6" strokeWidth="1.5" />
+
                       {/* Label dots */}
                       {getRadarDots().map((dot, idx) => (
-                        <circle key={idx} cx={dot.x} cy={dot.y} r="2" fill="#0F766E" />
+                        <circle key={idx} cx={dot.x} cy={dot.y} r="2" fill="#2E3135" />
                       ))}
 
                       {/* Text tags */}
-                      <text x="50" y="10" textAnchor="middle" fontSize="5" fontWeight="700" fill="#0F766E">Fluency</text>
-                      <text x="85" y="37" textAnchor="start" fontSize="5" fontWeight="700" fill="#0F766E">Grammar</text>
-                      <text x="85" y="73" textAnchor="start" fontSize="5" fontWeight="700" fill="#0F766E">Pace</text>
-                      <text x="50" y="99" textAnchor="middle" fontSize="5" fontWeight="700" fill="#0F766E">Vocabulary</text>
-                      <text x="15" y="73" textAnchor="end" fontSize="5" fontWeight="700" fill="#0F766E">Pronunciation</text>
-                      <text x="15" y="37" textAnchor="end" fontSize="5" fontWeight="700" fill="#0F766E">Confidence</text>
+                      <text x="50" y="10" textAnchor="middle" fontSize="5" fontWeight="700" fill="#2E3135">Fluency</text>
+                      <text x="85" y="37" textAnchor="start" fontSize="5" fontWeight="700" fill="#2E3135">Grammar</text>
+                      <text x="85" y="73" textAnchor="start" fontSize="5" fontWeight="700" fill="#2E3135">Pace</text>
+                      <text x="50" y="99" textAnchor="middle" fontSize="5" fontWeight="700" fill="#2E3135">Vocabulary</text>
+                      <text x="15" y="73" textAnchor="end" fontSize="5" fontWeight="700" fill="#2E3135">Pronunciation</text>
+                      <text x="15" y="37" textAnchor="end" fontSize="5" fontWeight="700" fill="#2E3135">Confidence</text>
                     </svg>
                   </div>
                 </div>
@@ -1299,19 +1299,19 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
                       <span style={{ fontSize: '13px', color: '#8BA1A0', fontWeight: '600' }}>Speaking Pace</span>
-                      <strong style={{ fontSize: '13px', color: '#0F766E' }}>{getPaceText()}</strong>
+                      <strong style={{ fontSize: '13px', color: '#2E3135' }}>{getPaceText()}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
                       <span style={{ fontSize: '13px', color: '#8BA1A0', fontWeight: '600' }}>Filler Word Ratio</span>
-                      <strong style={{ fontSize: '13px', color: '#0F766E' }}>{getFillerRatioText()}</strong>
+                      <strong style={{ fontSize: '13px', color: '#2E3135' }}>{getFillerRatioText()}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
                       <span style={{ fontSize: '13px', color: '#8BA1A0', fontWeight: '600' }}>Emotion Detected</span>
-                      <strong style={{ fontSize: '13px', color: '#0F766E' }}>Assertive / Calm</strong>
+                      <strong style={{ fontSize: '13px', color: '#2E3135' }}>Assertive / Calm</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '6px' }}>
                       <span style={{ fontSize: '13px', color: '#8BA1A0', fontWeight: '600' }}>Speaking Duration</span>
-                      <strong style={{ fontSize: '13px', color: '#0F766E' }}>{formatTimer(playbackDuration ? Math.round(playbackDuration) : finalDuration)} mins</strong>
+                      <strong style={{ fontSize: '13px', color: '#2E3135' }}>{formatTimer(playbackDuration ? Math.round(playbackDuration) : finalDuration)} mins</strong>
                     </div>
                   </div>
 
@@ -1324,7 +1324,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
               {/* Session playback */}
               {audioUrl && (
                 <div>
-                  <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>Session Recording Playback</h4>
+                  <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Session Recording Playback</h4>
                   <div className="modal-playback-row">
                     <button className="playback-play-btn" onClick={togglePlayback}>
                       {isPlaying ? '⏸' : '▶'}
@@ -1356,8 +1356,8 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
 
               {/* Transcription View */}
               {transcriptText && (
-                <div style={{ marginTop: '20px', borderTop: '1px solid rgba(15, 118, 110, 0.08)', paddingTop: '20px' }}>
-                  <h4 style={{ margin: '0 0 10px 0', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>Transcription</h4>
+                <div style={{ marginTop: '20px', borderTop: '1px solid rgba(46, 49, 53, 0.08)', paddingTop: '20px' }}>
+                  <h4 style={{ margin: '0 0 10px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Transcription</h4>
                   <p style={{ fontStyle: 'italic', fontSize: '13.5px', color: '#5C6E6D', lineHeight: 1.6, margin: 0 }}>
                     "{transcriptText}"
                   </p>
@@ -1383,7 +1383,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
           <div className="modal-container" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
             <div className="modal-header">
               <h2>Session History</h2>
-              <button className="modal-close-x" style={{ border: 'none', background: 'none', fontSize: '24px', cursor: 'pointer', color: '#0F766E' }} onClick={() => setShowHistoryModal(false)}>&times;</button>
+              <button className="modal-close-x" style={{ border: 'none', background: 'none', fontSize: '24px', cursor: 'pointer', color: '#2E3135' }} onClick={() => setShowHistoryModal(false)}>&times;</button>
             </div>
 
             <div className="modal-body" style={{ padding: '24px' }}>
@@ -1392,8 +1392,8 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
                   <div style={{ color: '#8BA1A0', fontStyle: 'italic', textAlign: 'center', padding: '20px' }}>No session history found.</div>
                 ) : (
                   recentSessions.map((session, idx) => (
-                    <div 
-                      key={session.id || idx} 
+                    <div
+                      key={session.id || idx}
                       style={{
                         background: '#FAF8F5',
                         padding: '16px',
@@ -1401,19 +1401,19 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        border: '1px solid rgba(15, 118, 110, 0.05)'
+                        border: '1px solid rgba(46, 49, 53, 0.05)'
                       }}
                     >
                       <div>
-                        <h4 style={{ margin: '0 0 4px 0', fontSize: '14px', fontWeight: '800', color: '#0F766E' }}>
+                        <h4 style={{ margin: '0 0 4px 0', fontSize: '14px', fontWeight: '800', color: '#2E3135' }}>
                           {session.transcript ? (session.transcript.slice(0, 30) + '...') : 'Speaking Practice'}
                         </h4>
                         <p style={{ margin: '0', fontSize: '12px', color: '#8BA1A0' }}>
                           {new Date(session.created_at).toLocaleDateString()} &bull; Score: {session.score}/100
                         </p>
                       </div>
-                      <button 
-                        className="btn-premium-secondary" 
+                      <button
+                        className="btn-premium-secondary"
                         style={{ padding: '6px 12px', fontSize: '12px' }}
                         onClick={() => {
                           setShowHistoryModal(false);

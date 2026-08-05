@@ -43,7 +43,7 @@ export const ResumeMenuView = ({
   let formatColor = '#8BA1A0';
   let formatClass = 'No Data';
   if (latestFormat !== null) {
-    formatColor = latestFormat >= 80 ? '#0F766E' : latestFormat >= 60 ? '#F59E0B' : '#EF4444';
+    formatColor = latestFormat >= 80 ? '#2E3135' : latestFormat >= 60 ? '#F59E0B' : '#EF4444';
     formatClass = latestFormat >= 80 ? 'Well Formatted' : latestFormat >= 60 ? 'Needs Polish' : 'Poor Formatting';
     if (resumeHistory && resumeHistory.length >= 2) {
       const prevFormat = resumeHistory[resumeHistory.length - 2].resume_score;
@@ -105,7 +105,7 @@ export const ResumeMenuView = ({
         .resume-hub-header h2 {
           font-size: 28px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 8px 0;
           letter-spacing: -0.5px;
         }
@@ -125,7 +125,7 @@ export const ResumeMenuView = ({
         .hub-option-card {
           background: #FFFFFF;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 32px;
           cursor: pointer;
           display: flex;
@@ -136,8 +136,8 @@ export const ResumeMenuView = ({
         }
         .hub-option-card:hover {
           transform: translateY(-2px);
-          box-shadow: 0 12px 30px rgba(15, 118, 110, 0.06);
-          border-color: #0F766E;
+          box-shadow: 0 12px 30px rgba(46, 49, 53, 0.06);
+          border-color: #2E3135;
         }
         .hub-option-icon {
           width: 56px;
@@ -148,22 +148,22 @@ export const ResumeMenuView = ({
           justify-content: center;
           flex-shrink: 0;
         }
-        .hub-option-icon.analysis { background: rgba(15, 118, 110, 0.06); color: #0F766E; }
-        .hub-option-icon.builder { background: rgba(20, 184, 166, 0.06); color: #14B8A6; }
+        .hub-option-icon.analysis { background: rgba(46, 49, 53, 0.06); color: #2E3135; }
+        .hub-option-icon.builder { background: rgba(46, 49, 53, 0.06); color: #14B8A6; }
 
         /* Score trends */
         .hub-section-card {
           background: #FFFFFF;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 28px;
-          box-shadow: 0 4px 30px rgba(15, 118, 110, 0.03);
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
           margin-bottom: 24px;
         }
         .hub-section-card h3 {
           font-size: 16px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 20px 0;
         }
         
@@ -177,7 +177,7 @@ export const ResumeMenuView = ({
           padding: 20px;
           background: #FAF8F5;
           border-radius: 14px;
-          border: 1px solid rgba(15, 118, 110, 0.06);
+          border: 1px solid rgba(46, 49, 53, 0.06);
         }
         .score-trend-tile span {
           font-size: 11px;
@@ -189,11 +189,11 @@ export const ResumeMenuView = ({
           margin: 6px 0 8px 0;
           font-size: 24px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
         .score-trend-progress {
           height: 6px;
-          background: rgba(15, 118, 110, 0.1);
+          background: rgba(46, 49, 53, 0.1);
           border-radius: 3px;
           overflow: hidden;
         }
@@ -241,7 +241,7 @@ export const ResumeMenuView = ({
             </svg>
           </div>
           <div>
-            <h4 style={{ margin: '0 0 6px', color: '#0F766E', fontWeight: 800, fontSize: '16.5px' }}>Resume Analysis</h4>
+            <h4 style={{ margin: '0 0 6px', color: '#2E3135', fontWeight: 800, fontSize: '16.5px' }}>Resume Analysis</h4>
             <p style={{ margin: 0, fontSize: '13px', color: '#5C6E6D', lineHeight: 1.4 }}>
               Scan your document against target job descriptions, calculate ATS match scores, and identify key word omissions.
             </p>
@@ -256,7 +256,7 @@ export const ResumeMenuView = ({
             </svg>
           </div>
           <div>
-            <h4 style={{ margin: '0 0 6px', color: '#0F766E', fontWeight: 800, fontSize: '16.5px' }}>Resume Builder</h4>
+            <h4 style={{ margin: '0 0 6px', color: '#2E3135', fontWeight: 800, fontSize: '16.5px' }}>Resume Builder</h4>
             <p style={{ margin: 0, fontSize: '13px', color: '#5C6E6D', lineHeight: 1.4 }}>
               Create an ATS-friendly resume using professional templates with real-time AI suggestions.
             </p>
@@ -329,8 +329,8 @@ export const ResumeMenuView = ({
 
         {/* History Attempt log */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-          <h4 style={{ fontSize: '13.5px', fontWeight: '800', color: '#0F766E', margin: 0 }}>Analysis Attempt History</h4>
-          <button style={{ background: 'none', border: 'none', color: '#0F766E', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setResumeSubView('analysis')}>
+          <h4 style={{ fontSize: '13.5px', fontWeight: '800', color: '#2E3135', margin: 0 }}>Analysis Attempt History</h4>
+          <button style={{ background: 'none', border: 'none', color: '#2E3135', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setResumeSubView('analysis')}>
             View Detailed Analytics &rarr;
           </button>
         </div>
@@ -340,12 +340,12 @@ export const ResumeMenuView = ({
             {resumeHistory.slice().reverse().map((run, idx) => {
               const isLatest = idx === 0;
               return (
-                <div key={run.id} style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '12px', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div key={run.id} style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '12px', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <strong style={{ fontSize: '13.5px', color: '#2F3E46' }}>
                       Version {resumeHistory.length - idx}{' '}
                       {isLatest && (
-                        <span style={{ background: 'rgba(20, 184, 166, 0.08)', color: '#0F766E', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>
+                        <span style={{ background: 'rgba(46, 49, 53, 0.08)', color: '#2E3135', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', marginLeft: '6px' }}>
                           Latest
                         </span>
                       )}
@@ -353,16 +353,16 @@ export const ResumeMenuView = ({
                     <div style={{ fontSize: '11.5px', color: '#8BA1A0', marginTop: '2px' }}>{run.date}</div>
                   </div>
                   <div style={{ display: 'flex', gap: '16px', alignItems: 'center', fontSize: '13px' }}>
-                    <span>ATS Match: <strong style={{ color: '#0F766E' }}>{run.ats_score}%</strong></span>
-                    <span>Formatting: <strong style={{ color: '#0F766E' }}>{run.resume_score}%</strong></span>
-                    <span>JD Match: <strong style={{ color: '#0F766E' }}>{run.jd_match_score > 0 ? `${run.jd_match_score}%` : 'N/A'}</strong></span>
+                    <span>ATS Match: <strong style={{ color: '#2E3135' }}>{run.ats_score}%</strong></span>
+                    <span>Formatting: <strong style={{ color: '#2E3135' }}>{run.resume_score}%</strong></span>
+                    <span>JD Match: <strong style={{ color: '#2E3135' }}>{run.jd_match_score > 0 ? `${run.jd_match_score}%` : 'N/A'}</strong></span>
                   </div>
                 </div>
               );
             })}
           </div>
         ) : (
-          <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '12px', padding: '18px', textAlign: 'center', color: '#8BA1A0', fontSize: '13.5px' }}>
+          <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '12px', padding: '18px', textAlign: 'center', color: '#8BA1A0', fontSize: '13.5px' }}>
             No analysis history available. Upload your resume to start.
           </div>
         )}
@@ -405,7 +405,7 @@ export const ResumeMenuView = ({
           </div>
         </div>
 
-        <div style={{ background: 'rgba(20, 184, 166, 0.03)', borderRadius: '12px', borderLeft: '3px solid #14B8A6', padding: '12px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ background: 'rgba(46, 49, 53, 0.03)', borderRadius: '12px', borderLeft: '3px solid #14B8A6', padding: '12px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ fontSize: '13px', color: '#5C6E6D' }}>
             ✨ <strong>Pro Tip:</strong> Add these missing skills to increase your match score and visibility to recruiters.
           </div>
@@ -460,7 +460,7 @@ export const ResumeAnalysisView = ({
     `).join('');
 
     const detectedSkillsHtml = detectedSkillsList.map(skill => `
-      <span style="font-size: 11.5px; background: rgba(20, 184, 166, 0.06); color: #0F766E; border: 1px solid rgba(20, 184, 166, 0.15); padding: 4px 10px; border-radius: 6px; font-weight: bold; display: inline-block; margin: 4px;">${skill}</span>
+      <span style="font-size: 11.5px; background: rgba(46, 49, 53, 0.06); color: #2E3135; border: 1px solid rgba(46, 49, 53, 0.15); padding: 4px 10px; border-radius: 6px; font-weight: bold; display: inline-block; margin: 4px;">${skill}</span>
     `).join('');
 
     const missingSkillsHtml = missingSkillsList.map(skill => `
@@ -481,7 +481,7 @@ export const ResumeAnalysisView = ({
               line-height: 1.6;
             }
             .header {
-              border-bottom: 3px solid #0F766E;
+              border-bottom: 3px solid #2E3135;
               padding-bottom: 20px;
               margin-bottom: 32px;
               display: flex;
@@ -491,7 +491,7 @@ export const ResumeAnalysisView = ({
             .title h1 {
               font-size: 24px;
               font-weight: 800;
-              color: #0F766E;
+              color: #2E3135;
               margin: 0 0 4px 0;
               text-align: left;
             }
@@ -511,7 +511,7 @@ export const ResumeAnalysisView = ({
             .score-card {
               padding: 20px;
               background: #FAF8F5;
-              border: 1px solid rgba(15, 118, 110, 0.08);
+              border: 1px solid rgba(46, 49, 53, 0.08);
               border-radius: 12px;
             }
             .score-card span {
@@ -523,13 +523,13 @@ export const ResumeAnalysisView = ({
             .score-card h3 {
               margin: 8px 0 0 0;
               font-size: 28px;
-              color: #0F766E;
+              color: #2E3135;
               font-weight: 800;
             }
             .section-title {
               font-size: 16px;
               font-weight: bold;
-              color: #0F766E;
+              color: #2E3135;
               border-bottom: 1px solid #E2E8F0;
               padding-bottom: 6px;
               margin-top: 32px;
@@ -635,7 +635,7 @@ export const ResumeAnalysisView = ({
         .analysis-title-group h1 {
           font-size: 28px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0 0 6px 0;
           letter-spacing: -0.5px;
           display: flex;
@@ -651,7 +651,7 @@ export const ResumeAnalysisView = ({
         .back-hub-btn {
           background: none;
           border: none;
-          color: #0F766E;
+          color: #2E3135;
           font-size: 13.5px;
           font-weight: 700;
           cursor: pointer;
@@ -681,9 +681,9 @@ export const ResumeAnalysisView = ({
         .analysis-card {
           background: #FFFFFF;
           border-radius: 20px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 28px;
-          box-shadow: 0 4px 30px rgba(15, 118, 110, 0.03);
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
           box-sizing: border-box;
           display: flex;
           flex-direction: column;
@@ -693,7 +693,7 @@ export const ResumeAnalysisView = ({
 
         /* Drag & Drop */
         .drag-drop-zone {
-          border: 2px dashed rgba(15, 118, 110, 0.2);
+          border: 2px dashed rgba(46, 49, 53, 0.2);
           border-radius: 12px;
           padding: 20px;
           text-align: center;
@@ -703,8 +703,8 @@ export const ResumeAnalysisView = ({
           margin-bottom: 16px;
         }
         .drag-drop-zone.active {
-          border-color: #0F766E;
-          background: rgba(15, 118, 110, 0.04);
+          border-color: #2E3135;
+          background: rgba(46, 49, 53, 0.04);
         }
 
         .skill-chips-group {
@@ -743,7 +743,7 @@ export const ResumeAnalysisView = ({
         }
         .reco-check-card {
           background: #FFFFFF;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           border-radius: 16px;
           padding: 18px 20px;
           display: flex;
@@ -772,7 +772,7 @@ export const ResumeAnalysisView = ({
         .version-card {
           background: #FFFFFF;
           border-radius: 16px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 20px;
           display: flex;
           justify-content: space-between;
@@ -782,7 +782,7 @@ export const ResumeAnalysisView = ({
           margin: 0 0 4px 0;
           font-size: 14px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
         .version-text span {
           font-size: 12px;
@@ -812,7 +812,7 @@ export const ResumeAnalysisView = ({
           max-height: 90vh;
           overflow-y: auto;
           box-shadow: 0 25px 50px -12px rgba(9, 62, 59, 0.15);
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           box-sizing: border-box;
         }
         .modal-header {
@@ -820,13 +820,13 @@ export const ResumeAnalysisView = ({
           justify-content: space-between;
           align-items: center;
           padding: 24px 32px;
-          border-bottom: 1px solid rgba(15, 118, 110, 0.08);
+          border-bottom: 1px solid rgba(46, 49, 53, 0.08);
         }
         .modal-header h2 {
           margin: 0;
           font-size: 20px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
         .modal-close-x {
           background: none;
@@ -851,7 +851,7 @@ export const ResumeAnalysisView = ({
           font-weight: 600;
         }
         .modal-score-item strong {
-          color: #0F766E;
+          color: #2E3135;
         }
       `}</style>
 
@@ -880,7 +880,7 @@ export const ResumeAnalysisView = ({
         {/* Card 1: Resume Upload */}
         <div className="analysis-card">
           <div>
-            <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#0F766E', margin: '0 0 12px 0' }}>Resume Upload</h3>
+            <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#2E3135', margin: '0 0 12px 0' }}>Resume Upload</h3>
             <div 
               className={`drag-drop-zone ${dragActive ? 'active' : ''} ${isAnalyzing ? 'disabled' : ''}`}
               onDragEnter={isAnalyzing ? null : handleDrag}
@@ -908,7 +908,7 @@ export const ResumeAnalysisView = ({
               <span style={{ fontSize: '11px', color: '#8BA1A0', display: 'block', marginTop: '4px' }}>PDF, DOCX supported</span>
             </div>
             {resumeFile && (
-              <div style={{ fontSize: '13px', color: '#0F766E', fontWeight: '700', textAlign: 'center' }}>
+              <div style={{ fontSize: '13px', color: '#2E3135', fontWeight: '700', textAlign: 'center' }}>
                 📄 {resumeFile.name}
               </div>
             )}
@@ -933,11 +933,11 @@ export const ResumeAnalysisView = ({
         <div className="analysis-card" style={{ textAlign: 'center', justifyContent: 'center' }}>
           <div>
             <span style={{ fontSize: '12px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Placement Match Index</span>
-            <div style={{ fontSize: '56px', fontWeight: '800', color: '#0F766E', margin: '12px 0 6px 0', lineHeight: '1' }}>
+            <div style={{ fontSize: '56px', fontWeight: '800', color: '#2E3135', margin: '12px 0 6px 0', lineHeight: '1' }}>
               {latestAnalysis ? `${latestAnalysis.ats_score}%` : '82%'}
             </div>
             <div style={{ fontSize: '12px', fontWeight: '700', color: '#14B8A6', textTransform: 'uppercase', marginBottom: '4px' }}>Matching:</div>
-            <div style={{ fontSize: '14px', fontWeight: '800', color: '#0F766E', marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ fontSize: '14px', fontWeight: '800', color: '#2E3135', marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               {selectedRoles && selectedRoles.length > 0 ? (
                 selectedRoles.slice(0, 2).map((role, idx) => <span key={idx}>{role}</span>)
               ) : (
@@ -957,8 +957,8 @@ export const ResumeAnalysisView = ({
 
         {/* Card 3: AI Resume Coach */}
         <div className="analysis-card">
-          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#0F766E', margin: '0 0 12px 0' }}>AI Resume Coach</h3>
-          <div style={{ background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '12px', padding: '16px', flex: 1, display: 'flex', alignItems: 'center' }}>
+          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#2E3135', margin: '0 0 12px 0' }}>AI Resume Coach</h3>
+          <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '12px', padding: '16px', flex: 1, display: 'flex', alignItems: 'center' }}>
             <p style={{ margin: '0', fontSize: '13.5px', color: '#5C6E6D', lineHeight: '1.5', fontStyle: 'italic' }}>
               {latestAnalysis && latestAnalysis.recommendations && latestAnalysis.recommendations[0]
                 ? `"${latestAnalysis.recommendations[0]}"`
@@ -969,11 +969,11 @@ export const ResumeAnalysisView = ({
       </section>
 
       {/* JOB DESCRIPTION MATCHING SECTION */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#0F766E', marginBottom: '16px', marginTop: '32px' }}>Job Description Matcher</h3>
+      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px', marginTop: '32px' }}>Job Description Matcher</h3>
       <section className="analysis-card" style={{ padding: '24px', marginBottom: '32px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
           <div>
-            <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>Target Job Description</h4>
+            <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Target Job Description</h4>
             <p style={{ fontSize: '13px', color: '#5C6E6D', marginBottom: '16px', lineHeight: '1.4' }}>
               Paste a specific job description to calculate your compatibility score and identify missing keywords.
             </p>
@@ -982,7 +982,7 @@ export const ResumeAnalysisView = ({
                 width: '100%',
                 height: '140px',
                 borderRadius: '12px',
-                border: '1px solid rgba(15, 118, 110, 0.15)',
+                border: '1px solid rgba(46, 49, 53, 0.15)',
                 padding: '12px',
                 fontSize: '13px',
                 color: '#2F3E46',
@@ -1008,12 +1008,17 @@ export const ResumeAnalysisView = ({
             </button>
           </div>
 
-          <div style={{ borderLeft: '1px solid rgba(15, 118, 110, 0.08)', paddingLeft: '32px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            {jdMatchResults ? (
+          <div style={{ borderLeft: '1px solid rgba(46, 49, 53, 0.08)', paddingLeft: '32px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            {jdMatchResults && jdMatchResults.insufficient_data ? (
+              <div style={{ textAlign: 'center', color: '#92400E', fontSize: '13.5px', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '12px', padding: '18px' }}>
+                <span style={{ fontSize: '32px', display: 'block', marginBottom: '10px' }}>⚠</span>
+                Couldn't detect any concrete skills or requirements in that job description. Paste the full posting (responsibilities/requirements section), not just a job title.
+              </div>
+            ) : jdMatchResults ? (
               <div>
                 <div style={{ textAlign: 'center', marginBottom: '20px' }}>
                   <span style={{ fontSize: '12px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>JD Match Index</span>
-                  <div style={{ fontSize: '56px', fontWeight: '800', color: '#0F766E', margin: '8px 0 4px 0', lineHeight: '1' }}>
+                  <div style={{ fontSize: '56px', fontWeight: '800', color: '#2E3135', margin: '8px 0 4px 0', lineHeight: '1' }}>
                     {jdMatchResults.jd_match_score}%
                   </div>
                   <div style={{ fontSize: '12.5px', fontWeight: '700', color: jdMatchResults.jd_match_score >= 80 ? '#10B981' : '#F59E0B' }}>
@@ -1023,11 +1028,11 @@ export const ResumeAnalysisView = ({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
-                    <h5 style={{ margin: '0 0 8px 0', fontSize: '12.5px', color: '#0F766E', fontWeight: '800' }}>✓ Matching Keywords</h5>
+                    <h5 style={{ margin: '0 0 8px 0', fontSize: '12.5px', color: '#2E3135', fontWeight: '800' }}>✓ Matching Keywords</h5>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                       {jdMatchResults.matching_keywords && jdMatchResults.matching_keywords.length > 0 ? (
                         jdMatchResults.matching_keywords.slice(0, 6).map(kw => (
-                          <span key={kw} style={{ fontSize: '10.5px', padding: '2px 6px', background: 'rgba(20, 184, 166, 0.08)', color: '#0F766E', borderRadius: '4px', fontWeight: '700' }}>{kw}</span>
+                          <span key={kw} style={{ fontSize: '10.5px', padding: '2px 6px', background: 'rgba(46, 49, 53, 0.08)', color: '#2E3135', borderRadius: '4px', fontWeight: '700' }}>{kw}</span>
                         ))
                       ) : (
                         <span style={{ fontSize: '12px', color: '#8BA1A0' }}>None</span>
@@ -1048,6 +1053,32 @@ export const ResumeAnalysisView = ({
                     </div>
                   </div>
                 </div>
+
+                {jdMatchResults.semantic_matches && jdMatchResults.semantic_matches.length > 0 && (
+                  <div style={{ marginTop: '16px' }}>
+                    <h5 style={{ margin: '0 0 6px 0', fontSize: '12.5px', color: '#2E3135', fontWeight: '800' }}>✨ Semantic Matches</h5>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {jdMatchResults.semantic_matches.map((item, idx) => (
+                        <div key={idx} style={{ fontSize: '11px', color: '#2F3E46', background: '#F0FDFA', border: '1px solid rgba(46, 49, 53, 0.1)', padding: '6px 10px', borderRadius: '6px', fontWeight: '600' }}>
+                          💡 {item}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {jdMatchResults.partially_matched_skills && jdMatchResults.partially_matched_skills.length > 0 && (
+                  <div style={{ marginTop: '16px' }}>
+                    <h5 style={{ margin: '0 0 6px 0', fontSize: '12.5px', color: '#D97706', fontWeight: '800' }}>⚡ Partially Matched Skills</h5>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {jdMatchResults.partially_matched_skills.map((item, idx) => (
+                        <div key={idx} style={{ fontSize: '11px', color: '#2F3E46', background: '#FFFBEB', border: '1px solid rgba(217, 119, 6, 0.1)', padding: '6px 10px', borderRadius: '6px', fontWeight: '600' }}>
+                          ⛓ {item}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div style={{ textAlign: 'center', color: '#8BA1A0', fontSize: '13.5px' }}>
@@ -1060,10 +1091,10 @@ export const ResumeAnalysisView = ({
       </section>
 
       {/* SKILL GAP SECTION */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#0F766E', marginBottom: '16px' }}>Skill Gap Section</h3>
+      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>Skill Gap Section</h3>
       <section style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px' }}>
         <div className="analysis-card" style={{ minHeight: '160px', padding: '24px' }}>
-          <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#0F766E', fontWeight: '800' }}>✓ Detected Skills</h4>
+          <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>✓ Detected Skills</h4>
           <div className="skill-chips-group">
             {latestAnalysis && latestAnalysis.detected_skills && latestAnalysis.detected_skills.length > 0 ? (
               latestAnalysis.detected_skills.map(skill => (
@@ -1094,7 +1125,7 @@ export const ResumeAnalysisView = ({
       </section>
 
       {/* AI RECOMMENDATIONS */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#0F766E', marginBottom: '16px' }}>AI Recommendations</h3>
+      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>AI Recommendations</h3>
       <section className="reco-check-list">
         {latestAnalysis && latestAnalysis.recommendations && latestAnalysis.recommendations.length > 0 ? (
           latestAnalysis.recommendations.map((reco, idx) => {
@@ -1117,7 +1148,7 @@ export const ResumeAnalysisView = ({
       </section>
 
       {/* RECENT ANALYSIS */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#0F766E', marginBottom: '16px' }}>Recent Analysis Runs</h3>
+      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>Recent Analysis Runs</h3>
       <section className="recent-versions-grid">
         {resumeHistory && resumeHistory.length > 0 ? (
           resumeHistory.slice().reverse().map((run, idx) => (
@@ -1195,24 +1226,24 @@ export const ResumeAnalysisView = ({
                 return (
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '24px', textAlign: 'center' }}>
-                      <div style={{ padding: '14px', background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '12px' }}>
+                      <div style={{ padding: '14px', background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '12px' }}>
                         <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '700' }}>ATS MATCH</span>
-                        <h4 style={{ margin: '4px 0 0 0', fontSize: '20px', color: '#0F766E', fontWeight: '800' }}>{atsVal}%</h4>
+                        <h4 style={{ margin: '4px 0 0 0', fontSize: '20px', color: '#2E3135', fontWeight: '800' }}>{atsVal}%</h4>
                       </div>
-                      <div style={{ padding: '14px', background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '12px' }}>
+                      <div style={{ padding: '14px', background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '12px' }}>
                         <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '700' }}>FORMATTING</span>
-                        <h4 style={{ margin: '4px 0 0 0', fontSize: '20px', color: '#0F766E', fontWeight: '800' }}>{formatVal}%</h4>
+                        <h4 style={{ margin: '4px 0 0 0', fontSize: '20px', color: '#2E3135', fontWeight: '800' }}>{formatVal}%</h4>
                       </div>
-                      <div style={{ padding: '14px', background: '#FAF8F5', border: '1px solid rgba(15, 118, 110, 0.06)', borderRadius: '12px' }}>
+                      <div style={{ padding: '14px', background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '12px' }}>
                         <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '700' }}>KEYWORD MATCH</span>
-                        <h4 style={{ margin: '4px 0 0 0', fontSize: '20px', color: '#0F766E', fontWeight: '800' }}>{jdVal > 0 ? `${jdVal}%` : 'N/A'}</h4>
+                        <h4 style={{ margin: '4px 0 0 0', fontSize: '20px', color: '#2E3135', fontWeight: '800' }}>{jdVal > 0 ? `${jdVal}%` : 'N/A'}</h4>
                       </div>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '24px' }}>
                       {/* Radar Chart Column */}
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#0F766E', marginBottom: '12px' }}>ATS Compatibility Mapping</span>
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#2E3135', marginBottom: '12px' }}>ATS Compatibility Mapping</span>
                         <svg width="200" height="200" viewBox="0 0 100 100">
                           <polygon points="50,15 80,35 80,75 50,95 20,75 20,35" fill="none" stroke="#E2E8F0" strokeWidth="0.5" />
                           <polygon points="50,25 72,40 72,70 50,85 28,70 28,40" fill="none" stroke="#E2E8F0" strokeWidth="0.5" />
@@ -1223,7 +1254,7 @@ export const ResumeAnalysisView = ({
                           {/* Fill */}
                           <polygon 
                             points={`50,${50 - formatVal * 0.35} ${50 + atsVal * 0.3},${50 - atsVal * 0.15} ${50 + jdVal * 0.3},${50 + jdVal * 0.25} 50,${50 + formatVal * 0.35} ${50 - atsVal * 0.3},${50 + atsVal * 0.25} ${50 - jdVal * 0.3},${50 - jdVal * 0.15}`} 
-                            fill="rgba(20, 184, 166, 0.15)" 
+                            fill="rgba(46, 49, 53, 0.15)" 
                             stroke="#14B8A6" 
                             strokeWidth="1.5" 
                           />
@@ -1256,7 +1287,7 @@ export const ResumeAnalysisView = ({
                           <span>Detected Skills</span>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
                             {detectedSkillsList.slice(0, 8).map(skill => (
-                              <span key={skill} style={{ fontSize: '11px', background: 'rgba(20, 184, 166, 0.06)', color: '#0F766E', border: '1px solid rgba(20, 184, 166, 0.15)', padding: '3px 8px', borderRadius: '6px', fontWeight: '700' }}>{skill}</span>
+                              <span key={skill} style={{ fontSize: '11px', background: 'rgba(46, 49, 53, 0.06)', color: '#2E3135', border: '1px solid rgba(46, 49, 53, 0.15)', padding: '3px 8px', borderRadius: '6px', fontWeight: '700' }}>{skill}</span>
                             ))}
                           </div>
                         </div>
@@ -1280,7 +1311,7 @@ export const ResumeAnalysisView = ({
               })()}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', padding: '20px 32px', borderTop: '1px solid rgba(15, 118, 110, 0.08)' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', padding: '20px 32px', borderTop: '1px solid rgba(46, 49, 53, 0.08)' }}>
               <button className="btn-premium-secondary" onClick={() => handlePrintReport(activeReport)}>
                 Download PDF Report
               </button>

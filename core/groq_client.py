@@ -96,7 +96,7 @@ def generate_completion(prompt, system_prompt=None, response_format=None, model=
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
             "HTTP-Referer": "http://localhost:8000",
-            "X-Title": "VisionVoice AI"
+            "X-Title": "Learn2Lead AI"
         }
 
         messages = []

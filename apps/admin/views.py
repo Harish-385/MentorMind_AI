@@ -237,6 +237,19 @@ class ResumeTemplateViewSet(BaseAdminViewSet):
     serializer_class = ResumeTemplateSerializer
     search_fields = ['name']
 
+    def perform_create(self, serializer):
+        template = serializer.save()
+        # Create a notification for all student users
+        from django.contrib.auth.models import User
+        from apps.accounts.models import Notification
+        students = User.objects.filter(is_staff=False)
+        for s in students:
+            Notification.objects.create(
+                user=s,
+                title="New Template Added",
+                message=f"A new resume template '{template.name}' has been added by the admin."
+            )
+
 
 class ATSRuleViewSet(BaseAdminViewSet):
     queryset = ATSRule.objects.all()
@@ -1164,6 +1177,17 @@ class SessionDeletionRequestActionView(APIView):
                 r.admin_note = note
                 r.reviewed_at = timezone.now()
                 r.save()
+                
+                # Notify the student
+                from apps.accounts.models import Notification
+                action_label = "approved" if bulk_action == "approve" else "rejected"
+                note_suffix = f" Admin note: {note}" if note else ""
+                Notification.objects.create(
+                    user=r.user,
+                    title=f"Deletion Request {action_label.capitalize()}",
+                    message=f"Your request to delete the {r.session_type} session has been {action_label}.{note_suffix}"
+                )
+
                 updated += 1
             return Response({'detail': f'{updated} requests {bulk_action}d.'})
 
@@ -1184,6 +1208,17 @@ class SessionDeletionRequestActionView(APIView):
         del_request.admin_note = note
         del_request.reviewed_at = timezone.now()
         del_request.save()
+
+        # Notify the student
+        from apps.accounts.models import Notification
+        action_label = "approved" if action == "approve" else "rejected"
+        note_suffix = f" Admin note: {note}" if note else ""
+        Notification.objects.create(
+            user=del_request.user,
+            title=f"Deletion Request {action_label.capitalize()}",
+            message=f"Your request to delete the {del_request.session_type} session has been {action_label}.{note_suffix}"
+        )
+
         return Response({'detail': f'Request {action}d successfully.'})
 
     def _delete_session(self, del_request):

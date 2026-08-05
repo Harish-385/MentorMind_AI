@@ -6,8 +6,11 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import StudentProfile
-from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, StudentProfileSerializer
+from .models import StudentProfile, Notification
+from .serializers import (
+    RegisterSerializer, LoginSerializer, UserSerializer,
+    StudentProfileSerializer, NotificationSerializer
+)
 
 
 def _token_pair(user):
@@ -151,3 +154,44 @@ def profile(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     serializer.save()
     return Response(UserSerializer(request.user).data)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_notifications(request):
+    """
+    GET /api/auth/notifications/
+    Retrieve notifications for the authenticated user.
+    """
+    notifications = Notification.objects.filter(user=request.user)
+    serializer = NotificationSerializer(notifications, many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def mark_all_notifications_read(request):
+    """
+    POST /api/auth/notifications/mark-read/
+    Mark all notifications for the authenticated user as read.
+    """
+    Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    return Response({"detail": "All notifications marked as read."}, status=status.HTTP_200_OK)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def mark_notification_read(request, pk):
+    """
+    POST /api/auth/notifications/<pk>/mark-read/
+    Mark a specific notification as read.
+    """
+    try:
+        notification = Notification.objects.get(pk=pk, user=request.user)
+    except Notification.DoesNotExist:
+        return Response({"detail": "Notification not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    notification.is_read = True
+    notification.save()
+    return Response({"detail": "Notification marked as read."}, status=status.HTTP_200_OK)
+

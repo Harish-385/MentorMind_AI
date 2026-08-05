@@ -241,35 +241,58 @@ class ResumeAgent:
         # Fallback to heuristics in development / if key is missing or invalid
         return self._fallback_analysis(resume_text, target_role)
 
-    def compare_with_jd(self, resume_text, job_description):
+    def compare_with_jd(self, resume_text, job_description, detected_skills=None):
         """
-        Compares resume text against a specific job description to compute a matching index.
+        Compares resume text against a specific job description to compute a matching index
+        using intelligent semantic skill recognition, alias normalization, and graph relationship check.
         """
-        kb_text = self._load_kb_context()
-        prompt = resume_prompts.JD_MATCH_USER_PROMPT.format(
-            kb_context=kb_text,
-            resume_text=resume_text,
-            job_description=job_description
+        from apps.resume_engine.services.semantic_matcher import (
+            extract_skills_from_jd,
+            extract_skills_from_resume_text,
+            match_skills_pipeline
         )
-        system_prompt = resume_prompts.JD_MATCH_SYSTEM_PROMPT
-
-        # Try generating LLM completion in JSON mode
-        response = groq_client.generate_completion(
-            prompt=prompt,
-            system_prompt=system_prompt,
-            response_format={"type": "json_object"},
-            model=groq_client.get_model_for_task("chat_quality")
-        )
-
-        if response:
-            parsed = self._clean_and_parse_json(response)
-            if parsed:
-                validated = self._validate_jd_match_data(parsed)
-                if validated:
-                    return validated
-
-        # Fallback heuristics
-        return self._fallback_jd_match(resume_text, job_description)
+        
+        # 1. Extract required skills from the job description
+        required_skills = extract_skills_from_jd(job_description)
+        
+        # 2. Get student's skills
+        if not detected_skills:
+            detected_skills = extract_skills_from_resume_text(resume_text)
+            
+        # 3. Match skills using our semantic matcher pipeline
+        match_results = match_skills_pipeline(required_skills, detected_skills)
+        
+        # 4. Map output to be compatible with both Phase 6 requirements and existing frontend layout keys
+        compatibility_score = match_results["compatibility_score"]
+        
+        # Build matching and missing keywords list for frontend compatibility
+        matching_keywords = []
+        for s in match_results["matched_skills"]:
+            # extract original skill name from display: "Python (Matched exactly)" -> "Python"
+            name = s.split(" (")[0]
+            matching_keywords.append(name)
+        for s in match_results["semantic_matches"]:
+            name = s.split(" (")[0]
+            matching_keywords.append(name)
+            
+        missing_keywords = match_results["missing_skills"]
+        
+        # Prepare response
+        return {
+            "jd_match_score": compatibility_score,
+            "compatibility_score": compatibility_score,
+            "insufficient_data": match_results.get("insufficient_data", False),
+            "matching_keywords": matching_keywords,
+            "missing_keywords": missing_keywords,
+            "matched_skills": match_results["matched_skills"],
+            "semantic_matches": match_results["semantic_matches"],
+            "partially_matched_skills": match_results["partially_matched_skills"],
+            "missing_skills": match_results["missing_skills"],
+            "scores_breakdown": match_results["scores_breakdown"],
+            "strengths": [f"Good alignment on required skill: {kw}" for kw in matching_keywords[:3]] or ["Matches base resume structure."],
+            "weaknesses": [f"Lacks key job requirement: {kw}" for kw in missing_keywords[:3]] or ["Aligned on core required keywords."],
+            "recommendations": [f"Acquire skills in {kw} to close active gaps." for kw in missing_keywords[:2]]
+        }
 
     def generate_recommendations(self, resume_text, target_role=None, job_description=None):
         """

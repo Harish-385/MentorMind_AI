@@ -1,6 +1,6 @@
-# VisionVoice AI- Premium Career Readiness Platform
+# Learn2Lead AI- Premium Career Readiness Platform
 
-VisionVoice AI is a comprehensive, gamified career preparation and skill progression SaaS platform. The system is powered by a multi-agent framework on the backend (Django REST Framework) and features an elegant, Linear/Apple/OpenAI-inspired dashboard workflow on the frontend (React 19 + Vite + Vanilla CSS).
+Learn2Lead AI is a comprehensive, gamified career preparation and skill progression SaaS platform. The system is powered by a multi-agent framework on the backend (Django REST Framework) and features an elegant, Linear/Apple/OpenAI-inspired dashboard workflow on the frontend (React 19 + Vite + Vanilla CSS).
 
 ---
 

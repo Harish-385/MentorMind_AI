@@ -44,7 +44,7 @@ const DeletionRequestsPanel = () => {
   const [loading, setLoading] = useState(false);
   const [actionNote, setActionNote] = useState('');
 
-  const token = localStorage.getItem('access_token');
+  const token = localStorage.getItem('access') || localStorage.getItem('access_token');
 
   const fetchRequests = async () => {
     setLoading(true);
@@ -479,7 +479,7 @@ const BulkStudentUploadPanel = () => {
   );
 };
 
-const AdminDashboard = ({ activeSection }) => {
+const AdminDashboard = ({ activeSection, onNavigate }) => {
   // Current active section (falls back to overview)
   const currentTab = activeSection || 'overview';
 
@@ -501,7 +501,7 @@ const AdminDashboard = ({ activeSection }) => {
 
   // 2. Resume templates
   const [resumeTemplates, setResumeTemplates] = useState(() => getInitialData('resume_templates', [
-    { id: 'tpl-1', name: 'Modern SDE Template', category: 'Tech/Software', usedCount: 145, description: 'Single-column ATS-optimized for software engineering roles.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#0F766E', sections: ['Summary','Skills','Experience','Projects','Education'] },
+    { id: 'tpl-1', name: 'Modern SDE Template', category: 'Tech/Software', usedCount: 145, description: 'Single-column ATS-optimized for software engineering roles.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#2E3135', sections: ['Summary','Skills','Experience','Projects','Education'] },
     { id: 'tpl-2', name: 'Full-Stack Developer Pro', category: 'Tech/Software', usedCount: 98, description: 'Two-column layout highlighting both frontend and backend skill sets.', layout: 'two-column', fontStyle: 'sans-serif', colorScheme: '#1D4ED8', sections: ['Summary','Technical Skills','Experience','Projects','Education','Certifications'] },
     { id: 'tpl-3', name: 'Data Science & ML Resume', category: 'Tech/Software', usedCount: 76, description: 'Research-oriented with model metrics and publication sections.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#7C3AED', sections: ['Summary','Core Skills','Research','Experience','Projects','Education'] },
     { id: 'tpl-4', name: 'Cloud & DevOps Engineer', category: 'Tech/Software', usedCount: 52, description: 'Highlights cloud certifications, CI/CD pipelines, and infrastructure skills.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#0369A1', sections: ['Summary','Cloud Skills','Experience','Certifications','Projects','Education'] },
@@ -700,7 +700,7 @@ const AdminDashboard = ({ activeSection }) => {
         const templateRecord = {
           layout: 'single-column',
           fontStyle: 'sans-serif',
-          colorScheme: '#0F766E',
+          colorScheme: '#2E3135',
           ...newRecord
         };
         if (mode === 'add') setResumeTemplates([...resumeTemplates, { ...templateRecord, usedCount: 0 }]);
@@ -779,7 +779,7 @@ const AdminDashboard = ({ activeSection }) => {
         }
         .admin-title-row h1 {
           font-size: 24px;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0;
           font-weight: 800;
         }
@@ -799,7 +799,7 @@ const AdminDashboard = ({ activeSection }) => {
         .kpi-card {
           background: #FFFFFF;
           border-radius: 12px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 18px;
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.01);
           display: flex;
@@ -812,7 +812,7 @@ const AdminDashboard = ({ activeSection }) => {
         }
         .kpi-icon {
           font-size: 28px;
-          background: rgba(15, 118, 110, 0.05);
+          background: rgba(46, 49, 53, 0.05);
           width: 50px;
           height: 50px;
           border-radius: 10px;
@@ -824,7 +824,7 @@ const AdminDashboard = ({ activeSection }) => {
           margin: 0;
           font-size: 22px;
           font-weight: 800;
-          color: #0F766E;
+          color: #2E3135;
         }
         .kpi-data span {
           font-size: 12px;
@@ -836,7 +836,7 @@ const AdminDashboard = ({ activeSection }) => {
         .admin-controls-card {
           background: #FFFFFF;
           border-radius: 12px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 16px;
           margin-bottom: 20px;
         }
@@ -847,7 +847,7 @@ const AdminDashboard = ({ activeSection }) => {
           align-items: center;
         }
         .admin-input {
-          border: 1px solid rgba(15, 118, 110, 0.15);
+          border: 1px solid rgba(46, 49, 53, 0.15);
           border-radius: 8px;
           padding: 8px 12px;
           font-size: 13px;
@@ -856,16 +856,16 @@ const AdminDashboard = ({ activeSection }) => {
           outline: none;
         }
         .admin-input:focus {
-          border-color: #0F766E;
+          border-color: #2E3135;
         }
 
         /* Admin Table */
         .table-card {
           background: #FFFFFF;
           border-radius: 12px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 20px;
-          box-shadow: 0 4px 30px rgba(15, 118, 110, 0.02);
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.02);
         }
         .table-header-title {
           display: flex;
@@ -875,7 +875,7 @@ const AdminDashboard = ({ activeSection }) => {
         }
         .table-header-title h2 {
           font-size: 16px;
-          color: #0F766E;
+          color: #2E3135;
           margin: 0;
           font-weight: 800;
         }
@@ -892,17 +892,17 @@ const AdminDashboard = ({ activeSection }) => {
           font-size: 12px;
           font-weight: 700;
           color: #5C6E6D;
-          border-bottom: 2px solid rgba(15, 118, 110, 0.06);
+          border-bottom: 2px solid rgba(46, 49, 53, 0.06);
           background: #FAF8F5;
         }
         .admin-table td {
           padding: 12px 16px;
           font-size: 13px;
-          border-bottom: 1px solid rgba(15, 118, 110, 0.06);
+          border-bottom: 1px solid rgba(46, 49, 53, 0.06);
           color: #2F3E46;
         }
         .admin-table tr:hover td {
-          background-color: rgba(15, 118, 110, 0.01);
+          background-color: rgba(46, 49, 53, 0.01);
         }
 
         /* Action Buttons */
@@ -916,7 +916,7 @@ const AdminDashboard = ({ activeSection }) => {
           transition: background 0.2s;
         }
         .btn-action:hover {
-          background: rgba(15, 118, 110, 0.08);
+          background: rgba(46, 49, 53, 0.08);
         }
 
         /* Badges */
@@ -977,13 +977,13 @@ const AdminDashboard = ({ activeSection }) => {
           gap: 16px;
           background: #FFFFFF;
           border-radius: 12px;
-          border: 1px solid rgba(15, 118, 110, 0.08);
+          border: 1px solid rgba(46, 49, 53, 0.08);
           padding: 20px;
           box-shadow: 0 4px 20px rgba(0,0,0,0.01);
         }
         .chart-title {
           font-size: 15px;
-          color: #0F766E;
+          color: #2E3135;
           font-weight: 800;
           margin: 0 0 12px 0;
         }
@@ -1001,21 +1001,21 @@ const AdminDashboard = ({ activeSection }) => {
         .bar-track {
           flex: 1;
           height: 14px;
-          background: rgba(15, 118, 110, 0.05);
+          background: rgba(46, 49, 53, 0.05);
           border-radius: 7px;
           overflow: hidden;
           position: relative;
         }
         .bar-fill {
           height: 100%;
-          background: #0F766E;
+          background: #2E3135;
           border-radius: 7px;
         }
         .bar-value {
           width: 40px;
           text-align: right;
           font-weight: 700;
-          color: #0F766E;
+          color: #2E3135;
         }
 
         /* Consistency calendar heat grid */
@@ -1040,7 +1040,7 @@ const AdminDashboard = ({ activeSection }) => {
 
         /* Styles for Admin Buttons */
         .btn-premium-primary {
-          background: #0F766E;
+          background: #2E3135;
           color: #F8F3EA;
           border: none;
           padding: 8px 16px;
@@ -1055,8 +1055,8 @@ const AdminDashboard = ({ activeSection }) => {
         }
         .btn-premium-secondary {
           background: #FFFFFF;
-          border: 1px solid rgba(15, 118, 110, 0.15);
-          color: #0F766E;
+          border: 1px solid rgba(46, 49, 53, 0.15);
+          color: #2E3135;
           padding: 8px 16px;
           border-radius: 8px;
           font-weight: 700;
@@ -1064,88 +1064,225 @@ const AdminDashboard = ({ activeSection }) => {
           cursor: pointer;
         }
         .btn-premium-secondary:hover {
-          background: rgba(15, 118, 110, 0.03);
+          background: rgba(46, 49, 53, 0.03);
         }
       `}</style>
 
       {/* ── 1. DASHBOARD OVERVIEW ── */}
-      {currentTab === 'overview' && (
+      {currentTab === 'overview' && (() => {
+        const readyCount = students.filter(s => s.status === 'Ready').length;
+        const readyPct = Math.round(readyCount / (students.length || 1) * 100);
+        const activeToday = students.filter(s => s.streak > 0).length;
+        const topPerformers = [...students].sort((a, b) =>
+          ((b.resumeScore + b.commScore + b.interviewScore) - (a.resumeScore + a.commScore + a.interviewScore))
+        ).slice(0, 5);
+
+        const quickStats = [
+          { key: 'resume', label: 'Resume', value: 42, sub: 'Avg ATS 81.4%', icon: 'file', color: '#0369A1' },
+          { key: 'comm', label: 'Comm.', value: 35, sub: 'Avg fluency 82.6%', icon: 'msgCircle', color: '#7C3AED' },
+          { key: 'interview', label: 'Interviews', value: 18, sub: `${interviewQuestions.length} in bank`, icon: 'mic', color: '#F59E0B' },
+          { key: 'ai', label: 'AI Calls', value: 154, sub: 'Groq · avg 420ms', icon: 'cpu', color: '#EF4444' },
+        ];
+
+        return (
         <div>
           <div className="admin-title-row">
             <h1>Dashboard Overview</h1>
             <p>Real-time telemetry and placement readiness counts.</p>
           </div>
 
-          {/* Analytics Summary Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '20px' }}>
-            {[
-              { label: 'Total Students', value: students.length, sub: `${students.filter(s => s.streak > 0).length} active today`, accent: '#0F766E', bar: students.length / (students.length + 5) },
-              { label: 'Placement Ready', value: students.filter(s => s.status === 'Ready').length, sub: `${Math.round(students.filter(s => s.status === 'Ready').length / (students.length || 1) * 100)}% of cohort`, accent: '#10B981', bar: students.filter(s => s.status === 'Ready').length / (students.length || 1) },
-              { label: 'Resume Analyses', value: 42, sub: 'Avg ATS 81.4%', accent: '#0369A1', bar: 0.81 },
-              { label: 'Comm Sessions', value: 35, sub: 'Avg fluency 82.6%', accent: '#7C3AED', bar: 0.82 },
-            ].map(m => (
-              <div key={m.label} style={{ background: '#fff', borderRadius: '10px', padding: '14px 16px', border: '1px solid rgba(15,118,110,0.07)', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
-                <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px' }}>{m.label}</div>
-                <div style={{ fontSize: '26px', fontWeight: '800', color: m.accent, lineHeight: 1 }}>{m.value}</div>
-                <div style={{ height: '3px', background: '#F1F5F9', borderRadius: '2px', margin: '8px 0 4px' }}>
-                  <div style={{ height: '100%', width: `${Math.round(m.bar * 100)}%`, background: m.accent, borderRadius: '2px', transition: 'width 0.6s ease' }} />
+          {/* Hero + Quick Stats row */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 1.1fr) 2fr', gap: '16px', marginBottom: '20px' }}>
+            {/* Gradient hero card */}
+            <div style={{
+              background: 'linear-gradient(135deg, #2E3135 0%, #0B5D57 55%, #083F3B 100%)',
+              borderRadius: '16px',
+              padding: '22px',
+              color: '#fff',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              boxShadow: '0 10px 30px rgba(46, 49, 53,0.25)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}>
+              <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)' }} />
+              <div style={{ position: 'absolute', bottom: '-60px', right: '30px', width: '160px', height: '160px', borderRadius: '50%', background: 'rgba(255,255,255,0.05)' }} />
+              <div style={{ position: 'relative' }}>
+                <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.6px', opacity: 0.75 }}>Total Students</div>
+                <div style={{ fontSize: '42px', fontWeight: '800', lineHeight: 1.1, margin: '6px 0' }}>{students.length}</div>
+                <div style={{ fontSize: '12px', opacity: 0.8 }}>{activeToday} active today · {readyCount} placement ready</div>
+              </div>
+              <div style={{ position: 'relative', marginTop: '18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', opacity: 0.85, marginBottom: '6px' }}>
+                  <span>Cohort readiness</span>
+                  <span style={{ fontWeight: '700' }}>{readyPct}%</span>
                 </div>
-                <div style={{ fontSize: '11px', color: '#5C6E6D' }}>{m.sub}</div>
+                <div style={{ height: '6px', background: 'rgba(255,255,255,0.18)', borderRadius: '4px' }}>
+                  <div style={{ height: '100%', width: `${readyPct}%`, background: '#fff', borderRadius: '4px', transition: 'width 0.6s ease' }} />
+                </div>
               </div>
-            ))}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '20px' }}>
-            {[
-              { label: 'Mock Interviews', value: 18, sub: `${interviewQuestions.length} questions in bank`, accent: '#F59E0B' },
-              { label: 'AI Requests Today', value: 154, sub: 'Groq LLM · avg 420ms', accent: '#EF4444' },
-              { label: 'Roadmaps Active', value: roadmaps.length, sub: 'Career paths configured', accent: '#0F766E' },
-              { label: 'Templates Live', value: resumeTemplates.length, sub: `${atsRules.length} ATS rules active`, accent: '#0369A1' },
-            ].map(m => (
-              <div key={m.label} style={{ background: '#fff', borderRadius: '10px', padding: '14px 16px', border: '1px solid rgba(15,118,110,0.07)', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
-                <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px' }}>{m.label}</div>
-                <div style={{ fontSize: '26px', fontWeight: '800', color: m.accent, lineHeight: 1 }}>{m.value}</div>
-                <div style={{ fontSize: '11px', color: '#5C6E6D', marginTop: '6px' }}>{m.sub}</div>
+              <div style={{ position: 'relative', display: 'flex', gap: '10px', marginTop: '18px' }}>
+                <button type="button" onClick={() => onNavigate && onNavigate('students')} style={{ flex: 1, background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '9px', color: '#fff', padding: '8px 0', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                  <Icon name="users" size={13} /> Students
+                </button>
+                <button type="button" onClick={() => onNavigate && onNavigate('analytics')} style={{ flex: 1, background: '#fff', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '9px', color: '#2E3135', padding: '8px 0', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                  <Icon name="download" size={13} /> Reports
+                </button>
               </div>
-            ))}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-            <div className="chart-container">
-              <h4 className="chart-title">Placement Readiness by Department</h4>
-              {['AI&ML', 'CSE', 'AI&DS', 'IT', 'ECE', 'EEE'].map(d => {
-                const count = students.filter(s => s.dept === d && s.status === 'Ready').length;
-                const total = students.filter(s => s.dept === d).length || 1;
-                const percentage = Math.round((count / total) * 100);
-                return (
-                  <div className="bar-chart-row" key={d}>
-                    <span className="bar-label">{d}</span>
-                    <div className="bar-track">
-                      <div className="bar-fill" style={{ width: `${percentage}%` }}></div>
-                    </div>
-                    <span className="bar-value">{percentage}%</span>
-                  </div>
-                );
-              })}
             </div>
-            <div className="chart-container" style={{ justifyContent: 'center', textAlign: 'center' }}>
-              <h4 className="chart-title">Platform Daily Consistency Activity Heatmap</h4>
-              <div className="calendar-heatmap">
-                {Array.from({ length: 28 }, (_, i) => {
-                  const level = (i % 4); // mock activity level
-                  const color = level === 3 ? '#0F766E' : level === 2 ? '#14B8A6' : level === 1 ? '#99F6E4' : '#F5F5F4';
+
+            {/* Quick stat tiles */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+              {quickStats.map(m => (
+                <div key={m.key} style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: `${m.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name={m.icon} size={16} color={m.color} />
+                    </div>
+                    <Icon name="trendUp" size={13} color="#10B981" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{m.value}</div>
+                    <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>{m.label}</div>
+                    <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>{m.sub}</div>
+                  </div>
+                </div>
+              ))}
+              <div style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(46, 49, 53,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="map" size={16} color="#2E3135" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{roadmaps.length}</div>
+                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>Roadmaps</div>
+                  <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>Career paths configured</div>
+                </div>
+              </div>
+              <div style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(3,105,161,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="layers" size={16} color="#0369A1" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{resumeTemplates.length}</div>
+                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>Templates</div>
+                  <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>{atsRules.length} ATS rules active</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Main content: performers list + charts */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '20px' }}>
+            <div className="chart-container">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h4 className="chart-title" style={{ margin: 0 }}>Top Performers</h4>
+                <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '600' }}>See All</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '10px' }}>
+                {topPerformers.map(s => {
+                  const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
                   return (
-                    <div key={i} className="heatmap-tile" style={{ backgroundColor: color }}>
-                      {i + 1}
+                    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 4px', borderBottom: '1px solid rgba(46, 49, 53,0.06)' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'rgba(46, 49, 53,0.1)', color: '#2E3135', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '13px', flexShrink: 0 }}>
+                        {s.name.charAt(0)}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: '13px', fontWeight: '700', color: '#1F2937', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</div>
+                        <div style={{ fontSize: '11px', color: '#8BA1A0' }}>{s.dept} · Y{s.year}{s.section}</div>
+                      </div>
+                      <span style={{ fontSize: '13px', fontWeight: '800', color: '#10B981', flexShrink: 0 }}>{avg}%</span>
                     </div>
                   );
                 })}
               </div>
-              <span style={{ fontSize: '11px', color: '#8BA1A0', display: 'block', marginTop: '12px' }}>Intensity represents volume of submissions & roadmap nodes ticked today.</span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateRows: 'auto auto', gap: '20px' }}>
+              <div className="chart-container">
+                <h4 className="chart-title">Placement Readiness by Department</h4>
+                {['AI&ML', 'CSE', 'AI&DS', 'IT', 'ECE', 'EEE'].map(d => {
+                  const count = students.filter(s => s.dept === d && s.status === 'Ready').length;
+                  const total = students.filter(s => s.dept === d).length || 1;
+                  const percentage = Math.round((count / total) * 100);
+                  return (
+                    <div className="bar-chart-row" key={d}>
+                      <span className="bar-label">{d}</span>
+                      <div className="bar-track">
+                        <div className="bar-fill" style={{ width: `${percentage}%` }}></div>
+                      </div>
+                      <span className="bar-value">{percentage}%</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{
+                background: 'linear-gradient(160deg, #14231F 0%, #0B1613 100%)',
+                borderRadius: '16px',
+                padding: '18px 20px 16px',
+                color: '#fff',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                  <div>
+                    <div style={{ fontSize: '14px', fontWeight: '800' }}>Platform Consistency</div>
+                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>Daily submissions & roadmap activity</div>
+                  </div>
+                  <span style={{ fontSize: '11px', fontWeight: '700', color: '#FBBF24', background: 'rgba(251,191,36,0.12)', padding: '4px 10px', borderRadius: '20px' }}>June ▾</span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', marginBottom: '6px' }}>
+                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                    <div key={i} style={{ textAlign: 'center', fontSize: '10.5px', fontWeight: '700', color: 'rgba(255,255,255,0.4)' }}>{d}</div>
+                  ))}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
+                  {Array.from({ length: 28 }, (_, i) => {
+                    const day = i + 1;
+                    const isToday = day === 4;
+                    const level = i % 4; // mock activity level
+                    const isDone = level === 3 || level === 2;
+                    const isScheduled = level === 1;
+                    return (
+                      <div key={i} style={{ aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{
+                          width: '26px',
+                          height: '26px',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '11px',
+                          fontWeight: isToday ? '800' : '600',
+                          background: isToday ? '#FBBF24' : isDone ? 'rgba(255,255,255,0.14)' : 'transparent',
+                          border: isScheduled ? '1.5px solid rgba(255,255,255,0.3)' : 'none',
+                          color: isToday ? '#14231F' : isDone ? '#fff' : 'rgba(255,255,255,0.35)',
+                        }}>
+                          {day}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '18px', marginTop: '16px', paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#FBBF24', display: 'inline-block' }} /> Current day
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: 'rgba(255,255,255,0.4)', display: 'inline-block' }} /> Done
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.4)', display: 'inline-block' }} /> Scheduled
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ── 2. STUDENT MANAGEMENT ── */}
       {currentTab === 'students' && (
@@ -1238,7 +1375,7 @@ const AdminDashboard = ({ activeSection }) => {
                     return (
                       <tr key={s.id} style={{ opacity: s.suspended ? 0.5 : 1 }}>
                         <td style={{ fontFamily: 'monospace', fontWeight: '600' }}>{s.register}</td>
-                        <td style={{ fontWeight: '700', color: '#0F766E', display: 'flex', alignItems: 'center', gap: '6px' }}>{s.name} {s.suspended && <span style={{ fontSize: '11px', background: 'rgba(239,68,68,0.1)', color: '#EF4444', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>Suspended</span>}</td>
+                        <td style={{ fontWeight: '700', color: '#2E3135', display: 'flex', alignItems: 'center', gap: '6px' }}>{s.name} {s.suspended && <span style={{ fontSize: '11px', background: 'rgba(239,68,68,0.1)', color: '#EF4444', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>Suspended</span>}</td>
                         <td>{s.dept} - Y{s.year}{s.section}</td>
                         <td>
                           <span className={`status-badge ${s.status === 'Ready' ? 'ready' : s.status === 'Near Ready' ? 'near' : 'focus'}`}>
@@ -1248,7 +1385,7 @@ const AdminDashboard = ({ activeSection }) => {
                         <td style={{ fontWeight: '600' }}>{s.resumeScore}%</td>
                         <td style={{ fontWeight: '600' }}>{s.commScore}%</td>
                         <td style={{ fontWeight: '600' }}>{s.interviewScore}%</td>
-                        <td style={{ fontWeight: '700', color: '#0F766E' }}>{avg}%</td>
+                        <td style={{ fontWeight: '700', color: '#2E3135' }}>{avg}%</td>
                         <td style={{ textAlign: 'right' }}>
                           <button className="btn-action" onClick={() => { setReportFilter('all'); handleOpenEditModal('view_student_report', s); }} title="View Analysis Report" style={{ color: '#7C3AED' }}><Icon name="chart" size={14} color="#7C3AED" /></button>
                           <button className="btn-action" onClick={() => handleOpenEditModal('view_profile', s)} title="View Profile"><Icon name="eye" size={14} color="#0369A1" /></button>
@@ -1284,7 +1421,7 @@ const AdminDashboard = ({ activeSection }) => {
             const commonMissing = lowSkillStudents.length ? 'Docker, System Design' : 'None Detected';
             const totalDownloads = resumeTemplates.reduce((s, t) => s + (t.usedCount || 0), 0);
             const resumeKpis = [
-              { icon: 'file',     label: 'Total Resume Analyses', value: totalAnalyses.toLocaleString(), color: '#0F766E', bg: 'rgba(15,118,110,0.07)' },
+              { icon: 'file',     label: 'Total Resume Analyses', value: totalAnalyses.toLocaleString(), color: '#2E3135', bg: 'rgba(46, 49, 53,0.07)' },
               { icon: 'trendUp',  label: 'Average ATS Score',     value: `${avgAts}%`,                  color: '#0369A1', bg: 'rgba(3,105,161,0.07)'  },
               { icon: 'alertTri', label: 'Common Missing Skills',  value: commonMissing,                 color: '#D97706', bg: 'rgba(217,119,6,0.07)'  },
               { icon: 'download', label: 'Resume Downloads',       value: `${totalDownloads} times`,     color: '#7C3AED', bg: 'rgba(124,58,237,0.07)' },
@@ -1326,14 +1463,14 @@ const AdminDashboard = ({ activeSection }) => {
                       <tr key={t.id}>
                         <td>
                           <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#2F3E46', fontSize: '13px' }}>
-                            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: t.colorScheme || '#0F766E', display: 'inline-block', flexShrink: 0 }} />
+                            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: t.colorScheme || '#2E3135', display: 'inline-block', flexShrink: 0 }} />
                             {t.name}
                           </strong>
                           <span style={{ fontSize: '11px', color: '#8BA1A0' }}>{t.description?.substring(0, 55)}…</span>
                         </td>
-                        <td><span style={{ fontSize: '11px', background: 'rgba(15,118,110,0.06)', padding: '4px 8px', borderRadius: '4px', fontWeight: '600', color: '#0F766E' }}>{t.category}</span></td>
+                        <td><span style={{ fontSize: '11px', background: 'rgba(46, 49, 53,0.06)', padding: '4px 8px', borderRadius: '4px', fontWeight: '600', color: '#2E3135' }}>{t.category}</span></td>
                         <td><span style={{ fontSize: '11px', color: '#5C6E6D', textTransform: 'capitalize' }}>{t.layout || 'single-column'}</span></td>
-                        <td style={{ fontWeight: '700', color: '#0F766E' }}>{t.usedCount}</td>
+                        <td style={{ fontWeight: '700', color: '#2E3135' }}>{t.usedCount}</td>
                         <td style={{ textAlign: 'right' }}>
                           <button className="btn-action" onClick={() => handleOpenEditModal('edit_template', t)} title="Edit"><Icon name="pencil" size={14} color="#D97706" /></button>
                           <button className="btn-action" onClick={() => handleDeleteRecord('resume_templates', t.id)} title="Delete"><Icon name="trash" size={14} color="#EF4444" /></button>
@@ -1374,7 +1511,7 @@ const AdminDashboard = ({ activeSection }) => {
                             {r.severity}
                           </span>
                         </td>
-                        <td style={{ fontWeight: '700', color: '#0F766E', fontSize: '13px' }}>{r.weight || '—'}</td>
+                        <td style={{ fontWeight: '700', color: '#2E3135', fontSize: '13px' }}>{r.weight || '—'}</td>
                         <td style={{ textAlign: 'right' }}>
                           <button className="btn-action" onClick={() => handleOpenEditModal('edit_ats_rule', r)} title="Edit"><Icon name="pencil" size={14} color="#D97706" /></button>
                           <button className="btn-action" onClick={() => handleDeleteRecord('ats_rules', r.id)} title="Delete"><Icon name="trash" size={14} color="#EF4444" /></button>
@@ -1403,7 +1540,7 @@ const AdminDashboard = ({ activeSection }) => {
             const convSessions = Math.round(challengesDone * 0.78);
             const avgFluency = students.length ? (students.reduce((s, st) => s + st.commScore, 0) / students.length).toFixed(1) : '0.0';
             const commKpis = [
-              { icon: 'target',  label: 'Daily Challenges Done',      value: challengesDone, color: '#0F766E', bg: 'rgba(15,118,110,0.07)' },
+              { icon: 'target',  label: 'Daily Challenges Done',      value: challengesDone, color: '#2E3135', bg: 'rgba(46, 49, 53,0.07)' },
               { icon: 'mic',     label: 'Voice Practicals Completed', value: voiceDone,      color: '#7C3AED', bg: 'rgba(124,58,237,0.07)' },
               { icon: 'volume',  label: 'Conversation Sessions',      value: convSessions,   color: '#0369A1', bg: 'rgba(3,105,161,0.07)'  },
               { icon: 'chart',   label: 'Average Fluency Score',      value: `${avgFluency}%`, color: '#10B981', bg: 'rgba(16,185,129,0.07)' },
@@ -1451,7 +1588,7 @@ const AdminDashboard = ({ activeSection }) => {
                         <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{c.date}</td>
                         <td style={{ fontWeight: '600' }}>"{c.topic}"</td>
                         <td>
-                          <span className="status-badge near" style={{ backgroundColor: 'rgba(15,118,110,0.06)', color: '#0F766E' }}>
+                          <span className="status-badge near" style={{ backgroundColor: 'rgba(46, 49, 53,0.06)', color: '#2E3135' }}>
                             {c.difficulty}
                           </span>
                         </td>
@@ -1486,7 +1623,7 @@ const AdminDashboard = ({ activeSection }) => {
                     <tbody>
                       {readingPassages.map(p => (
                         <tr key={p.id}>
-                          <td style={{ fontWeight: '700', color: '#0F766E' }}>{p.title}</td>
+                          <td style={{ fontWeight: '700', color: '#2E3135' }}>{p.title}</td>
                           <td>{p.words}</td>
                           <td>{p.vocabularyLevel}</td>
                           <td style={{ textAlign: 'right' }}>
@@ -1517,7 +1654,7 @@ const AdminDashboard = ({ activeSection }) => {
                     <tbody>
                       {vocabWords.map(v => (
                         <tr key={v.id}>
-                          <td style={{ fontWeight: '700', color: '#0F766E' }}>{v.word}</td>
+                          <td style={{ fontWeight: '700', color: '#2E3135' }}>{v.word}</td>
                           <td style={{ fontSize: '12px' }}>{v.definition}</td>
                           <td style={{ textAlign: 'right' }}>
                             <button className="btn-action" onClick={() => handleOpenEditModal('edit_vocab', v)} title="Edit"><Icon name="pencil" size={14} color="#D97706" /></button>
@@ -1567,7 +1704,7 @@ const AdminDashboard = ({ activeSection }) => {
                 <tbody>
                   {interviewQuestions.map(q => (
                     <tr key={q.id}>
-                      <td style={{ fontWeight: '700', color: '#0F766E' }}>{q.role}</td>
+                      <td style={{ fontWeight: '700', color: '#2E3135' }}>{q.role}</td>
                       <td>{q.category}</td>
                       <td style={{ fontWeight: '600' }}>"{q.question}"</td>
                       <td>
@@ -1623,7 +1760,7 @@ const AdminDashboard = ({ activeSection }) => {
                 <tbody>
                   {roadmaps.map(r => (
                     <tr key={r.id}>
-                      <td style={{ fontWeight: '700', color: '#0F766E' }}>{r.roleName}</td>
+                      <td style={{ fontWeight: '700', color: '#2E3135' }}>{r.roleName}</td>
                       <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{r.pathNodes}</td>
                       <td>{r.platformLink}</td>
                       <td style={{ textAlign: 'right' }}>
@@ -1665,7 +1802,7 @@ const AdminDashboard = ({ activeSection }) => {
                 <tbody>
                   {aiTopics.map(t => (
                     <tr key={t.id}>
-                      <td><span style={{ fontSize: '11px', background: 'rgba(15,118,110,0.06)', padding: '4px 8px', borderRadius: '4px', fontWeight: '700', color: '#0F766E' }}>{t.category}</span></td>
+                      <td><span style={{ fontSize: '11px', background: 'rgba(46, 49, 53,0.06)', padding: '4px 8px', borderRadius: '4px', fontWeight: '700', color: '#2E3135' }}>{t.category}</span></td>
                       <td style={{ fontWeight: '700' }}>{t.title}</td>
                       <td style={{ fontStyle: 'italic' }}>"{t.promptOverride}"</td>
                       <td style={{ textAlign: 'right' }}>
@@ -1714,33 +1851,33 @@ const AdminDashboard = ({ activeSection }) => {
               <div style={{ display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', gap: '20px' }}>
                 {/* Details card */}
                 <div className="table-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  <div style={{ borderBottom: '1px solid rgba(15,118,110,0.06)', paddingBottom: '12px' }}>
-                    <h2 style={{ fontSize: '20px', margin: '0 0 4px', color: '#0F766E' }}>{student.name}</h2>
+                  <div style={{ borderBottom: '1px solid rgba(46, 49, 53,0.06)', paddingBottom: '12px' }}>
+                    <h2 style={{ fontSize: '20px', margin: '0 0 4px', color: '#2E3135' }}>{student.name}</h2>
                     <span style={{ fontSize: '12.5px', color: '#8BA1A0', fontWeight: '600' }}>Register No: {student.register} &bull; Dept: {student.dept}</span>
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '13px' }}>
                     <div style={{ background: '#FAF8F5', padding: '12px', borderRadius: '8px' }}>
                       <span style={{ color: '#8BA1A0', display: 'block', marginBottom: '4px' }}>Resume Score</span>
-                      <strong style={{ fontSize: '16px', color: '#0F766E' }}>{student.resumeScore}%</strong>
+                      <strong style={{ fontSize: '16px', color: '#2E3135' }}>{student.resumeScore}%</strong>
                     </div>
                     <div style={{ background: '#FAF8F5', padding: '12px', borderRadius: '8px' }}>
                       <span style={{ color: '#8BA1A0', display: 'block', marginBottom: '4px' }}>Communication Progress</span>
-                      <strong style={{ fontSize: '16px', color: '#0F766E' }}>{student.commScore}%</strong>
+                      <strong style={{ fontSize: '16px', color: '#2E3135' }}>{student.commScore}%</strong>
                     </div>
                     <div style={{ background: '#FAF8F5', padding: '12px', borderRadius: '8px' }}>
                       <span style={{ color: '#8BA1A0', display: 'block', marginBottom: '4px' }}>Interview Progress</span>
-                      <strong style={{ fontSize: '16px', color: '#0F766E' }}>{student.interviewScore}%</strong>
+                      <strong style={{ fontSize: '16px', color: '#2E3135' }}>{student.interviewScore}%</strong>
                     </div>
                     <div style={{ background: '#FAF8F5', padding: '12px', borderRadius: '8px' }}>
                       <span style={{ color: '#8BA1A0', display: 'block', marginBottom: '4px' }}>Roadmap Progress</span>
-                      <strong style={{ fontSize: '16px', color: '#0F766E' }}>65% Done</strong>
+                      <strong style={{ fontSize: '16px', color: '#2E3135' }}>65% Done</strong>
                     </div>
                   </div>
 
-                  <div style={{ background: 'rgba(15,118,110,0.04)', padding: '16px', borderRadius: '12px', textAlign: 'center', border: '1px solid rgba(15,118,110,0.1)' }}>
+                  <div style={{ background: 'rgba(46, 49, 53,0.04)', padding: '16px', borderRadius: '12px', textAlign: 'center', border: '1px solid rgba(46, 49, 53,0.1)' }}>
                     <span style={{ color: '#5C6E6D', display: 'block', fontSize: '12.5px', fontWeight: '600', marginBottom: '4px' }}>OVERALL PLACEMENT READY SCORE</span>
-                    <strong style={{ fontSize: '28px', color: '#0F766E' }}>{placementReadyScore}%</strong>
+                    <strong style={{ fontSize: '28px', color: '#2E3135' }}>{placementReadyScore}%</strong>
                     <div style={{ marginTop: '8px' }}>
                       <span className={`status-badge ${student.status === 'Ready' ? 'ready' : student.status === 'Near Ready' ? 'near' : 'focus'}`}>
                         {student.status === 'Ready' ? 'Ready for Placements' : student.status === 'Near Ready' ? 'Near Readiness' : 'Improvement Required'}
@@ -1767,13 +1904,13 @@ const AdminDashboard = ({ activeSection }) => {
                     </div>
                   ))}
 
-                  <div style={{ borderTop: '1px solid rgba(15,118,110,0.06)', paddingTop: '16px', marginTop: '12px' }}>
-                    <h5 style={{ margin: '0 0 10px 0', fontSize: '13px', color: '#0F766E', fontWeight: '800' }}>Student Consistency Calendar</h5>
+                  <div style={{ borderTop: '1px solid rgba(46, 49, 53,0.06)', paddingTop: '16px', marginTop: '12px' }}>
+                    <h5 style={{ margin: '0 0 10px 0', fontSize: '13px', color: '#2E3135', fontWeight: '800' }}>Student Consistency Calendar</h5>
                     <div className="calendar-heatmap" style={{ maxWidth: '280px', margin: '0' }}>
                       {Array.from({ length: 14 }, (_, i) => {
                         const active = (i % 3) !== 0;
                         return (
-                          <div key={i} className="heatmap-tile" style={{ backgroundColor: active ? '#0F766E' : '#F5F5F4', width: '24px', height: '24px' }}>
+                          <div key={i} className="heatmap-tile" style={{ backgroundColor: active ? '#2E3135' : '#F5F5F4', width: '24px', height: '24px' }}>
                             {i + 1}
                           </div>
                         );
@@ -1805,23 +1942,23 @@ const AdminDashboard = ({ activeSection }) => {
 
               return (
                 <div className="table-card" key={dept} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(15,118,110,0.06)', paddingBottom: '8px' }}>
-                    <h3 style={{ margin: 0, fontSize: '16px', color: '#0F766E', fontWeight: '800' }}>{dept} Department</h3>
-                    <span style={{ fontSize: '11px', background: 'rgba(15,118,110,0.06)', padding: '3px 8px', borderRadius: '4px', fontWeight: '700' }}>{deptStudents.length} Students</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(46, 49, 53,0.06)', paddingBottom: '8px' }}>
+                    <h3 style={{ margin: 0, fontSize: '16px', color: '#2E3135', fontWeight: '800' }}>{dept} Department</h3>
+                    <span style={{ fontSize: '11px', background: 'rgba(46, 49, 53,0.06)', padding: '3px 8px', borderRadius: '4px', fontWeight: '700' }}>{deptStudents.length} Students</span>
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: '#8BA1A0' }}>Average Resume Score</span>
-                      <strong style={{ color: '#0F766E' }}>{avgResume}%</strong>
+                      <strong style={{ color: '#2E3135' }}>{avgResume}%</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: '#8BA1A0' }}>Average Comm Score</span>
-                      <strong style={{ color: '#0F766E' }}>{avgComm}%</strong>
+                      <strong style={{ color: '#2E3135' }}>{avgComm}%</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: '#8BA1A0' }}>Average Interview Score</span>
-                      <strong style={{ color: '#0F766E' }}>{avgInterview}%</strong>
+                      <strong style={{ color: '#2E3135' }}>{avgInterview}%</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #FAF8F5', paddingTop: '6px', marginTop: '4px' }}>
                       <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Placement Ready %</span>
@@ -1852,9 +1989,9 @@ const AdminDashboard = ({ activeSection }) => {
                   className={`btn-premium-secondary ${performerFilter === opt ? 'active' : ''}`}
                   onClick={() => setPerformerFilter(opt)}
                   style={{
-                    backgroundColor: performerFilter === opt ? '#0F766E' : '#FFFFFF',
-                    color: performerFilter === opt ? '#FFFFFF' : '#0F766E',
-                    borderColor: performerFilter === opt ? '#0F766E' : 'rgba(15, 118, 110, 0.15)'
+                    backgroundColor: performerFilter === opt ? '#2E3135' : '#FFFFFF',
+                    color: performerFilter === opt ? '#FFFFFF' : '#2E3135',
+                    borderColor: performerFilter === opt ? '#2E3135' : 'rgba(46, 49, 53, 0.15)'
                   }}
                 >
                   {opt}
@@ -1890,8 +2027,8 @@ const AdminDashboard = ({ activeSection }) => {
                         <td style={{ fontWeight: '800', color: idx === 0 ? '#D97706' : idx === 1 ? '#4B5563' : '#B45309' }}>
                           #{idx + 1} {idx === 0 ? '★' : idx === 1 ? '✦' : idx === 2 ? '◆' : ''}
                         </td>
-                        <td style={{ fontWeight: '700', color: '#0F766E' }}>{s.name}</td>
-                        <td><span style={{ fontSize: '11px', background: 'rgba(15,118,110,0.06)', padding: '3px 8px', borderRadius: '4px', fontWeight: '700' }}>{s.dept}</span></td>
+                        <td style={{ fontWeight: '700', color: '#2E3135' }}>{s.name}</td>
+                        <td><span style={{ fontSize: '11px', background: 'rgba(46, 49, 53,0.06)', padding: '3px 8px', borderRadius: '4px', fontWeight: '700' }}>{s.dept}</span></td>
                         <td style={{ fontWeight: '800' }}>{Math.round(s.sortingMetric)}%</td>
                         <td style={{ fontWeight: '700', color: '#14B8A6' }}>{s.xp} XP</td>
                         <td>
@@ -1937,9 +2074,9 @@ const AdminDashboard = ({ activeSection }) => {
                 <tbody>
                   {resourcesList.map(r => (
                     <tr key={r.id}>
-                      <td><span style={{ fontSize: '11px', background: 'rgba(15,118,110,0.06)', padding: '4px 8px', borderRadius: '4px', fontWeight: '700', color: '#0F766E' }}>{r.type}</span></td>
+                      <td><span style={{ fontSize: '11px', background: 'rgba(46, 49, 53,0.06)', padding: '4px 8px', borderRadius: '4px', fontWeight: '700', color: '#2E3135' }}>{r.type}</span></td>
                       <td style={{ fontWeight: '700' }}>{r.title}</td>
-                      <td><a href={r.link} target="_blank" rel="noreferrer" style={{ color: '#0F766E', textDecoration: 'underline' }}>{r.link}</a></td>
+                      <td><a href={r.link} target="_blank" rel="noreferrer" style={{ color: '#2E3135', textDecoration: 'underline' }}>{r.link}</a></td>
                       <td style={{ textAlign: 'right' }}>
                         <button className="btn-action" onClick={() => handleOpenEditModal('edit_resource', r)} title="Edit"><Icon name="pencil" size={14} color="#D97706" /></button>
                         <button className="btn-action" onClick={() => handleDeleteRecord('resources_list', r.id)} title="Delete"><Icon name="trash" size={14} color="#EF4444" /></button>
@@ -1962,7 +2099,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* View Profile Modal */}
             {modalType === 'view_profile' && activeItem && (
               <div>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '18px', fontWeight: '800' }}>Student Profile</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '18px', fontWeight: '800' }}>Student Profile</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
                   <div>Name: <strong>{activeItem.name}</strong></div>
                   <div>Register Number: <strong>{activeItem.register}</strong></div>
@@ -1983,7 +2120,7 @@ const AdminDashboard = ({ activeSection }) => {
                 e.preventDefault();
                 handleResetPassword(activeItem.id, e.target.newPass.value);
               }}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Reset Student Password</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Reset Student Password</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <label style={{ fontSize: '12px', fontWeight: '700' }}>New Password:</label>
                   <input type="text" name="newPass" required className="admin-input" defaultValue="placement2026" />
@@ -1995,7 +2132,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* CRUD Student Modal */}
             {(modalType === 'add_student' || modalType === 'edit_student') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>
                   {activeItem ? 'Edit Student' : 'Add New Student'}
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -2031,7 +2168,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* Template Modal */}
             {(modalType === 'add_template' || modalType === 'edit_template') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>{activeItem ? 'Edit' : 'Upload'} Resume Template</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>{activeItem ? 'Edit' : 'Upload'} Resume Template</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Template Name" required className="admin-input" value={formData.name || ''} onChange={e => setFormData({ ...formData, name: e.target.value })} />
                   <select required className="admin-input" value={formData.category || ''} onChange={e => setFormData({ ...formData, category: e.target.value })}>
@@ -2047,11 +2184,22 @@ const AdminDashboard = ({ activeSection }) => {
                     <option value="sans-serif">Sans-Serif (Modern)</option>
                     <option value="serif">Serif (Traditional)</option>
                   </select>
-                  <input type="color" className="admin-input" title="Accent Color" value={formData.colorScheme || '#0F766E'} onChange={e => setFormData({ ...formData, colorScheme: e.target.value })} style={{ height: '40px', cursor: 'pointer' }} />
+                  <input type="color" className="admin-input" title="Accent Color" value={formData.colorScheme || '#2E3135'} onChange={e => setFormData({ ...formData, colorScheme: e.target.value })} style={{ height: '40px', cursor: 'pointer' }} />
                   <input type="text" placeholder="Sections (comma-separated, e.g. Summary,Skills,Experience)" required className="admin-input" value={Array.isArray(formData.sections) ? formData.sections.join(',') : (formData.sections || '')} onChange={e => setFormData({ ...formData, sections: e.target.value.split(',').map(s => s.trim()) })} />
                   <textarea placeholder="Description" required className="admin-input" rows={2} value={formData.description || ''} onChange={e => setFormData({ ...formData, description: e.target.value })} style={{ resize: 'vertical' }} />
-                  <div style={{ background: '#F0FDF4', border: '1px dashed #16A34A', borderRadius: '8px', padding: '12px', textAlign: 'center', fontSize: '12px', color: '#16A34A', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                    <Icon name="download" size={13} color="#16A34A" /> Upload Template File (PDF/DOCX) — Click to browse
+                  <div
+                    onClick={() => document.getElementById('template-file-input').click()}
+                    style={{ background: '#F0FDF4', border: '1px dashed #16A34A', borderRadius: '8px', padding: '12px', textAlign: 'center', fontSize: '12px', color: '#16A34A', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  >
+                    <Icon name="download" size={13} color="#16A34A" />
+                    {formData.fileName ? `Selected: ${formData.fileName}` : 'Upload Template File (PDF/DOCX) — Click to browse'}
+                    <input
+                      id="template-file-input"
+                      type="file"
+                      accept=".pdf,.doc,.docx"
+                      style={{ display: 'none' }}
+                      onChange={e => setFormData({ ...formData, fileName: e.target.files[0]?.name || '' })}
+                    />
                   </div>
                   <button type="submit" className="btn-premium-primary">Save & Publish Template</button>
                 </div>
@@ -2061,7 +2209,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* Rule Modal */}
             {(modalType === 'add_ats_rule' || modalType === 'edit_ats_rule') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>ATS Engine Rule</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>ATS Engine Rule</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Rule Name" required className="admin-input" value={formData.ruleName || ''} onChange={e => setFormData({ ...formData, ruleName: e.target.value })} />
                   <select required className="admin-input" value={formData.ruleType || 'section_check'} onChange={e => setFormData({ ...formData, ruleType: e.target.value })}>
@@ -2088,7 +2236,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* Challenge Modal */}
             {(modalType === 'add_challenge' || modalType === 'edit_challenge') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Daily speaking Challenge</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Daily speaking Challenge</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Topic Prompt" required className="admin-input" value={formData.topic || ''} onChange={e => setFormData({ ...formData, topic: e.target.value })} />
                   <input type="date" required className="admin-input" value={formData.date || ''} onChange={e => setFormData({ ...formData, date: e.target.value })} />
@@ -2101,7 +2249,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* Reading Passage Modal */}
             {(modalType === 'add_passage' || modalType === 'edit_passage') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Reading Passage</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Reading Passage</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Title" required className="admin-input" value={formData.title || ''} onChange={e => setFormData({ ...formData, title: e.target.value })} />
                   <input type="number" placeholder="Words Count" required className="admin-input" value={formData.words || ''} onChange={e => setFormData({ ...formData, words: Number(e.target.value) })} />
@@ -2114,7 +2262,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* Vocab Modal */}
             {(modalType === 'add_vocab' || modalType === 'edit_vocab') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Vocabulary word</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Vocabulary word</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Word" required className="admin-input" value={formData.word || ''} onChange={e => setFormData({ ...formData, word: e.target.value })} />
                   <input type="text" placeholder="Definition" required className="admin-input" value={formData.definition || ''} onChange={e => setFormData({ ...formData, definition: e.target.value })} />
@@ -2126,7 +2274,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* Question Modal */}
             {(modalType === 'add_question' || modalType === 'edit_question') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Interview Question</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Interview Question</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Target SDE Role" required className="admin-input" value={formData.role || ''} onChange={e => setFormData({ ...formData, role: e.target.value })} />
                   <input type="text" placeholder="Category" required className="admin-input" value={formData.category || ''} onChange={e => setFormData({ ...formData, category: e.target.value })} />
@@ -2141,7 +2289,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* Roadmap Modal */}
             {(modalType === 'add_roadmap' || modalType === 'edit_roadmap') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Roadmap Template</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Roadmap Template</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="SDE Role" required className="admin-input" value={formData.roleName || ''} onChange={e => setFormData({ ...formData, roleName: e.target.value })} />
                   <input type="text" placeholder="Path Nodes (e.g. Node1 ➔ Node2)" required className="admin-input" value={formData.pathNodes || ''} onChange={e => setFormData({ ...formData, pathNodes: e.target.value })} />
@@ -2154,7 +2302,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* AI Topics Modal */}
             {(modalType === 'add_ai_topic' || modalType === 'edit_ai_topic') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>AI Prompt overrides</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>AI Prompt overrides</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Domain" required className="admin-input" value={formData.category || ''} onChange={e => setFormData({ ...formData, category: e.target.value })} />
                   <input type="text" placeholder="Title/Goal" required className="admin-input" value={formData.title || ''} onChange={e => setFormData({ ...formData, title: e.target.value })} />
@@ -2234,19 +2382,19 @@ const AdminDashboard = ({ activeSection }) => {
                 const html = `<!DOCTYPE html><html><head><title>Report — ${activeItem.name}</title>
                 <style>
                   *{box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;color:#1e293b;padding:40px;max-width:700px;margin:0 auto}
-                  h1{font-size:22px;color:#0F766E;margin:0 0 4px}.sub{font-size:12px;color:#64748b;margin:0 0 24px}
+                  h1{font-size:22px;color:#2E3135;margin:0 0 4px}.sub{font-size:12px;color:#64748b;margin:0 0 24px}
                   .sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;padding:8px 12px;margin:0}
                   table{width:100%;border-collapse:collapse;font-size:13px}td{padding:8px 12px;border-bottom:1px solid #f1f5f9}
                   tr:nth-child(odd)td{background:#f8fafc}.card{border-radius:10px;overflow:hidden;margin-bottom:18px}
-                  .comm-hdr{background:rgba(15,118,110,.07);color:#0F766E;border-bottom:1px solid rgba(15,118,110,.1)}
+                  .comm-hdr{background:rgba(46, 49, 53,.07);color:#2E3135;border-bottom:1px solid rgba(46, 49, 53,.1)}
                   .res-hdr{background:rgba(3,105,161,.07);color:#0369A1;border-bottom:1px solid rgba(3,105,161,.1)}
                   .fb{background:#f0fff4;font-style:italic;font-size:11.5px}.miss{color:#ef4444;font-weight:700}
-                  .overall{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(15,118,110,.05);border:1px solid rgba(15,118,110,.12);border-radius:8px}
+                  .overall{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(46, 49, 53,.05);border:1px solid rgba(46, 49, 53,.12);border-radius:8px}
                   @media print{body{padding:20px}}
                 </style></head><body>
                 <h1>Student Analysis Report</h1>
                 <p class="sub">${activeItem.name} &bull; ${activeItem.register} &bull; ${activeItem.dept} Y${activeItem.year}${activeItem.section} &bull; Generated: ${new Date().toLocaleDateString()}</p>
-                ${includeComm ? `<div class="card" style="border:1px solid rgba(15,118,110,.1)">
+                ${includeComm ? `<div class="card" style="border:1px solid rgba(46, 49, 53,.1)">
                   <p class="sec comm-hdr">&#127897; Communication Analysis</p>
                   <table><tbody>
                     ${commRows.map(r=>`<tr><td style="width:45%;color:#64748b">${r.metric}</td><td>${barHtml(r.value)}</td></tr>`).join('')}
@@ -2261,9 +2409,9 @@ const AdminDashboard = ({ activeSection }) => {
                 <div class="overall">
                   <strong style="flex:0 0 200px;font-size:13px">Overall Placement Score</strong>
                   <div style="flex:1;height:6px;background:#e2e8f0;border-radius:3px">
-                    <div style="height:100%;width:${placementAvg}%;background:#0F766E;border-radius:3px"></div>
+                    <div style="height:100%;width:${placementAvg}%;background:#2E3135;border-radius:3px"></div>
                   </div>
-                  <strong style="font-size:20px;color:#0F766E;flex:0 0 50px;text-align:right">${placementAvg}%</strong>
+                  <strong style="font-size:20px;color:#2E3135;flex:0 0 50px;text-align:right">${placementAvg}%</strong>
                 </div>
                 <p style="font-size:11px;color:#94a3b8;margin-top:20px;text-align:center">Interview: ${activeItem.interviewScore}% &bull; CGPA: ${activeItem.cgpa} &bull; XP: ${activeItem.xp} &bull; MentorMind AI</p>
                 <script>window.onload=()=>{window.print()}<\/script></body></html>`;
@@ -2286,10 +2434,10 @@ const AdminDashboard = ({ activeSection }) => {
                   {/* Header */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
                     <div>
-                      <h3 style={{ color: '#0F766E', margin: '0 0 3px', fontSize: '16px', fontWeight: '800' }}>Student Analysis Report</h3>
+                      <h3 style={{ color: '#2E3135', margin: '0 0 3px', fontSize: '16px', fontWeight: '800' }}>Student Analysis Report</h3>
                       <p style={{ fontSize: '11.5px', color: '#8BA1A0', margin: 0 }}>{activeItem.name} &bull; {activeItem.register} &bull; {activeItem.dept} Y{activeItem.year}{activeItem.section}</p>
                     </div>
-                    <button onClick={handleDownload} style={{ background: '#0F766E', color: '#fff', border: 'none', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+                    <button onClick={handleDownload} style={{ background: '#2E3135', color: '#fff', border: 'none', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
                       <Icon name="download" size={13} color="#fff" /> Download PDF
                     </button>
                   </div>
@@ -2297,17 +2445,17 @@ const AdminDashboard = ({ activeSection }) => {
                   {/* Filter Tabs */}
                   <div style={{ display: 'flex', gap: '4px', marginBottom: '10px', background: '#F8F3EA', borderRadius: '8px', padding: '3px' }}>
                     {[{ key: 'all', label: 'Full Report' }, { key: 'communication', label: 'Comm Only' }, { key: 'resume', label: 'Resume Only' }].map(tab => (
-                      <button key={tab.key} onClick={() => setReportFilter(tab.key)} style={{ flex: 1, padding: '7px 0', borderRadius: '6px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: '700', background: reportFilter === tab.key ? '#0F766E' : 'transparent', color: reportFilter === tab.key ? '#fff' : '#5C6E6D', transition: 'all 0.18s' }}>
+                      <button key={tab.key} onClick={() => setReportFilter(tab.key)} style={{ flex: 1, padding: '7px 0', borderRadius: '6px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: '700', background: reportFilter === tab.key ? '#2E3135' : 'transparent', color: reportFilter === tab.key ? '#fff' : '#5C6E6D', transition: 'all 0.18s' }}>
                         {tab.label}
                       </button>
                     ))}
                   </div>
 
                   {/* PDF Section Checkboxes */}
-                  <div style={{ display: 'flex', gap: '16px', alignItems: 'center', padding: '8px 12px', background: 'rgba(15,118,110,0.04)', borderRadius: '7px', marginBottom: '14px', border: '1px solid rgba(15,118,110,0.1)' }}>
+                  <div style={{ display: 'flex', gap: '16px', alignItems: 'center', padding: '8px 12px', background: 'rgba(46, 49, 53,0.04)', borderRadius: '7px', marginBottom: '14px', border: '1px solid rgba(46, 49, 53,0.1)' }}>
                     <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#5C6E6D' }}>Include in PDF:</span>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: '600', color: '#0F766E', cursor: 'pointer' }}>
-                      <input type="checkbox" checked={downloadSelection.comm} onChange={e => setDownloadSelection(p => ({ ...p, comm: e.target.checked }))} style={{ accentColor: '#0F766E', width: '14px', height: '14px' }} />
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: '600', color: '#2E3135', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={downloadSelection.comm} onChange={e => setDownloadSelection(p => ({ ...p, comm: e.target.checked }))} style={{ accentColor: '#2E3135', width: '14px', height: '14px' }} />
                       Communication
                     </label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: '600', color: '#0369A1', cursor: 'pointer' }}>
@@ -2318,9 +2466,9 @@ const AdminDashboard = ({ activeSection }) => {
 
                   {/* Communication Section */}
                   {(reportFilter === 'all' || reportFilter === 'communication') && (
-                    <div style={{ marginBottom: '14px', background: '#fff', borderRadius: '10px', border: '1px solid rgba(15,118,110,0.08)', overflow: 'hidden' }}>
-                      <div style={{ fontSize: '11px', fontWeight: '800', color: '#0F766E', textTransform: 'uppercase', letterSpacing: '0.6px', padding: '8px 10px', background: 'rgba(15,118,110,0.04)', display: 'flex', alignItems: 'center', gap: '5px', borderBottom: '1px solid rgba(15,118,110,0.08)' }}>
-                        <Icon name="mic" size={12} color="#0F766E" /> Communication
+                    <div style={{ marginBottom: '14px', background: '#fff', borderRadius: '10px', border: '1px solid rgba(46, 49, 53,0.08)', overflow: 'hidden' }}>
+                      <div style={{ fontSize: '11px', fontWeight: '800', color: '#2E3135', textTransform: 'uppercase', letterSpacing: '0.6px', padding: '8px 10px', background: 'rgba(46, 49, 53,0.04)', display: 'flex', alignItems: 'center', gap: '5px', borderBottom: '1px solid rgba(46, 49, 53,0.08)' }}>
+                        <Icon name="mic" size={12} color="#2E3135" /> Communication
                       </div>
                       {commRows.map(r => <ScoreRow key={r.metric} metric={r.metric} value={r.value} />)}
                       <div style={{ display: 'flex', gap: '10px', padding: '8px 10px', background: '#f0fff4', borderTop: '1px solid #dcfce7' }}>
@@ -2345,12 +2493,12 @@ const AdminDashboard = ({ activeSection }) => {
                   )}
 
                   {/* Overall Score */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(15,118,110,0.05)', borderRadius: '8px', padding: '10px 14px', border: '1px solid rgba(15,118,110,0.12)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(46, 49, 53,0.05)', borderRadius: '8px', padding: '10px 14px', border: '1px solid rgba(46, 49, 53,0.12)' }}>
                     <span style={{ fontSize: '12.5px', fontWeight: '700', color: '#5C6E6D', flex: '0 0 165px' }}>Overall Placement Score</span>
                     <div style={{ flex: 1, height: '6px', background: '#E2E8F0', borderRadius: '3px' }}>
-                      <div style={{ height: '100%', width: `${placementAvg}%`, background: '#0F766E', borderRadius: '3px' }} />
+                      <div style={{ height: '100%', width: `${placementAvg}%`, background: '#2E3135', borderRadius: '3px' }} />
                     </div>
-                    <strong style={{ fontSize: '18px', color: '#0F766E', flex: '0 0 44px', textAlign: 'right' }}>{placementAvg}%</strong>
+                    <strong style={{ fontSize: '18px', color: '#2E3135', flex: '0 0 44px', textAlign: 'right' }}>{placementAvg}%</strong>
                   </div>
                 </div>
               );
@@ -2359,7 +2507,7 @@ const AdminDashboard = ({ activeSection }) => {
             {/* Resource Modal */}
             {(modalType === 'add_resource' || modalType === 'edit_resource') && (
               <form onSubmit={handleFormSubmit}>
-                <h3 style={{ color: '#0F766E', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Resource Link</h3>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>Resource Link</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Type (e.g. YouTube, Platform, PDF)" required className="admin-input" value={formData.type || ''} onChange={e => setFormData({ ...formData, type: e.target.value })} />
                   <input type="text" placeholder="Title" required className="admin-input" value={formData.title || ''} onChange={e => setFormData({ ...formData, title: e.target.value })} />

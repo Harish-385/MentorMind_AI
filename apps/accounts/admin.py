@@ -7,7 +7,7 @@ from django.shortcuts import render, redirect
 from django.urls import path
 from django.utils import timezone
 
-from .models import StudentProfile
+from .models import StudentProfile, Notification
 
 
 # ── Register-number parsing ────────────────────────────────────────────────
@@ -308,3 +308,11 @@ class StudentProfileAdmin(admin.ModelAdmin):
         ctx = RequestContext(request, context_data)
         from django.http import HttpResponse
         return HttpResponse(tmpl.render(ctx))
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ["title", "user", "is_read", "created_at"]
+    search_fields = ["title", "user__username", "message"]
+    list_filter = ["is_read", "created_at"]
+

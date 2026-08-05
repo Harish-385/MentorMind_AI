@@ -190,3 +190,50 @@ class AccountsAuthTests(APITestCase):
         refresh_url = reverse("auth-token-refresh")
         refresh_res = self.client.post(refresh_url, {"refresh": refresh_token}, format="json")
         self.assertEqual(refresh_res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_notifications_flow(self):
+        """Test listing and marking notifications as read."""
+        from apps.accounts.models import Notification
+        
+        # Create some notifications
+        Notification.objects.create(
+            user=self.user,
+            title="Test Alert",
+            message="This is a test notification."
+        )
+        Notification.objects.create(
+            user=self.user,
+            title="Another Alert",
+            message="This is another test notification."
+        )
+
+        # Login
+        login_data = {
+            "register_number": self.register_number,
+            "password": self.password
+        }
+        login_res = self.client.post(self.login_url, login_data, format="json")
+        token = login_res.data["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+        # List notifications
+        notifications_url = reverse("user-notifications")
+        res = self.client.get(notifications_url)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 2)
+        self.assertEqual(res.data[0]["title"], "Another Alert")
+        self.assertFalse(res.data[0]["is_read"])
+
+        # Mark single as read
+        notif_id = res.data[1]["id"]
+        mark_read_url = reverse("user-notifications-mark-read", kwargs={"pk": notif_id})
+        res_mark = self.client.post(mark_read_url)
+        self.assertEqual(res_mark.status_code, status.HTTP_200_OK)
+        self.assertTrue(Notification.objects.get(id=notif_id).is_read)
+
+        # Mark all as read
+        mark_all_url = reverse("user-notifications-mark-all-read")
+        res_mark_all = self.client.post(mark_all_url)
+        self.assertEqual(res_mark_all.status_code, status.HTTP_200_OK)
+        self.assertEqual(Notification.objects.filter(user=self.user, is_read=False).count(), 0)
+

@@ -18,11 +18,12 @@ from core.groq_client import generate_completion, get_model_for_task
 logger = logging.getLogger(__name__)
 
 
-def compute_profile_fingerprint(student_profile, resume_analysis, latest_interview, latest_speaking, latest_comm, target_company):
+def compute_profile_fingerprint(student_profile, resume_analysis, latest_interview, latest_speaking, latest_comm, target_company, learn_skill=None):
     data = {
         "skills": sorted(student_profile.current_skills if student_profile else []),
         "target_role": (student_profile.target_role if student_profile else ""),
         "target_company": target_company,
+        "learn_skill": learn_skill or "",
         "resume_id": resume_analysis.id if resume_analysis else None,
         "interview_score": float(latest_interview.score) if latest_interview and latest_interview.score else None,
         "speaking_score": float(latest_speaking.score) if latest_speaking and latest_speaking.score else None,
@@ -69,10 +70,78 @@ def calculate_readiness_scores(student_profile, resume_analysis, latest_intervie
     }
 
 
-def llm_analyse_profile(student_profile, resume_analysis, scores, target_role, target_company):
+MILESTONE_SCHEMA_KEYS = {"milestone_name", "description", "difficulty", "duration", "category", "details", "resources"}
+
+
+def _strip_code_fence(text):
+    text = (text or "").strip()
+    if text.startswith("```"):
+        first_nl = text.find("\n")
+        if first_nl != -1:
+            text = text[first_nl:].strip()
+        if text.endswith("```"):
+            text = text[:-3].strip()
+    return text
+
+
+def _validate_milestones(milestones, expected_count):
+    if not isinstance(milestones, list) or len(milestones) != expected_count:
+        return False
+    for m in milestones:
+        if not isinstance(m, dict) or not MILESTONE_SCHEMA_KEYS.issubset(m.keys()):
+            return False
+        if not isinstance(m.get("details"), list) or not isinstance(m.get("resources"), dict):
+            return False
+    return True
+
+
+def generate_validated_milestones(system_prompt, prompt, model, expected_count, max_repairs=1):
+    """
+    Generate -> validate against schema -> self-repair loop. Instead of silently falling back
+    to hardcoded content the moment the LLM returns malformed JSON, this feeds the failure back
+    to the model and asks it to fix its own output, retrying up to max_repairs times.
+    Returns (milestones_or_None, ai_generated_bool).
+    """
+    response = generate_completion(
+        prompt=prompt, system_prompt=system_prompt,
+        response_format={"type": "json_object"}, model=model,
+    )
+    attempts = 0
+    while True:
+        if response:
+            try:
+                data = json.loads(_strip_code_fence(response))
+                milestones = data.get("milestones")
+                if _validate_milestones(milestones, expected_count):
+                    return milestones, True
+                logger.warning(f"[Advisor] Milestone schema validation failed on attempt {attempts}")
+            except Exception as e:
+                logger.warning(f"[Advisor] Milestone JSON parse failed on attempt {attempts}: {e}")
+
+        if attempts >= max_repairs:
+            return None, False
+        attempts += 1
+
+        repair_prompt = (
+            f"Your previous response was invalid or did not match the required schema.\n"
+            f"Return ONLY a valid JSON object with a single key 'milestones' containing exactly "
+            f"{expected_count} milestone objects, each with keys: milestone_name, description, "
+            f"difficulty, duration, category, details (list of 4 strings), resources (object with "
+            f"official_doc, youtube_resource, practice_platform, recommended_courses, coding_problems). "
+            f"No markdown, no extra text.\n\nOriginal request:\n{prompt}"
+        )
+        response = generate_completion(
+            prompt=repair_prompt, system_prompt=system_prompt,
+            response_format={"type": "json_object"}, model=model,
+        )
+
+
+def llm_analyse_profile(student_profile, resume_analysis, scores, target_role, target_company=None):
     """
     Ask the LLM to identify strengths, weaknesses, priority skills, and learning order
-    based on the full student profile and computed numeric scores.
+    based on the full student profile and computed numeric scores. When target_company
+    is None, the analysis is framed generically around the student's skill growth rather
+    than a specific placement target (used for standalone "learn a skill" journeys).
     """
     skills = student_profile.current_skills if student_profile else []
     cgpa = student_profile.cgpa if student_profile else None
@@ -85,22 +154,32 @@ def llm_analyse_profile(student_profile, resume_analysis, scores, target_role, t
         "- weaknesses: list of 3 specific skill/area weaknesses (strings)\n"
         "- priority_skills: list of 3 skills they should focus on next (strings)\n"
         "- learning_order: list of 3-5 topics in the recommended study sequence (strings)\n"
-        "- readiness_explanation: a 2-sentence plain English explanation of their overall placement readiness\n"
+        "- readiness_explanation: a 2-sentence plain English explanation of their overall readiness\n"
         "- priority_ranking: a 1-sentence statement of their single highest-impact improvement area\n"
         "Return only valid JSON with no markdown or extra text."
+    )
+
+    target_line = f"- Target Company: {target_company}\n" if target_company else ""
+    framing = (
+        "Based on the above, identify their strengths, weaknesses, priority skills, and learning order "
+        f"relative to placement readiness for {target_company}."
+        if target_company else
+        "This student is not targeting a specific company right now — they simply want to grow their "
+        "skills. Based on the above, identify their general strengths, weaknesses, priority skills, and "
+        "learning order for well-rounded skill growth, without referencing any specific company."
     )
 
     prompt = (
         f"Student Profile:\n"
         f"- Target Role: {target_role}\n"
-        f"- Target Company: {target_company}\n"
+        f"{target_line}"
         f"- Current Skills: {', '.join(skills) if skills else 'Not specified'}\n"
         f"- CGPA: {cgpa if cgpa else 'Not specified'}\n"
         f"- Resume Strengths: {', '.join(strengths_from_resume) if strengths_from_resume else 'None identified'}\n"
         f"- Resume Improvement Areas: {', '.join(improvements_from_resume) if improvements_from_resume else 'None identified'}\n"
         f"- Readiness Scores (0-100): Technical={scores['technical']}, Communication={scores['communication']}, "
         f"Resume={scores['resume']}, Interview={scores['interview']}, Projects={scores['projects']}, Industry={scores['industry']}\n\n"
-        "Based on the above, identify their strengths, weaknesses, priority skills, and learning order."
+        f"{framing}"
     )
 
     response = generate_completion(
@@ -177,6 +256,162 @@ def llm_generate_company_checklist(company_name, target_role, user_skills):
     return checklist
 
 
+def generate_custom_skill_plan(user, student_profile, learn_skill, readiness_score, weaknesses, fingerprint):
+    """
+    Calls the LLM to generate a 5-step roadmap for learning a custom skill (e.g. Rust)
+    based on the student's readiness score.
+    """
+    difficulty_level = "Easy"
+    if readiness_score >= 75:
+        difficulty_level = "Hard"
+    elif readiness_score >= 50:
+        difficulty_level = "Medium"
+
+    system_prompt = (
+        "You are MentorMind AI, an expert technical learning mentor. "
+        "Generate a highly customised 5-step study roadmap to master a specific skill/technology (e.g. Rust, Go, Kubernetes).\n"
+        "Crucial: Customize the difficulty and milestones based on the student's current readiness level (Easy, Medium, Hard).\n\n"
+        "Return a JSON object with a single key 'milestones' containing exactly 5 milestone objects, each with:\n"
+        "- milestone_name: concise name (string)\n"
+        "- description: 1-2 sentences on what to study (string)\n"
+        "- difficulty: 'Easy', 'Medium', or 'Hard' (string)\n"
+        "- duration: e.g. '1 Week', '2 Weeks' (string)\n"
+        "- category: e.g. 'DSA', 'Syntax Basics', 'Concurrency', 'Advanced Optimization' (string)\n"
+        "- details: list of 4 subtopics to study (list of strings)\n"
+        "- resources: object with keys: official_doc, youtube_resource, practice_platform, recommended_courses, coding_problems (all strings)\n\n"
+        "Sequence the milestones in the recommended learning order (prerequisites first). Return only valid JSON, no markdown."
+    )
+
+    prompt = (
+        f"Skill to Learn: {learn_skill}\n"
+        f"Student Readiness Level: {difficulty_level} (Ready Score: {readiness_score}/100)\n"
+        f"Current Skills: {', '.join(student_profile.current_skills if student_profile else [])}\n"
+        f"Key Weaknesses: {', '.join(weaknesses)}\n\n"
+        f"Generate the custom 5-step study plan for {learn_skill} at the {difficulty_level} level."
+    )
+
+    milestones, ai_generated = generate_validated_milestones(
+        system_prompt, prompt, get_model_for_task("reasoning_heavy"), expected_count=5
+    )
+
+    if not milestones:
+        milestones = [
+            {
+                "milestone_name": f"{learn_skill} Fundamentals",
+                "description": f"Master basic syntax, data types, control flow, and toolchains of {learn_skill}.",
+                "difficulty": "Easy",
+                "duration": "1 Week",
+                "category": "Fundamentals",
+                "details": ["Setup & Toolchain", "Variables & Types", "Control Structures", "Writing First CLI"],
+                "resources": {
+                    "official_doc": f"{learn_skill} Getting Started Guide",
+                    "youtube_resource": f"{learn_skill} Complete Course",
+                    "practice_platform": "LeetCode/HackerRank syntax challenges",
+                    "recommended_courses": f"Learn {learn_skill} on Coursera",
+                    "coding_problems": "FizzBuzz, Array Reverse",
+                },
+            },
+            {
+                "milestone_name": f"{learn_skill} Structures & Concepts",
+                "description": f"Understand structural programming, memory/resource allocation, and modules in {learn_skill}.",
+                "difficulty": "Medium",
+                "duration": "2 Weeks",
+                "category": "Core Programming",
+                "details": ["Structs & Enums", "Memory Allocation Models", "Collections & Maps", "Packages & Modules"],
+                "resources": {
+                    "official_doc": f"{learn_skill} Book / Intermediate Docs",
+                    "youtube_resource": f"{learn_skill} Intermediate walkthroughs",
+                    "practice_platform": "Exercism.org practice tracks",
+                    "recommended_courses": f"Building Systems in {learn_skill}",
+                    "coding_problems": "Design a basic library tracker, Simple CLI file editor",
+                },
+            },
+            {
+                "milestone_name": f"{learn_skill} Concurrency & Async",
+                "description": f"Explore asynchronous execution, thread handling, and safe sharing of resources.",
+                "difficulty": "Hard",
+                "duration": "1 Week",
+                "category": "Concurrency",
+                "details": ["Asynchronous Runtime", "Threads & Mutexes", "Channels & Message Passing", "Task Scheduling"],
+                "resources": {
+                    "official_doc": f"{learn_skill} Concurrency Handbook",
+                    "youtube_resource": "Advanced Async Tutorials",
+                    "practice_platform": "GitHub concurrency exercises",
+                    "recommended_courses": "Parallel Programming",
+                    "coding_problems": "Web Crawler scraper, Threaded Ping Server",
+                },
+            },
+            {
+                "milestone_name": f"{learn_skill} Web Frameworks & APIs",
+                "description": f"Build robust RESTful services, database connections, and route handling in {learn_skill}.",
+                "difficulty": "Medium",
+                "duration": "1 Week",
+                "category": "Backend Development",
+                "details": ["RESTful Routing", "Database ORM integrations", "Middleware handlers", "Unit testing API routes"],
+                "resources": {
+                    "official_doc": f"Popular Web framework docs for {learn_skill}",
+                    "youtube_resource": "REST API crash courses",
+                    "practice_platform": "Postman API testing",
+                    "recommended_courses": f"Modern Backend Architecture with {learn_skill}",
+                    "coding_problems": "Create a CRUD Task Tracker, User authentication system",
+                },
+            },
+            {
+                "milestone_name": f"{learn_skill} System Optimization & Deployment",
+                "description": f"Perform profiling, benchmarking, memory optimization, and compile release builds for production.",
+                "difficulty": "Hard",
+                "duration": "1 Week",
+                "category": "Optimization",
+                "details": ["Performance Benchmarking", "Memory profiling", "Docker containerization", "CI/CD action runners"],
+                "resources": {
+                    "official_doc": f"{learn_skill} Performance Book",
+                    "youtube_resource": "Profiling memory issues",
+                    "practice_platform": "Docker hub deployment",
+                    "recommended_courses": "Systems Performance Engineering",
+                    "coding_problems": "Optimize data parser execution speed, Benchmark custom JSON validator",
+                },
+            }
+        ]
+
+    plan = LearningPlan.objects.create(
+        user=user,
+        title=f"{learn_skill} Custom Study Roadmap",
+        target_role=f"Learn {learn_skill}",
+        status="active",
+        profile_fingerprint=fingerprint,
+        ai_generated=ai_generated,
+        company_checklist=[
+            {"skill_name": f"{learn_skill} Basics", "status": True if readiness_score >= 50 else False},
+            {"skill_name": f"{learn_skill} Concurrency", "status": True if readiness_score >= 75 else False},
+            {"skill_name": f"{learn_skill} Web APIs", "status": False},
+            {"skill_name": f"{learn_skill} Optimization", "status": False},
+            {"skill_name": "Project Portfolio Build", "status": False},
+            {"skill_name": "Interview Code Simulation", "status": False}
+        ],
+    )
+
+    tasks_to_create = [
+        LearningTask(
+            plan=plan,
+            task_name=m["milestone_name"],
+            description=m["description"],
+            duration=m["duration"],
+            category=m["category"],
+            resource_link="",
+            completed=False,
+            extended_metadata={
+                "difficulty": m["difficulty"],
+                "progress_percentage": 0,
+                "details": m["details"],
+                "resources": m["resources"],
+            },
+        )
+        for m in milestones
+    ]
+    LearningTask.objects.bulk_create(tasks_to_create)
+    return plan
+
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def get_advisor_data(request):
@@ -188,6 +423,7 @@ def get_advisor_data(request):
     """
     user = request.user
     target_company = request.query_params.get("target_company", "Zoho")
+    learn_skill = (request.query_params.get("learn_skill") or "").strip()[:80] or None
 
     student_profile = None
     try:
@@ -208,22 +444,30 @@ def get_advisor_data(request):
 
     scores = calculate_readiness_scores(student_profile, resume_analysis, latest_interview, latest_speaking, latest_comm)
 
-    llm_analysis = llm_analyse_profile(student_profile, resume_analysis, scores,
-                                        student_profile.target_role if student_profile else "Software Developer",
-                                        target_company)
+    # Standalone skill-learning journeys are intentionally decoupled from any placement target company.
+    llm_analysis = llm_analyse_profile(
+        student_profile, resume_analysis, scores,
+        f"Learn {learn_skill}" if learn_skill else (student_profile.target_role if student_profile else "Software Developer"),
+        target_company=None if learn_skill else target_company,
+    )
 
     strengths = llm_analysis["strengths"]
     weaknesses = llm_analysis["weaknesses"]
 
-    target_role = student_profile.target_role if (student_profile and student_profile.target_role) else "Software Developer"
+    current_role = student_profile.target_role if (student_profile and student_profile.target_role) else "Software Developer"
+    target_role = f"Learn {learn_skill}" if learn_skill else current_role
+    
     current_fingerprint = compute_profile_fingerprint(
-        student_profile, resume_analysis, latest_interview, latest_speaking, latest_comm, target_company
+        student_profile, resume_analysis, latest_interview, latest_speaking, latest_comm,
+        None if learn_skill else target_company, learn_skill
     )
 
     plan = LearningPlan.objects.filter(user=user, status="active").order_by("-id").first()
 
+    force_regen = request.query_params.get("force_regen") == "true"
     needs_regen = (
-        not plan
+        force_regen
+        or not plan
         or plan.target_role != target_role
         or plan.profile_fingerprint != current_fingerprint
     )
@@ -231,10 +475,17 @@ def get_advisor_data(request):
     if needs_regen:
         if plan:
             plan.delete()
-        plan = generate_dynamic_plan(
-            user, student_profile, target_role, target_company,
-            weaknesses, llm_analysis, current_fingerprint
-        )
+        
+        if learn_skill:
+            plan = generate_custom_skill_plan(
+                user, student_profile, learn_skill, scores["overall"],
+                weaknesses, current_fingerprint
+            )
+        else:
+            plan = generate_dynamic_plan(
+                user, student_profile, target_role, target_company,
+                weaknesses, llm_analysis, current_fingerprint
+            )
 
     company_checklist = plan.company_checklist or []
 
@@ -275,6 +526,11 @@ def get_advisor_data(request):
         focus_reason = f"You completed {completed_count} milestones. {current_focus} is your next target."
         priority = "High"
         est_completion = first_uncompleted["duration"]
+    elif learn_skill:
+        current_focus = f"{learn_skill} Mastered!"
+        focus_reason = f"You have completed every milestone for {learn_skill}. Try another skill or apply it in a project."
+        priority = "Low"
+        est_completion = "Completed"
     else:
         current_focus = "Placement Ready!"
         focus_reason = "You have completed all roadmap milestones! Attempt company mock interview simulations."
@@ -292,7 +548,7 @@ def get_advisor_data(request):
         "weaknesses": weaknesses,
         "priority_skills": llm_analysis["priority_skills"],
         "learning_order": llm_analysis["learning_order"],
-        "target_company": target_company,
+        "target_company": None if learn_skill else target_company,
         "company_checklist": company_checklist,
         "current_focus": {
             "topic": current_focus,
@@ -310,6 +566,7 @@ def get_advisor_data(request):
         "milestones": milestones_data,
         "xp": xp_val,
         "streak": streak_val,
+        "ai_generated": plan.ai_generated,
     }, status=status.HTTP_200_OK)
 
 
@@ -349,21 +606,9 @@ def generate_dynamic_plan(user, student_profile, target_role, target_company, we
         "Generate the custom 5-step placement roadmap in the recommended learning order."
     )
 
-    response = generate_completion(
-        prompt=prompt,
-        system_prompt=system_prompt,
-        response_format={"type": "json_object"},
-        model=get_model_for_task("reasoning_heavy"),
+    milestones, ai_generated = generate_validated_milestones(
+        system_prompt, prompt, get_model_for_task("reasoning_heavy"), expected_count=5
     )
-
-    milestones = []
-    if response:
-        try:
-            data = json.loads(response)
-            if "milestones" in data and isinstance(data["milestones"], list):
-                milestones = data["milestones"]
-        except Exception as e:
-            logger.error(f"[Advisor] Failed parsing dynamic milestones: {e}")
 
     if not milestones:
         milestones = [
@@ -454,6 +699,7 @@ def generate_dynamic_plan(user, student_profile, target_role, target_company, we
         target_role=target_role,
         status="active",
         profile_fingerprint=fingerprint,
+        ai_generated=ai_generated,
         company_checklist=company_checklist,
     )
 
@@ -496,6 +742,7 @@ def complete_advisor_task(request, pk):
     task.completed_at = timezone.now() if task.completed else None
     task.save()
 
+    replanned = False
     if task.completed:
         try:
             profile = user.student_profile
@@ -504,7 +751,72 @@ def complete_advisor_task(request, pk):
         except StudentProfile.DoesNotExist:
             pass
 
-    return Response({"detail": "Task completion toggled successfully.", "completed": task.completed}, status=status.HTTP_200_OK)
+        replanned = adapt_remaining_milestones(task.plan, user)
+
+    return Response(
+        {"detail": "Task completion toggled successfully.", "completed": task.completed, "replanned": replanned},
+        status=status.HTTP_200_OK,
+    )
+
+
+def adapt_remaining_milestones(plan, user):
+    """
+    Agentic re-planning step: whenever a milestone is completed, re-generate the
+    still-incomplete milestones in light of what the student has actually finished,
+    instead of leaving a static roadmap generated once at the start. Runs a single
+    LLM call scoped only to the remaining tasks; on any failure it leaves the
+    existing remaining tasks untouched.
+    """
+    remaining_tasks = list(plan.tasks.filter(completed=False).order_by("id"))
+    if not remaining_tasks:
+        return False
+
+    completed_names = list(plan.tasks.filter(completed=True).order_by("id").values_list("task_name", flat=True))
+    remaining_names = [t.task_name for t in remaining_tasks]
+
+    system_prompt = (
+        "You are MentorMind AI, an expert learning mentor performing an adaptive roadmap update. "
+        "A student has just completed part of their roadmap. Re-generate ONLY the remaining "
+        f"milestones, adjusting depth/difficulty/sequencing based on demonstrated progress.\n\n"
+        f"Return a JSON object with a single key 'milestones' containing exactly {len(remaining_tasks)} "
+        "milestone objects, each with:\n"
+        "- milestone_name: concise name (string)\n"
+        "- description: 1-2 sentences on what to study (string)\n"
+        "- difficulty: 'Easy', 'Medium', or 'Hard' (string)\n"
+        "- duration: e.g. '1 Week', '2 Weeks' (string)\n"
+        "- category: e.g. 'DSA', 'System Design', 'Communication' (string)\n"
+        "- details: list of 4 subtopics to study (list of strings)\n"
+        "- resources: object with keys: official_doc, youtube_resource, practice_platform, recommended_courses, coding_problems (all strings)\n\n"
+        "Keep the same logical progression as before, but refine content given what's already mastered. Return only valid JSON, no markdown."
+    )
+    prompt = (
+        f"Roadmap title: {plan.title}\n"
+        f"Milestones already completed: {', '.join(completed_names) if completed_names else 'None'}\n"
+        f"Remaining milestones (in order) to refine: {', '.join(remaining_names)}\n\n"
+        f"Regenerate the {len(remaining_tasks)} remaining milestones, adapting them to the student's demonstrated progress."
+    )
+
+    milestones, ai_generated = generate_validated_milestones(
+        system_prompt, prompt, get_model_for_task("reasoning_heavy"),
+        expected_count=len(remaining_tasks), max_repairs=1,
+    )
+    if not milestones or not ai_generated:
+        return False
+
+    for task_obj, m in zip(remaining_tasks, milestones):
+        task_obj.task_name = m["milestone_name"]
+        task_obj.description = m["description"]
+        task_obj.duration = m["duration"]
+        task_obj.category = m["category"]
+        task_obj.extended_metadata = {
+            "difficulty": m["difficulty"],
+            "progress_percentage": 0,
+            "details": m["details"],
+            "resources": m["resources"],
+        }
+        task_obj.save()
+
+    return True
 
 
 @api_view(["POST"])

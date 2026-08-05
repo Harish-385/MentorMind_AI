@@ -1,4 +1,4 @@
-/* Custom theme styling for VisionVoice AI Auth UI */
+/* Custom theme styling for Learn2Lead AI Auth UI */
 :root {
   --beige-bg: #F5EFEB;
   --beige-light: #FAF7F5;
@@ -6,7 +6,7 @@
   --text-dark: #1F2826;
   --text-medium: #4E5E5B;
   --text-light: #8CA09D;
-  --brand-primary: #0E7C7B; /* Teal */
+  --brand-primary: #2E3135; /* Teal */
   --brand-dark: #074C4B;    /* Deep Teal */
   --brand-light: #F2FAF9;
   --accent-gold: #D4AF37;
@@ -21,22 +21,62 @@
 
 .auth-container {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   min-height: 100vh;
   background-color: var(--beige-bg);
-  padding: 24px;
+  padding: 40px 24px;
   box-sizing: border-box;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   color: var(--text-dark);
 }
 
+.institution-banner {
+  width: 900px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(138, 125, 114, 0.15);
+  border-radius: var(--card-radius);
+  padding: 12px 24px;
+  box-shadow: var(--shadow-premium);
+  margin-bottom: 20px;
+}
+
+.institution-banner-crest {
+  flex-shrink: 0;
+}
+
+.institution-banner-text h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #B3261E;
+  letter-spacing: 0.01em;
+}
+
+.institution-banner-sub {
+  margin: 2px 0 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #C77700;
+}
+
+.institution-banner-detail {
+  margin: 1px 0;
+  font-size: 0.68rem;
+  color: var(--text-medium);
+  line-height: 1.4;
+}
+
 .auth-card {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
-  width: 1050px;
+  width: 900px;
   max-width: 100%;
-  min-height: 660px;
+  min-height: 520px;
   background-color: #FFFFFF;
   border-radius: var(--card-radius);
   box-shadow: var(--shadow-premium);
@@ -48,7 +88,7 @@
 /* LEFT BRAND PANEL */
 .auth-brand-panel {
   background: linear-gradient(135deg, #074C4B 0%, #032322 100%);
-  padding: 48px;
+  padding: 32px 40px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -65,7 +105,7 @@
   right: -50%;
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle, rgba(14, 124, 123, 0.25) 0%, transparent 60%);
+  background: radial-gradient(circle, rgba(46, 49, 53, 0.25) 0%, transparent 60%);
   pointer-events: none;
 }
 
@@ -102,10 +142,10 @@
 }
 
 .brand-preposition {
-  font-size: 38px;
-  line-height: 1.25;
+  font-size: 32px;
+  line-height: 1.2;
   font-weight: 800;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   letter-spacing: -0.5px;
   background: linear-gradient(to right, #FFFFFF, #E6DED8);
   -webkit-background-clip: text;
@@ -122,10 +162,10 @@
 
 /* CAROUSEL */
 .brand-carousel {
-  margin-top: 48px;
+  margin-top: 32px;
   position: relative;
   z-index: 2;
-  min-height: 150px;
+  min-height: 130px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -212,7 +252,7 @@
 
 /* RIGHT FORM PANEL */
 .auth-form-panel {
-  padding: 48px;
+  padding: 32px 40px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -325,7 +365,7 @@
   outline: none;
   border-color: var(--brand-primary);
   background-color: #FFFFFF;
-  box-shadow: 0 0 0 4px rgba(14, 124, 123, 0.1);
+  box-shadow: 0 0 0 4px rgba(46, 49, 53, 0.1);
 }
 
 .input-wrapper input:disabled {
@@ -379,7 +419,7 @@
 
 .submit-btn:hover:not(:disabled) {
   background-color: var(--brand-primary);
-  box-shadow: 0 8px 20px rgba(14, 124, 123, 0.2);
+  box-shadow: 0 8px 20px rgba(46, 49, 53, 0.2);
 }
 
 .submit-btn:active:not(:disabled) {
