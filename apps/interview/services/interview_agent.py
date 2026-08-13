@@ -124,37 +124,59 @@ def generate_next_question(session, history_list, student_profile=None, difficul
 
 def evaluate_question_response(question, answer, interview_type, target_role="Software Engineer"):
     """
-    Evaluates a candidate's answer and returns structured linguistic + technical scores.
-    Returns: score, grammar, fluency, confidence, vocabulary, feedback, model_answer, difficulty_for_next
+    Evaluates a candidate's answer and returns structured linguistic + technical scores using the CoE method.
+    Returns: score, grammar, fluency, vocabulary, confidence, feedback, model_answer, difficulty_for_next, reasoning
     """
+    # Expert 1: Technical & Behavioral Content Accuracy
+    expert1_sys = (
+        f"You are Expert 1, a Technical & Behavioral Recruiter for a {target_role} role. "
+        f"Analyze the candidate's answer for technical accuracy, conceptual correctness, depth, and structural relevance."
+        "Provide a clear, brief critique of the candidate's core content strengths and weaknesses."
+    )
+    expert1_prompt = f"Question: {question}\nCandidate's Answer: {answer}\nInterview Type: {interview_type}"
+    critique_1 = generate_completion(
+        prompt=expert1_prompt,
+        system_prompt=expert1_sys,
+        model=get_model_for_task("chat_quality")
+    ) or "Expert 1: Technical content is basic."
+
+    # Expert 2: Speech Flow, Grammar & Professional Delivery
+    expert2_sys = (
+        "You are Expert 2, a Communication and Speech Coach. "
+        "Analyze the candidate's answer strictly for grammatical correctness, sentence structure, flow, coherence, "
+        "professional vocabulary usage, and delivery confidence."
+        "Provide a clear, brief critique focusing on language improvement areas."
+    )
+    expert2_prompt = f"Candidate's Answer: {answer}"
+    critique_2 = generate_completion(
+        prompt=expert2_prompt,
+        system_prompt=expert2_sys,
+        model=get_model_for_task("chat_quality")
+    ) or "Expert 2: Communication flow is acceptable."
+
+    # Master Synthesizer
     system_prompt = (
-        "You are an expert interview coach evaluating a candidate's spoken/written response to an interview question. "
-        "Assess the answer holistically across these dimensions:\n"
-        "- Technical/Behavioral accuracy and depth\n"
-        "- Fluency: how smoothly and coherently ideas are expressed\n"
-        "- Grammar: grammatical correctness and sentence structure\n"
-        "- Vocabulary: use of domain-appropriate, precise language\n"
-        "- Confidence: assertiveness, definitiveness, and lack of hedging\n\n"
+        "You are the Master Recruiter and Coordinator of the Committee of Experts (CoE). "
+        "Review the question, candidate's answer, Expert 1's technical critique, and Expert 2's delivery critique. "
+        "Consolidate their views, resolve any conflicts, and output a final evaluation scorecard.\n\n"
         "You must return a JSON object with EXACTLY these keys:\n"
         "- score: float 0–100 (overall performance)\n"
         "- grammar: int 0–100\n"
         "- fluency: int 0–100\n"
         "- vocabulary: int 0–100\n"
         "- confidence: int 0–100\n"
-        "- feedback: string — 2-3 sentence personalized paragraph referencing their actual weak dimensions "
-        f"(e.g. 'Your pronunciation and fluency are strong, but grammatical accuracy drops when explaining technical concepts. "
-        f"Practice describing {target_role} scenarios aloud to build confidence.')\n"
+        "- feedback: string — 2-3 sentence encouraging coaching feedback\n"
         "- model_answer: string — a high-quality 3-4 sentence reference answer\n"
-        "- difficulty_for_next: string — one of 'easy', 'medium', or 'hard' based on this performance "
-        "(easy if score<60 or fluency<55; hard if score>=80 and vocabulary>=75 and fluency>=78; else medium)\n\n"
-        "Format the response strictly as valid JSON, no other text."
+        "- difficulty_for_next: string — one of 'easy', 'medium', or 'hard' (easy if score<60 or fluency<55; hard if score>=80 and vocabulary>=75 and fluency>=78; else medium)\n"
+        "- reasoning: string — a detailed paragraph describing the CoE discussion, expert consensus, and explanation of why these scores were assigned.\n\n"
+        "Format the response strictly as valid JSON, with no other text."
     )
 
     prompt = (
-        f"Interview Type: {interview_type}\n"
-        f"Target Role: {target_role}\n"
         f"Question: {question}\n"
-        f"Candidate's Answer: {answer}"
+        f"Candidate's Answer: {answer}\n\n"
+        f"Expert 1 (Technical) Critique: {critique_1}\n\n"
+        f"Expert 2 (Delivery) Critique: {critique_2}"
     )
 
     result = None
@@ -168,7 +190,7 @@ def evaluate_question_response(question, answer, interview_type, target_role="So
         if response:
             result = json.loads(response)
     except Exception as e:
-        logger.error(f"[InterviewAgent] Error evaluating question response: {e}")
+        logger.error(f"[InterviewAgent] Error in CoE question evaluation: {e}")
 
     if not result:
         result = {
@@ -180,14 +202,15 @@ def evaluate_question_response(question, answer, interview_type, target_role="So
             "feedback": "Your answer covers the basics but could benefit from more specific examples or technical terminology.",
             "model_answer": "A perfect response would clearly detail the concept with a real-world project example, discussing the trade-offs and steps taken.",
             "difficulty_for_next": "medium",
+            "reasoning": "Fallback evaluation applied due to panel timeout."
         }
     return result
 
 
 def evaluate_overall_session(session, history_list):
     """
-    Aggregates session history and generates a comprehensive scorecard.
-    Returns overall score, mentor-style feedback narrative, strengths list, weaknesses list, and recommendations list.
+    Aggregates session history and generates a comprehensive scorecard using the CoE method.
+    Returns overall score, mentor-style feedback narrative, strengths list, weaknesses list, recommendations list, and reasoning.
     """
     qas = ""
     total_score = 0.0
@@ -196,20 +219,55 @@ def evaluate_overall_session(session, history_list):
         total_score += h.score or 0.0
         
     calculated_avg = total_score / len(history_list) if history_list else 70.0
-    
+
+    # Expert 1: Technical Mastery & Concept Coverage
+    expert1_sys = (
+        f"You are Expert 1, a Senior Engineer and Technical Lead. "
+        "Analyze the aggregate Q&A history of this candidate's interview session. "
+        "Review the technical depth, concept coverage, accuracy, and engineering strengths/weaknesses. "
+        "Provide a concise summary critique of their technical and job-readiness profile."
+    )
+    expert1_prompt = f"Interview History:\n{qas}"
+    critique_1 = generate_completion(
+        prompt=expert1_prompt,
+        system_prompt=expert1_sys,
+        model=get_model_for_task("chat_quality")
+    ) or "Expert 1: Technical knowledge is basic but acceptable."
+
+    # Expert 2: Soft Skills & Professional Communication Coach
+    expert2_sys = (
+        "You are Expert 2, a Professional Interview Coach. "
+        "Analyze the aggregate Q&A history strictly for soft skills, communication clarity, structuring (like STAR method), "
+        "fluency progression, confidence levels, and delivery pacing."
+        "Provide a concise summary critique of their soft skills and presentation style."
+    )
+    expert2_prompt = f"Interview History:\n{qas}"
+    critique_2 = generate_completion(
+        prompt=expert2_prompt,
+        system_prompt=expert2_sys,
+        model=get_model_for_task("chat_quality")
+    ) or "Expert 2: Delivery was clean, with normal pacing."
+
+    # Master Coordinator
     system_prompt = (
-        "You are an expert career coach. Evaluate the overall performance of a candidate's mock interview session. "
-        "Analyze their strengths, weaknesses, and provide actionable recommendations. "
-        "You must return a JSON object with the following keys:\n"
-        "- score: float (0.0 to 100.0, representing their overall performance. Use the calculated average as a baseline but adjust based on overall progression)\n"
-        "- feedback: a cohesive, encouraging, and detailed summary narrative (3-4 sentences) in the first person as a mentor.\n"
-        "- strengths: a list of 2-3 specific strengths (strings).\n"
-        "- weaknesses: a list of 2-3 specific weaknesses or gaps (strings).\n"
-        "- recommendations: a list of 2-3 specific, actionable recommendations for improvement (strings).\n\n"
+        "You are the Master Interview Panel Coordinator of the Committee of Experts (CoE). "
+        "Review the candidate's baseline performance, Expert 1's technical summary, and Expert 2's delivery summary. "
+        "Produce a final overall scorecard and actionable learning roadmap.\n\n"
+        "You must return a JSON object with EXACTLY these keys:\n"
+        "- score: float (0.0 to 100.0, overall performance, using the calculated baseline as guide)\n"
+        "- feedback: string (encouraging mentor-style summary narrative of 3-4 sentences in the first person)\n"
+        "- strengths: a list of 2-3 specific strengths (strings)\n"
+        "- weaknesses: a list of 2-3 specific weaknesses or gaps (strings)\n"
+        "- recommendations: a list of 2-3 actionable advice items (strings)\n"
+        "- reasoning: string (a detailed explanation of the expert discussion consensus and why these scores were assigned)\n\n"
         "Format the response strictly as valid JSON, with no other text."
     )
     
-    prompt = f"Calculated baseline average: {calculated_avg:.1f}\nSession history:\n{qas}"
+    prompt = (
+        f"Calculated baseline average: {calculated_avg:.1f}\n"
+        f"Expert 1 Critique: {critique_1}\n\n"
+        f"Expert 2 Critique: {critique_2}"
+    )
     
     result = None
     try:
@@ -222,7 +280,7 @@ def evaluate_overall_session(session, history_list):
         if response:
             result = json.loads(response)
     except Exception as e:
-        logger.error(f"[InterviewAgent] Error evaluating overall session: {e}")
+        logger.error(f"[InterviewAgent] Error in CoE overall session evaluation: {e}")
         
     if not result:
         result = {
@@ -230,6 +288,7 @@ def evaluate_overall_session(session, history_list):
             "feedback": "Overall, you did a solid job in this mock interview. You demonstrated familiarity with key topics. Continue practicing structured communication.",
             "strengths": ["Clear communication", "Understand basic concepts"],
             "weaknesses": ["Could provide deeper technical explanations", "Lacked structured examples in some answers"],
-            "recommendations": ["Practice the STAR method for behavioral questions", "Brush up on advanced technical definitions"]
+            "recommendations": ["Practice the STAR method for behavioral questions", "Brush up on advanced technical definitions"],
+            "reasoning": "Fallback overall evaluation applied due to panel timeout."
         }
     return result

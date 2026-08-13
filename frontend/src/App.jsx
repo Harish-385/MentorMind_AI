@@ -1,8 +1,8 @@
 import React, { useState, useEffect, Suspense, lazy, useRef } from 'react';
 import './App.css';
 import './premium-theme.css';
-import resumeIllustration from './assets/resume_icon.png';
-import communicationIllustration from './assets/mic_icon.png';
+import resumeIllustration from './assets/notepad1.png';
+import communicationIllustration from './assets/mic1.png';
 
 
 const Dashboard = lazy(() => import('./components/dashboard/Dashboard'));
@@ -16,8 +16,7 @@ const ConversationPartner = lazy(() => import('./components/communication/Conver
 const CareerCoach = lazy(() => import('./components/learning/CareerCoach'));
 const SmartRoadmap = lazy(() => import('./components/learning/SmartRoadmap'));
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
-const Auth = lazy(() => import('./components/accounts/Auth'));
-
+const Auth = lazy(() => import('./components/accounts/PremiumSignUp'));
 const SuspenseFallback = () => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', minHeight: 200, color: '#d8bb86', fontFamily: 'inherit', fontSize: 14 }}>
     Loading...
@@ -81,6 +80,12 @@ function App() {
   const [token, setToken] = useState(localStorage.getItem('access'));
   const [refreshToken, setRefreshToken] = useState(localStorage.getItem('refresh'));
   const [isLoading, setIsLoading] = useState(true);
+
+  // Module flags: { moduleKey: 'visible' | 'hidden' | 'maintenance' }
+  const [moduleFlags, setModuleFlags] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('admin_module_flags') || '{}'); } catch { return {}; }
+  });
+  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateSuccessMsg, setUpdateSuccessMsg] = useState('');
   const [mustChangePassword, setMustChangePassword] = useState(false);
@@ -100,13 +105,15 @@ function App() {
   const [customRoleInput, setCustomRoleInput] = useState('');
   const [showHubProfileModal, setShowHubProfileModal] = useState(false);
 
-  // Active navigation tab ('dashboard', 'resume', 'interviews', 'coaching', 'roadmap')
+  // Active navigation tab — admin defaults to 'overview', student to 'dashboard'
   const [activeTab, setActiveTab] = useState('overview');
   const [activeSkillTarget, setActiveSkillTarget] = useState('');
 
   // Active module for student users: null | 'resume' | 'communication'
   const [activeModule, setActiveModule] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [adminSidebarOpen, setAdminSidebarOpen] = useState(true);
+  const [isSidebarHovered, setIsSidebarHovered] = useState(false);
 
   // Resume & Career analysis state
   const [latestAnalysis, setLatestAnalysis] = useState(null);
@@ -179,8 +186,10 @@ function App() {
           }).catch(err => console.error("Error logging visit:", err));
         }
 
-        if (data.username !== '0000') {
-          setActiveTab('welcome');
+        if (data.username === '0000') {
+          setActiveTab('overview');
+        } else {
+          setActiveTab('dashboard');
         }
         setIsLoading(false);
       } else if (response.status === 401 && refreshToken) {
@@ -443,6 +452,10 @@ function App() {
     localStorage.setItem('access', data.access);
     localStorage.setItem('refresh', data.refresh);
 
+    if (!window.isSwitchingUser) {
+      localStorage.removeItem('switched_from_admin');
+    }
+
     if (data.must_change_password) {
       setMustChangePassword(true);
       return;
@@ -488,6 +501,7 @@ function App() {
       visitLoggedRef.current = false;
       localStorage.removeItem('access');
       localStorage.removeItem('refresh');
+      localStorage.removeItem('switched_from_admin');
       setIsLoading(false);
       setActiveTab('dashboard');
       setActiveModule(null);
@@ -495,6 +509,95 @@ function App() {
       setResumeHistory([]);
       setCommAnalytics(null);
     }
+  };
+
+  const handleSwitchUser = async (username) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/switch-user/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        // Navigate to correct default tab for the switched role
+        if (username === '0000') {
+          setActiveTab('overview');
+          localStorage.removeItem('switched_from_admin');
+        } else {
+          setActiveTab('dashboard');
+          setActiveModule(null);
+          localStorage.setItem('switched_from_admin', 'true');
+        }
+        window.isSwitchingUser = true;
+        handleAuthSuccess(data);
+        window.isSwitchingUser = false;
+      } else {
+        alert(data.detail || 'Failed to switch user.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error.');
+    }
+  };
+
+  const renderSwitchUserDropdown = () => {
+    const isAdmin = user?.username === '0000';
+    const isSwitchedFromAdmin = localStorage.getItem('switched_from_admin') === 'true';
+
+    if (!isAdmin && !isSwitchedFromAdmin) {
+      return null;
+    }
+
+    const targetRole = isAdmin ? '953623243090' : '0000';
+    const label = isAdmin ? 'Switch to Student' : 'Switch to Admin';
+    const icon = isAdmin ? (
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </svg>
+    );
+
+    return (
+      <div style={{ userSelect: 'none' }}>
+        <button
+          onClick={() => handleSwitchUser(targetRole)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '7px',
+            padding: '6px 12px',
+            borderRadius: '10px',
+            border: '1.5px solid rgba(38,40,44,0.15)',
+            background: '#FFFFFF',
+            color: '#26282C',
+            fontSize: '13px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: '0 1px 4px rgba(38,40,44,0.06)',
+            transition: 'all 0.15s',
+            fontFamily: 'inherit',
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.borderColor = 'rgba(38,40,44,0.3)';
+            e.currentTarget.style.boxShadow = '0 2px 8px rgba(38,40,44,0.1)';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.borderColor = 'rgba(38,40,44,0.15)';
+            e.currentTarget.style.boxShadow = '0 1px 4px rgba(38,40,44,0.06)';
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', color: isAdmin ? '#2563EB' : '#B8860B' }}>
+            {icon}
+          </span>
+          <span>{label}</span>
+        </button>
+      </div>
+    );
   };
 
   const handleProfileFormChange = (e) => {
@@ -565,10 +668,10 @@ function App() {
       <div className="app-loader-screen">
         <div className="loader-box">
           <svg className="loader-logo-svg" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="30" stroke="#0E7C7B" strokeWidth="2" strokeDasharray="10 5" className="spin-dash" />
-            <circle cx="32" cy="32" r="22" fill="#0E7C7B" opacity="0.1" />
-            <path d="M22 36C22 28 26 24 32 24C38 24 42 28 42 36" stroke="#0E7C7B" strokeWidth="3" />
-            <circle cx="32" cy="36" r="3" fill="#0E7C7B" />
+            <circle cx="32" cy="32" r="30" stroke="#454950" strokeWidth="2" strokeDasharray="10 5" className="spin-dash" />
+            <circle cx="32" cy="32" r="22" fill="#454950" opacity="0.1" />
+            <path d="M22 36C22 28 26 24 32 24C38 24 42 28 42 36" stroke="#454950" strokeWidth="3" />
+            <circle cx="32" cy="36" r="3" fill="#454950" />
           </svg>
           <span className="loader-text">Loading Learn2Lead AI...</span>
         </div>
@@ -624,7 +727,7 @@ function App() {
         <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '16px', padding: '40px', width: '100%', maxWidth: '420px', backdropFilter: 'blur(20px)' }}>
           <div style={{ textAlign: 'center', marginBottom: '28px' }}>
             <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'linear-gradient(135deg,#6366F1,#8B5CF6)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
             </div>
@@ -677,7 +780,7 @@ function App() {
     return (
       <div className="app-container-layout">
         {/* Left Admin Sidebar */}
-        <aside className="sidebar" style={{ maxWidth: '240px', minWidth: '240px' }}>
+        <aside className={`sidebar ${!adminSidebarOpen ? 'collapsed' : ''}`} style={{ transition: 'all 0.3s cubic-bezier(0.16,1,0.3,1)' }}>
           <div className="sidebar-brand">
             <svg className="sidebar-logo-svg" viewBox="0 0 64 64" fill="none">
               <circle cx="32" cy="32" r="28" stroke="#ffffff" strokeWidth="2.5" />
@@ -873,6 +976,21 @@ function App() {
               </svg>
               <span>Resources</span>
             </button>
+
+            <button
+              type="button"
+              className={`nav-sub-item-btn ${activeTab === 'module_control' ? 'active' : ''}`}
+              onClick={() => setActiveTab('module_control')}
+              style={{ paddingLeft: '12px' }}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <path d="M14 17h7M17.5 14v7" />
+              </svg>
+              <span>Module Control</span>
+            </button>
           </nav>
 
           <div className="sidebar-footer">
@@ -896,14 +1014,31 @@ function App() {
 
         {/* Right Content Workspace */}
         <main className="main-content-workspace" style={{ position: 'relative' }}>
-          <div style={{ position: 'sticky', top: 0, zIndex: 90, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 32px', background: '#FFFFFF', borderBottom: '1px solid rgba(15, 118, 110, 0.08)', boxShadow: '0 4px 20px rgba(15, 118, 110, 0.01)' }}>
-            <span style={{ fontSize: '15px', fontWeight: 800, color: '#0F766E', textTransform: 'capitalize' }}>
-              Admin Panel — {activeTab.replace('_', ' ')}
-            </span>
-            {renderNotificationBell()}
+          <div style={{ position: 'sticky', top: 0, zIndex: 90, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 24px', background: '#FFFFFF', borderBottom: '1px solid rgba(38, 40, 44, 0.08)', boxShadow: '0 4px 20px rgba(38, 40, 44, 0.01)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              {/* Admin Sidebar Hamburger */}
+              <button
+                onClick={() => setAdminSidebarOpen(o => !o)}
+                title={adminSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', width: '34px', height: '34px', borderRadius: '9px', border: '1.5px solid rgba(38,40,44,0.12)', background: '#F8F9FA', cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0, padding: 0 }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#26282C'; e.currentTarget.style.borderColor = '#26282C'; Array.from(e.currentTarget.querySelectorAll('span')).forEach(s => { s.style.background = '#fff'; }); }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#F8F9FA'; e.currentTarget.style.borderColor = 'rgba(38,40,44,0.12)'; Array.from(e.currentTarget.querySelectorAll('span')).forEach(s => { s.style.background = '#26282C'; }); }}
+              >
+                <span style={{ display: 'block', width: '14px', height: '2px', borderRadius: '2px', background: '#26282C', transition: 'all 0.15s' }} />
+                <span style={{ display: 'block', width: adminSidebarOpen ? '10px' : '14px', height: '2px', borderRadius: '2px', background: '#26282C', transition: 'all 0.2s' }} />
+                <span style={{ display: 'block', width: '14px', height: '2px', borderRadius: '2px', background: '#26282C', transition: 'all 0.15s' }} />
+              </button>
+              <span style={{ fontSize: '15px', fontWeight: 800, color: '#26282C', textTransform: 'capitalize' }}>
+                Admin Panel — {activeTab.replace(/_/g, ' ')}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              {renderSwitchUserDropdown()}
+              {renderNotificationBell()}
+            </div>
           </div>
           <Suspense fallback={<SuspenseFallback />}>
-            <AdminDashboard activeSection={activeTab} onNavigate={setActiveTab} />
+            <AdminDashboard activeSection={activeTab} onNavigate={setActiveTab} onSwitchUser={handleSwitchUser} />
           </Suspense>
         </main>
         {renderNotificationModal()}
@@ -924,6 +1059,27 @@ function App() {
     const streak = user.profile?.streak || 0;
     const xp = user.profile?.xp || 0;
     const level = Math.floor(xp / 100) + 1;
+
+    // Maintenance page component
+    const MaintenancePage = ({ label }) => (
+      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100%', minHeight:'60vh', gap:'20px', fontFamily:'inherit', padding:'2rem' }}>
+        <div style={{ width:'80px', height:'80px', background:'linear-gradient(135deg,#FEF3C7,#FDE68A)', borderRadius:'20px', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 8px 24px rgba(245,158,11,0.2)' }}>
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#D97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+        </div>
+        <div style={{ textAlign:'center', maxWidth:'340px' }}>
+          <h2 style={{ fontSize:'1.4rem', fontWeight:800, color:'#1F2937', margin:'0 0 8px', letterSpacing:'-0.02em' }}>Under Maintenance</h2>
+          <p style={{ fontSize:'0.9rem', color:'#6B7280', margin:0, lineHeight:1.6 }}>
+            <strong style={{ color:'#374151' }}>{label}</strong> is temporarily unavailable while we make improvements. Please check back soon.
+          </p>
+        </div>
+        <div style={{ display:'flex', alignItems:'center', gap:'8px', padding:'10px 18px', background:'#FEF3C7', borderRadius:'10px', border:'1px solid #FDE68A' }}>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#D97706" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span style={{ fontSize:'12px', fontWeight:600, color:'#92400E' }}>We'll be back shortly. Contact your admin for more info.</span>
+        </div>
+      </div>
+    );
 
     const renderActiveWorkspace = () => {
       switch (activeTab) {
@@ -964,43 +1120,34 @@ function App() {
               initialSubView={activeTab === 'resume_builder' ? 'builder' : activeTab === 'resume_analysis' ? 'analysis' : 'menu'}
             />
           );
-        case 'interviews':
-          return (
-            <MockInterviews
-              token={token}
-              API_BASE={API_BASE}
-              user={user}
-            />
-          );
-        case 'coaching':
-          return (
-            <CommunicationCoach
-              token={token}
-              API_BASE={API_BASE}
-              commAnalytics={commAnalytics}
-              fetchWithAuth={fetchWithAuth}
-            />
-          );
-        case 'daily_challenge':
-          return (
-            <DailyChallenge
-              token={token}
-              API_BASE={API_BASE}
-              user={user}
-              setUser={setUser}
-              fetchWithAuth={fetchWithAuth}
-            />
-          );
-        case 'conversation_partner':
-          return (
-            <ConversationPartner
-              token={token}
-              API_BASE={API_BASE}
-              user={user}
-              setUser={setUser}
-              fetchWithAuth={fetchWithAuth}
-            />
-          );
+        case 'interviews': {
+          const f = moduleFlags['interviews'] || 'visible';
+          if (f === 'maintenance') return <MaintenancePage label="Mock Interviews" />;
+          return (<MockInterviews token={token} API_BASE={API_BASE} user={user} />);
+        }
+        case 'coaching': {
+          const f = moduleFlags['coaching'] || 'visible';
+          if (f === 'maintenance') return <MaintenancePage label="Speak Analysis" />;
+          return (<CommunicationCoach token={token} API_BASE={API_BASE} commAnalytics={commAnalytics} fetchWithAuth={fetchWithAuth} />);
+        }
+        case 'daily_challenge': {
+          const f = moduleFlags['daily_challenge'] || 'visible';
+          if (f === 'maintenance') return <MaintenancePage label="Daily Challenge" />;
+          return (<DailyChallenge token={token} API_BASE={API_BASE} user={user} setUser={setUser} fetchWithAuth={fetchWithAuth} />);
+        }
+        case 'conversation_partner': {
+          const f = moduleFlags['conversation_partner'] || 'visible';
+          if (f === 'maintenance') return <MaintenancePage label="AI Conversation" />;
+          return (<ConversationPartner token={token} API_BASE={API_BASE} user={user} setUser={setUser} fetchWithAuth={fetchWithAuth} />);
+        }
+        case 'resume_analysis':
+        case 'resume_builder':
+        case 'resume': {
+          const fKey = activeTab === 'resume_builder' ? 'resume_builder' : 'resume_analysis';
+          const f = moduleFlags[fKey] || 'visible';
+          if (f === 'maintenance') return <MaintenancePage label={activeTab === 'resume_builder' ? 'Resume Builder' : 'ATS Analysis'} />;
+          return (<Resume token={token} API_BASE={API_BASE} fetchWithAuth={fetchWithAuth} selectedRoles={selectedRoles} latestAnalysis={latestAnalysis} setLatestAnalysis={setLatestAnalysis} resumeHistory={resumeHistory} setResumeHistory={setResumeHistory} initialSubView={activeTab === 'resume_builder' ? 'builder' : activeTab === 'resume_analysis' ? 'analysis' : 'menu'} />);
+        }
         case 'roadmap':
           return (
             <SmartRoadmap
@@ -1053,31 +1200,46 @@ function App() {
         mic: navIcon(<><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v1a7 7 0 0 1-14 0v-1" /><line x1="12" y1="19" x2="12" y2="22" /></>),
         chat: navIcon(<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />),
         video: navIcon(<><rect x="2" y="6" width="14" height="12" rx="2" /><path d="M16 10l6-4v12l-6-4" /></>),
+        gift: navIcon(<><polyline points="20 12 20 22 4 22 4 12" /><rect x="2" y="7" width="20" height="5" /><line x1="12" y1="22" x2="12" y2="7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></>),
+        trendingUp: navIcon(<><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></>),
+        settings: navIcon(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></>),
+        history: navIcon(<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>)
       };
 
-      const resumeNavItems = [
-        { tab: 'resume_dashboard', icon: ICONS.home, label: 'Dashboard' },
-        { tab: 'resume_analysis', icon: ICONS.search, label: 'ATS Analysis' },
-        { tab: 'resume_builder', icon: ICONS.edit, label: 'Resume Builder' },
+      // Module key -> tab mapping for maintenance gate
+      const moduleTabKeys = {
+        resume_dashboard: 'resume_dashboard', resume_analysis: 'resume_analysis', resume_builder: 'resume_builder',
+        communication_dashboard: 'communication_dashboard', daily_challenge: 'daily_challenge',
+        coaching: 'coaching', conversation_partner: 'conversation_partner', interviews: 'interviews',
+      };
+      const resumeNavItemsBase = [
+        { tab: 'resume_dashboard', icon: ICONS.home, label: 'Dashboard', key: 'resume_dashboard' },
+        { tab: 'resume_analysis', icon: ICONS.search, label: 'ATS Analysis', key: 'resume_analysis' },
+        { tab: 'resume_builder', icon: ICONS.edit, label: 'Resume Builder', key: 'resume_builder' },
       ];
-      const commNavItems = [
-        { tab: 'communication_dashboard', icon: ICONS.home, label: 'Dashboard' },
-        { tab: 'daily_challenge', icon: ICONS.calendar, label: 'Daily Challenge' },
-        { tab: 'coaching', icon: ICONS.mic, label: 'Speak Analysis' },
-        { tab: 'conversation_partner', icon: ICONS.chat, label: 'AI Conversation' },
-        { tab: 'interviews', icon: ICONS.video, label: 'Mock Interviews' },
+      const commNavItemsBase = [
+        { tab: 'communication_dashboard', icon: ICONS.home, label: 'Dashboard', key: 'communication_dashboard' },
+        { tab: 'daily_challenge', icon: ICONS.mic, label: 'Daily Challenge', key: 'daily_challenge' },
+        { tab: 'coaching', icon: ICONS.trendingUp, label: 'Speak Analysis', key: 'coaching' },
+        { tab: 'conversation_partner', icon: ICONS.chat, label: 'AI Conversation', key: 'conversation_partner' },
+        { tab: 'interviews', icon: ICONS.video, label: 'Mock Interviews', key: 'interviews' },
       ];
-      const navItems = isResume ? resumeNavItems : commNavItems;
+      const allBase = isResume ? resumeNavItemsBase : commNavItemsBase;
+      const navItems = allBase.filter(item => (moduleFlags[item.key] || 'visible') !== 'hidden');
 
       const isTabActive = (tab) => activeTab === tab;
 
+      const isNavExpanded = sidebarOpen;
+
       return (
-        <div className="premium-module-shell" style={{ display: 'flex', height: '100vh', fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', overflow: 'hidden', padding: '10px', gap: '10px', boxSizing: 'border-box' }}>
+        <div className="premium-module-shell" style={{ display: 'flex', height: '100vh', fontFamily: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', overflow: 'hidden', padding: '10px', gap: '10px', boxSizing: 'border-box' }}>
           {/* Module Sidebar */}
-          <aside className={`premium-module-sidebar${sidebarOpen ? '' : ' collapsed'}`} style={{ background: '#2E3135', display: 'flex', flexDirection: 'column', zIndex: 10, transition: 'width 0.16s cubic-bezier(0.16, 1, 0.3, 1), min-width 0.16s cubic-bezier(0.16, 1, 0.3, 1)', overflow: 'hidden', boxShadow: '0 8px 28px rgba(0,0,0,0.15)', borderRadius: '22px', height: '100%' }}>
+          <aside
+            className={`premium-module-sidebar${isNavExpanded ? '' : ' collapsed'}`}
+            style={{ width: activeModule === 'communication' ? (sidebarOpen ? '260px' : '96px') : undefined, background: '#26282C', display: 'flex', flexDirection: 'column', zIndex: 10, transition: 'width 0.16s cubic-bezier(0.16, 1, 0.3, 1), min-width 0.16s cubic-bezier(0.16, 1, 0.3, 1)', overflow: 'hidden', boxShadow: '0 8px 28px rgba(0,0,0,0.15)', borderRadius: '22px', height: '100%' }}>
             {/* Brand Header */}
-            <div style={{ padding: sidebarOpen ? '1.2rem 1rem 1rem' : '1.2rem 0.6rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.12)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.9rem', justifyContent: sidebarOpen ? 'flex-start' : 'center' }}>
+            <div style={{ padding: isNavExpanded ? '1.2rem 1rem 1rem' : '1.2rem 0.6rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.12)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.9rem', justifyContent: isNavExpanded ? 'flex-start' : 'center' }}>
                 <div style={{ background: 'rgba(255,255,255,0.14)', borderRadius: '9px', padding: '7px', flexShrink: 0, boxShadow: '0 4px 10px rgba(0,0,0,0.18)', transition: 'transform 0.2s ease', border: '1px solid rgba(255,255,255,0.18)' }}
                   onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.06)'; }}
                   onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
@@ -1088,10 +1250,10 @@ function App() {
                     <circle cx="32" cy="36" r="2" fill="#ffffff" />
                   </svg>
                 </div>
-                {sidebarOpen && <span style={{ fontWeight: 800, fontSize: '0.92rem', color: '#ffffff', letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>Learn2Lead AI</span>}
+                {isNavExpanded && <span style={{ fontWeight: 800, fontSize: '0.92rem', color: '#ffffff', letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>Learn2Lead AI</span>}
               </div>
               {/* Active module pill */}
-              {sidebarOpen && (
+              {isNavExpanded && (
                 <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px', border: '1px solid rgba(255,255,255,0.16)' }}>
                   <div style={{ fontSize: '0.58rem', fontWeight: 700, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: '3px' }}>Active Module</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
@@ -1103,38 +1265,40 @@ function App() {
             </div>
 
             {/* Back to Hub */}
-            <div style={{ padding: sidebarOpen ? '0.7rem 0.875rem' : '0.7rem 0.6rem', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+            <div style={{ padding: isNavExpanded ? '0.7rem 0.875rem' : '0.7rem 0.6rem', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
               <button
                 onClick={() => { setActiveModule(null); setActiveTab('welcome'); }}
                 title="Back to Hub"
-                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: sidebarOpen ? 'flex-start' : 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '9px', padding: sidebarOpen ? '0.5rem 0.75rem' : '0.5rem', color: 'rgba(255,255,255,0.75)', fontWeight: 600, fontSize: '0.77rem', cursor: 'pointer', transition: 'all 0.18s ease', fontFamily: 'inherit' }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: isNavExpanded ? 'flex-start' : 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '9px', padding: isNavExpanded ? '0.5rem 0.75rem' : '0.5rem', color: 'rgba(255,255,255,0.75)', fontWeight: 600, fontSize: '0.77rem', cursor: 'pointer', transition: 'all 0.18s ease', fontFamily: 'inherit' }}
                 onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.2)'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.transform = 'translateX(2px)'; }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.transform = 'translateX(0)'; }}
               >
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ flexShrink: 0 }}>
                   <path d="M19 12H5M5 12l7 7M5 12l7-7" />
                 </svg>
-                {sidebarOpen && 'Back to Hub'}
+                {isNavExpanded && 'Back to Hub'}
               </button>
             </div>
 
             {/* Nav Items */}
-            <nav style={{ flex: 1, padding: sidebarOpen ? '0.7rem 0.75rem' : '0.7rem 0.6rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-              {sidebarOpen && <div style={{ fontSize: '0.57rem', fontWeight: 700, color: 'rgba(255,255,255,0.45)', textTransform: 'uppercase', letterSpacing: '0.1em', padding: '0 0.4rem', marginBottom: '6px', marginTop: '2px' }}>Navigation</div>}
+            <nav style={{ flex: 1, padding: isNavExpanded ? '0.7rem 0.75rem' : '0.7rem 0.6rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+              {isNavExpanded && <div style={{ fontSize: '0.57rem', fontWeight: 700, color: 'rgba(255,255,255,0.45)', textTransform: 'uppercase', letterSpacing: '0.1em', padding: '0 0.4rem', marginBottom: '6px', marginTop: '2px' }}>Navigation</div>}
               {navItems.map(item => {
                 const isActive = activeTab === item.tab;
+                const flag = moduleFlags[item.key] || 'visible';
+                const isMaintenance = flag === 'maintenance';
                 return (
                   <button
                     key={item.label}
                     onClick={() => setActiveTab(item.tab)}
-                    title={item.label}
+                    title={isMaintenance ? `${item.label} — Under Maintenance` : item.label}
                     style={{
-                      width: '100%', display: 'flex', alignItems: 'center', justifyContent: sidebarOpen ? 'flex-start' : 'center', gap: '0.6rem',
-                      padding: sidebarOpen ? '0.58rem 0.7rem' : '0.58rem 0',
+                      width: '100%', display: 'flex', alignItems: 'center', justifyContent: isNavExpanded ? 'flex-start' : 'center', gap: '0.6rem',
+                      padding: isNavExpanded ? '0.58rem 0.7rem' : '0.58rem 0',
                       borderRadius: '10px',
                       border: 'none',
-                      background: isActive ? 'rgba(255,255,255,0.18)' : 'transparent',
-                      color: isActive ? '#fff' : 'rgba(255,255,255,0.68)',
+                      background: isActive ? '#EADCC8' : 'transparent',
+                      color: isActive ? '#1F2022' : isMaintenance ? 'rgba(255,200,100,0.75)' : 'rgba(255,255,255,0.68)',
                       fontWeight: isActive ? 700 : 500,
                       fontSize: '0.82rem', cursor: 'pointer', textAlign: 'left',
                       transition: 'all 0.2s ease',
@@ -1143,28 +1307,36 @@ function App() {
                       boxShadow: isActive ? '0 4px 12px rgba(0,0,0,0.15)' : 'none',
                       transform: isActive ? 'translateX(2px)' : 'translateX(0)',
                     }}
-                    onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.transform = 'translateX(2px)'; } }}
-                    onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.68)'; e.currentTarget.style.transform = 'translateX(0)'; } }}
+                    onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateX(2px)'; } }}
+                    onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'translateX(0)'; } }}
                   >
-                    {isActive && <div style={{ position: 'absolute', left: '-0.75rem', top: '18%', bottom: '18%', width: '3px', borderRadius: '0 2px 2px 0', background: '#B18B5E' }} />}
-                    <div style={{ width: '27px', height: '27px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    {isActive && <div style={{ position: 'absolute', left: activeModule === 'communication' ? '0' : '-0.75rem', top: '18%', bottom: '18%', width: activeModule === 'communication' ? '4px' : '3px', borderRadius: '0 4px 4px 0', background: activeModule === 'communication' ? '#C89A63' : '#26282C' }} />}
+                    <div style={{ width: '27px', height: '27px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: isActive && activeModule === 'communication' ? '#1F2022' : 'inherit', position:'relative' }}>
                       {item.icon}
+                      {isMaintenance && (
+                        <span style={{ position:'absolute', top:'-3px', right:'-3px', width:'8px', height:'8px', borderRadius:'50%', background:'#F59E0B', border:'1.5px solid #26282C' }} />
+                      )}
                     </div>
-                    {sidebarOpen && <span style={{ flex: 1, whiteSpace: 'nowrap' }}>{item.label}</span>}
+                    {isNavExpanded && (
+                      <span style={{ flex: 1, whiteSpace: 'nowrap', display:'flex', alignItems:'center', gap:'5px' }}>
+                        {item.label}
+                        {isMaintenance && <span style={{ fontSize:'9px', background:'rgba(245,158,11,0.25)', color:'#F59E0B', padding:'1px 5px', borderRadius:'4px', fontWeight:700, letterSpacing:'0.06em' }}>MAINT.</span>}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </nav>
 
             {/* User Footer */}
-            <div style={{ padding: sidebarOpen ? '0.875rem' : '0.6rem', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: sidebarOpen ? 'flex-start' : 'center', gap: '0.6rem', marginBottom: '10px' }}>
+            <div style={{ padding: isNavExpanded ? '0.875rem' : '0.6rem', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: isNavExpanded ? 'flex-start' : 'center', gap: '0.6rem', marginBottom: '10px' }}>
                 <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid rgba(255,255,255,0.2)' }}>
                   <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#ffffff' }}>
                     {(user.profile?.full_name || user.username || 'U')[0].toUpperCase()}
                   </span>
                 </div>
-                {sidebarOpen && (
+                {isNavExpanded && (
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: '3px' }}>
                       {user.profile?.full_name || user.username}
@@ -1190,7 +1362,7 @@ function App() {
                   <polyline points="16 17 21 12 16 7" />
                   <line x1="21" y1="12" x2="9" y2="12" />
                 </svg>
-                {sidebarOpen && 'Sign Out'}
+                {isNavExpanded && 'Sign Out'}
               </button>
             </div>
           </aside>
@@ -1200,14 +1372,14 @@ function App() {
 
 
 
-            <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 32px', flexShrink: 0 }}>
+            <div style={{ position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 32px', flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                 <button
                   onClick={() => setSidebarOpen(o => !o)}
                   title={sidebarOpen ? 'Collapse menu' : 'Expand menu'}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '8px', background: '#2E3135', border: '1px solid #2E3135', color: '#FFFFFF', cursor: 'pointer', flexShrink: 0 }}
-                  onMouseEnter={e => { e.currentTarget.style.background = '#3A3D42'; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = '#2E3135'; }}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '8px', background: '#26282C', border: '1px solid #26282C', color: '#FFFFFF', cursor: 'pointer', flexShrink: 0 }}
+                  onMouseEnter={e => { e.currentTarget.style.background = '#34373C'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = '#26282C'; }}
                 >
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <line x1="4" y1="7" x2="20" y2="7" />
@@ -1216,12 +1388,15 @@ function App() {
                   </svg>
                 </button>
                 {activeTab !== 'resume_dashboard' && (
-                  <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#2E3135' }}>
+                  <span style={{ fontWeight: 800, fontSize: '0.85rem', color: '#2E3135' }}>
                     {getWorkspaceTitle()}
                   </span>
                 )}
               </div>
-              {renderNotificationBell()}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                {renderSwitchUserDropdown()}
+                {renderNotificationBell()}
+              </div>
             </div>
             <div style={{ position: 'relative', zIndex: 1, flex: 1, overflowY: 'auto' }}>
               <Suspense fallback={<SuspenseFallback />}>
@@ -1235,30 +1410,31 @@ function App() {
     }
 
     return (
-      <div className="theme-light premium-hub-shell" style={{ background: '#F8F3EA', minHeight: '100vh', display: 'flex', flexDirection: 'column', color: '#2F3E46', fontFamily: "'Inter', sans-serif" }}>
+      <div className="theme-light premium-hub-shell" style={{ background: '#F8F3EA', minHeight: '100vh', display: 'flex', flexDirection: 'column', color: '#2F3E46', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
         {isHubView ? (
-          <header className="premium-hub-header" style={{ background: '#FFFFFF', borderBottom: '1px solid rgba(15, 118, 110, 0.08)', padding: '1.25rem 2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 20px rgba(15, 118, 110, 0.02)' }}>
+          <header className="premium-hub-header" style={{ position: 'relative', zIndex: 10, background: '#FFFFFF', borderBottom: '1px solid rgba(38, 40, 44, 0.08)', padding: '1.25rem 2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 20px rgba(38, 40, 44, 0.02)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <svg viewBox="0 0 64 64" fill="none" style={{ width: '36px', height: '36px' }}>
-                <circle cx="32" cy="32" r="28" stroke="#0F766E" strokeWidth="2.5" />
-                <path d="M22 36C22 28 26 24 32 24C38 24 42 28 42 36" stroke="#0F766E" strokeWidth="3" />
-                <circle cx="32" cy="36" r="2" fill="#0F766E" />
+                <circle cx="32" cy="32" r="28" stroke="#26282C" strokeWidth="2.5" />
+                <path d="M22 36C22 28 26 24 32 24C38 24 42 28 42 36" stroke="#26282C" strokeWidth="3" />
+                <circle cx="32" cy="36" r="2" fill="#26282C" />
               </svg>
-              <span style={{ fontWeight: 900, fontSize: '1.3rem', color: '#0F766E', letterSpacing: '-0.02em' }}>Learn2Lead AI</span>
+              <span style={{ fontWeight: 900, fontSize: '1.3rem', color: '#26282C', letterSpacing: '-0.02em' }}>Learn2Lead AI</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#2F3E46', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#2F3E46', textTransform: 'uppercase' }}>
                   {user.profile?.full_name || user.username}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#5C6E6D', fontWeight: 700 }}>
                   {getDepartmentFromRegisterNumber(user.profile?.register_number)}
                 </div>
               </div>
+              {renderSwitchUserDropdown()}
               {renderNotificationBell()}
               <button
                 onClick={handleLogout}
-                style={{ border: '1px solid #EF4444', color: '#EF4444', padding: '0.5rem 1.25rem', borderRadius: '10px', background: 'transparent', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ border: '1px solid #EF4444', color: '#EF4444', padding: '0.4rem 1rem', borderRadius: '10px', background: 'transparent', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s' }}
                 onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; }}
                 onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
               >
@@ -1267,12 +1443,12 @@ function App() {
             </div>
           </header>
         ) : (
-          <div style={{ background: '#FFFFFF', borderBottom: '1px solid rgba(15, 118, 110, 0.08)', height: '64px', padding: '0 2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 20px rgba(15, 118, 110, 0.02)' }}>
+          <div style={{ position: 'relative', zIndex: 10, background: '#FFFFFF', borderBottom: '1px solid rgba(38, 40, 44, 0.08)', height: '64px', padding: '0 2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 20px rgba(38, 40, 44, 0.02)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               <button
                 onClick={() => setActiveTab('welcome')}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: '#FFFFFF', border: '1px solid rgba(15, 118, 110, 0.15)', padding: '0.5rem 1rem', borderRadius: '10px', fontWeight: 800, cursor: 'pointer', color: '#0F766E', fontSize: '0.85rem', transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(15, 118, 110, 0.05)'; }}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: '#FFFFFF', border: '1px solid rgba(38, 40, 44, 0.15)', padding: '0.5rem 1rem', borderRadius: '10px', fontWeight: 800, cursor: 'pointer', color: '#26282C', fontSize: '0.85rem', transition: 'all 0.2s' }}
+                onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(38, 40, 44, 0.05)'; }}
                 onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#FFFFFF'; }}
               >
                 ← Back to Hub
@@ -1281,11 +1457,11 @@ function App() {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               {activeModule === 'communication' && (
-                <div style={{ background: '#FEF3C7', border: '1px solid #FDE68A', color: '#D97706', padding: '0.4rem 0.85rem', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 800, fontSize: '0.8rem' }}>
+                <div style={{ background: '#FEF3C7', border: '1px solid #FDE68A', color: '#D97706', padding: '0.4rem 0.85rem', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 800, fontSize: '0.75rem' }}>
                   🔥 Streak: {streak}d
                 </div>
               )}
-              <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#059669', padding: '0.4rem 0.85rem', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 800, fontSize: '0.8rem' }}>
+              <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#059669', padding: '0.4rem 0.85rem', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 800, fontSize: '0.75rem' }}>
                 ⚡ Level {level}
               </div>
               {renderNotificationBell()}
@@ -1295,181 +1471,128 @@ function App() {
 
         <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           {isHubView ? (
-            <div className="premium-hub-content" style={{ padding: '1.5rem 1.25rem', maxWidth: '1100px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
-              {/* Banner */}
-              <div className="premium-hub-hero" style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem', position: 'relative' }}>
-                {/* Mountain peak background graphic */}
-                <svg viewBox="0 0 500 220" className="premium-hub-hero-mountain">
-                  <defs>
-                    <linearGradient id="mountainHighlight" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#80CBC4" />
-                      <stop offset="40%" stopColor="#26A69A" />
-                      <stop offset="100%" stopColor="#00695C" />
-                    </linearGradient>
-                    <linearGradient id="mountainShadow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#005B52" />
-                      <stop offset="100%" stopColor="#00332E" />
-                    </linearGradient>
-                    <linearGradient id="fogGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#FAF5EE" stopOpacity="0" />
-                      <stop offset="30%" stopColor="#FAF5EE" stopOpacity="0.4" />
-                      <stop offset="100%" stopColor="#FAF5EE" stopOpacity="1" />
-                    </linearGradient>
-                  </defs>
+            <div className="premium-hub-content" style={{ padding: '2rem', maxWidth: '1440px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+              {/* Hero Section */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2.5rem', flexWrap: 'wrap', gap: '2rem' }}>
 
-                  {/* Peak 4 (Leftmost, lowest, back) */}
-                  <path d="M 100 220 C 125 200, 155 170, 180 150 Q 176 185, 172 220 Z" fill="url(#mountainHighlight)" />
-                  <path d="M 180 150 C 200 170, 220 195, 240 220 L 172 220 Q 176 185, 180 150 Z" fill="url(#mountainShadow)" />
-
-                  {/* Peak 3 (Mid-left, back) */}
-                  <path d="M 150 220 C 180 190, 215 155, 250 120 Q 245 170, 240 220 Z" fill="url(#mountainHighlight)" />
-                  <path d="M 250 120 C 275 150, 300 185, 320 220 L 240 220 Q 245 170, 250 120 Z" fill="url(#mountainShadow)" />
-
-                  {/* Peak 2 (Mid-right, midground) */}
-                  <path d="M 210 220 C 245 175, 285 130, 320 80 Q 312 150, 305 220 Z" fill="url(#mountainHighlight)" />
-                  <path d="M 320 80 C 345 130, 375 175, 400 220 L 305 220 Q 312 150, 320 80 Z" fill="url(#mountainShadow)" />
-
-                  {/* Peak 1 (Rightmost, highest, foreground) */}
-                  <path d="M 280 220 C 320 160, 360 100, 400 35 Q 392 127, 385 220 Z" fill="url(#mountainHighlight)" />
-                  <path d="M 400 35 C 425 90, 455 155, 480 220 L 385 220 Q 392 127, 400 35 Z" fill="url(#mountainShadow)" />
-
-                  {/* Flagpole on Peak 1 */}
-                  <line x1="400" y1="35" x2="400" y2="8" stroke="#004D40" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="400" cy="8" r="1.5" fill="#004D40" />
-
-                  {/* Flag on Peak 1 */}
-                  <path d="M 400 8 C 410 6, 418 12, 428 8 L 428 20 C 418 24, 410 18, 400 20 Z" fill="#00796B" />
-
-                  {/* Mist Overlay at the bottom */}
-                  <rect x="0" y="150" width="500" height="70" fill="url(#fogGrad)" />
-                </svg>
-
-                {/* Hero Content layout */}
-                <div className="premium-hub-hero-container">
-                  {/* Left Column: Welcome & Target Role */}
-                  <div className="premium-hub-hero-left">
-                    <div>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.12em', color: '#0F766E', display: 'block', marginBottom: '0.5rem' }}>SDE Placement Readiness Hub</span>
-                      <h2 style={{ fontSize: '1.75rem', fontWeight: 900, color: '#044E49', margin: '0 0 0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        Welcome back, {user.profile?.full_name || user.username}!{' '}
-                        <span
-                          onClick={handleOpenHubProfileModal}
-                          style={{ cursor: 'pointer', display: 'inline-block', transition: 'transform 0.2s' }}
-                          onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
-                          onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-                          title="Click to edit profile"
-                        >
-                          👋
-                        </span>
-                      </h2>
-                      <p style={{ margin: 0, color: '#4A5568', fontSize: '0.85rem', fontWeight: 500, lineHeight: 1.5 }}>
-                        Track your milestones, prepare resumes, and polish your communication skills.
-                      </p>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: '#FAF6EE', borderRadius: '9999px', padding: '5px 8px 5px 5px', border: '1px solid rgba(15, 118, 110, 0.08)', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', width: 'fit-content' }}>
-                      <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#0F766E', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', flexShrink: 0 }}>
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="12" r="9" />
-                          <circle cx="12" cy="12" r="5" />
-                          <circle cx="12" cy="12" r="1" fill="currentColor" />
-                          <line x1="12" y1="1" x2="12" y2="3" />
-                          <line x1="12" y1="21" x2="12" y2="23" />
-                          <line x1="1" y1="12" x2="3" y2="12" />
-                          <line x1="21" y1="12" x2="23" y2="12" />
-                        </svg>
-                      </div>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2D3748', whiteSpace: 'nowrap' }}>
-                        Target Role: <span style={{ color: '#0F766E', fontWeight: 800 }}>{user.profile?.target_role || 'Not set'}</span>
-                      </span>
-
-                      <div style={{ width: '1px', height: '14px', background: 'rgba(15, 118, 110, 0.15)', flexShrink: 0 }} />
-
-                      <button
-                        onClick={handleOpenHubProfileModal}
-                        title="Edit Target Role"
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: '4px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          borderRadius: '50%',
-                          color: '#0F766E',
-                          transition: 'background-color 0.2s, transform 0.2s',
-                          width: '24px',
-                          height: '24px',
-                          flexShrink: 0
-                        }}
-                        onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(15, 118, 110, 0.08)'; e.currentTarget.style.transform = 'scale(1.1)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; }}
-                      >
-                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                          <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Middle Column: Metrics + Button */}
-                  <div className="premium-hub-hero-right">
-                    {/* Metrics Section */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                      {[
-                        {
-                          label: 'READINESS INDEX', val: `${overallReadiness}%`, pct: overallReadiness,
-                          icon: (
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0F766E" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M3 17l6-6 4 4 7-8" /><path d="M15 7h5v5" />
-                            </svg>
-                          ),
-                        },
-                        {
-                          label: 'CURRENT LEVEL', val: `${level}`, pct: 100,
-                          icon: (
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0F766E" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z" />
-                            </svg>
-                          ),
-                        },
-                        {
-                          label: 'STREAK FLAME', val: `${streak}d`, pct: 100,
-                          icon: (
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0F766E" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M12 2c1.5 3-2 5-2 8a4 4 0 0 0 8 0c1 1.5 1 3.5 1 4.5a7 7 0 1 1-14 0C5 10 9 8 12 2Z" />
-                            </svg>
-                          ),
-                        },
-                      ].map((m, i) => (
-                        <div key={m.label} className="analytics-metric-card" style={{ animationDelay: `${i * 0.08}s` }}>
-                          <div className="analytics-metric-icon-ring" style={{ '--pct': m.pct }}>
-                            {m.icon}
-                          </div>
-                          <div className="analytics-metric-value">{m.val}</div>
-                          <div className="analytics-metric-label">{m.label}</div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Button */}
-                    <button
-                      onClick={() => setActiveTab('roadmap')}
-                      style={{ background: '#0F766E', color: '#FFFFFF', border: 'none', padding: '0.75rem 1.6rem', borderRadius: '12px', fontWeight: 800, cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 12px rgba(15, 118, 110, 0.15)', transition: 'all 0.2s', fontFamily: 'inherit' }}
-                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#0D615B'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#0F766E'; e.currentTarget.style.transform = 'translateY(0)'; }}
+                {/* Left: Welcome & Target Role */}
+                <div style={{ flex: 1, minWidth: '320px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.12em', color: '#6F6F6F', display: 'block', marginBottom: '0.5rem' }}>SDE Placement Readiness Hub</span>
+                  <h2 style={{ fontSize: '2.2rem', fontWeight: 900, color: '#1F2022', margin: '0 0 0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', letterSpacing: '-0.03em' }}>
+                    Welcome back, {user.profile?.full_name || user.username}!{' '}
+                    <span
+                      onClick={handleOpenHubProfileModal}
+                      style={{ cursor: 'pointer', display: 'inline-block', transition: 'transform 0.2s' }}
+                      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
+                      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                      title="Click to edit profile"
                     >
-                      <span>View SDE Placement Roadmap</span>
-                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M5 12h14M12 5l7 7-7 7" />
+                      👋
+                    </span>
+                  </h2>
+                  <p style={{ margin: '0 0 1.25rem', color: '#6F6F6F', fontSize: '0.85rem', fontWeight: 500, lineHeight: 1.5 }}>
+                    Track your milestones, prepare resumes, and polish your communication skills.
+                  </p>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: '#FFFFFF', borderRadius: '9999px', padding: '6px 10px 6px 6px', border: '1px solid #ECE5DD', boxShadow: '0 4px 12px rgba(0,0,0,0.03)', width: 'fit-content' }}>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#1F2022', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', flexShrink: 0 }}>
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="5" />
+                        <circle cx="12" cy="12" r="1" fill="currentColor" />
+                        <line x1="12" y1="1" x2="12" y2="3" />
+                        <line x1="12" y1="21" x2="12" y2="23" />
+                        <line x1="1" y1="12" x2="3" y2="12" />
+                        <line x1="21" y1="12" x2="23" y2="12" />
+                      </svg>
+                    </div>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#6F6F6F', whiteSpace: 'nowrap' }}>
+                      Target Role: <span style={{ color: '#1F2022', fontWeight: 800 }}>{user.profile?.target_role || 'Not set'}</span>
+                    </span>
+                    <div style={{ width: '1px', height: '16px', background: '#ECE5DD', margin: '0 4px' }} />
+                    <button
+                      onClick={handleOpenHubProfileModal}
+                      title="Edit Target Role"
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6F6F6F', transition: 'color 0.2s' }}
+                      onMouseEnter={e => { e.currentTarget.style.color = '#1F2022'; }}
+                      onMouseLeave={e => { e.currentTarget.style.color = '#6F6F6F'; }}
+                    >
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                       </svg>
                     </button>
                   </div>
+                </div>
 
-                  {/* Spacer for mountain graphics (prevent overlaps on desktop) */}
-                  <div className="premium-hub-hero-spacer" />
+                {/* Right: Stats Bar & Button */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '1rem' }}>
+
+                  {/* Horizontal Stats Bar */}
+                  <div style={{ background: '#26282C', borderRadius: '22px', display: 'flex', alignItems: 'center', padding: '1rem 2rem', gap: '2.5rem', boxShadow: '0 12px 32px rgba(38, 40, 44, 0.15)' }}>
+
+                    {/* Readiness Index */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{ position: 'relative', width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <svg viewBox="0 0 36 36" style={{ position: 'absolute', width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
+                          <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+                          <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#C89A63" strokeWidth="3" strokeDasharray={`${overallReadiness}, 100`} style={{ transition: 'stroke-dasharray 1s ease-out' }} />
+                        </svg>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ position: 'relative', zIndex: 1 }}>
+                          <path d="M3 17l6-6 4 4 7-8" /><path d="M15 7h5v5" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div style={{ color: '#FFFFFF', fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.1 }}>{overallReadiness}%</div>
+                        <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.65rem', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase' }}>Readiness Index</div>
+                      </div>
+                    </div>
+
+                    <div style={{ width: '1px', height: '36px', background: 'rgba(255,255,255,0.1)' }} />
+
+                    {/* Level */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(200, 154, 99, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#C89A63" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div style={{ color: '#FFFFFF', fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.1 }}>{level}</div>
+                        <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.65rem', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase' }}>Current Level</div>
+                      </div>
+                    </div>
+
+                    <div style={{ width: '1px', height: '36px', background: 'rgba(255,255,255,0.1)' }} />
+
+                    {/* Streak */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(200, 154, 99, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#C89A63" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M12 2c1.5 3-2 5-2 8a4 4 0 0 0 8 0c1 1.5 1 3.5 1 4.5a7 7 0 1 1-14 0C5 10 9 8 12 2Z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div style={{ color: '#FFFFFF', fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.1 }}>{streak}d</div>
+                        <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.65rem', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase' }}>Streak Flame</div>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* Roadmap Button */}
+                  <button
+                    onClick={() => setActiveTab('roadmap')}
+                    style={{ background: '#26282C', color: '#FFFFFF', border: 'none', padding: '0.85rem 1.75rem', borderRadius: '14px', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 8px 24px rgba(38, 40, 44, 0.2)', transition: 'all 0.2s', fontFamily: 'inherit' }}
+                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#3B4046'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#26282C'; e.currentTarget.style.transform = 'translateY(0)'; }}
+                  >
+                    <span>View SDE Placement Roadmap</span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                  </button>
+
                 </div>
               </div>
 
@@ -1484,16 +1607,16 @@ function App() {
                     style={{ background: '#FFFFFF', borderRadius: '16px', padding: '1.75rem', width: '100%', maxWidth: '640px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                      <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 900, color: '#0F766E' }}>Edit Personal Information</h3>
+                      <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 900, color: '#26282C' }}>Edit Personal Information</h3>
                       <button onClick={() => setShowHubProfileModal(false)} style={{ background: 'none', border: 'none', fontSize: '1.3rem', cursor: 'pointer', color: '#5C6E6D', lineHeight: 1 }}>&times;</button>
                     </div>
 
                     <form onSubmit={handleProfileUpdate}>
                       {updateSuccessMsg && (
-                        <div style={{ background: '#ECFDF5', color: '#059669', padding: '0.6rem 0.9rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.85rem', marginBottom: '1rem' }}>{updateSuccessMsg}</div>
+                        <div style={{ background: '#F8F3EA', color: '#C89A63', padding: '0.6rem 0.9rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.85rem', marginBottom: '1rem', border: '1px solid #EFE2D0' }}>{updateSuccessMsg}</div>
                       )}
 
-                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#2F3E46', marginBottom: '0.35rem' }}>Full Name</label>
+                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#2F3E46', marginBottom: '0.35rem' }}>Full Name</label>
                       <input
                         type="text"
                         name="full_name"
@@ -1501,33 +1624,33 @@ function App() {
                         value={profileForm.full_name}
                         onChange={handleProfileFormChange}
                         placeholder="e.g. Harish S"
-                        style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(15,118,110,0.2)', fontSize: '0.9rem', marginBottom: '1rem' }}
+                        style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #ECE5DD', fontSize: '0.85rem', marginBottom: '1rem', background: '#F7F3ED', color: '#1F2022' }}
                       />
 
-                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#2F3E46', marginBottom: '0.35rem' }}>Target Role</label>
+                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#2F3E46', marginBottom: '0.35rem' }}>Target Role</label>
                       <input
                         type="text"
                         value={selectedRoles.join(', ')}
                         onChange={(e) => setSelectedRoles(e.target.value.split(',').map(r => r.trim()).filter(Boolean))}
                         placeholder="e.g. Software Engineer, AI / ML Engineer"
-                        style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(15,118,110,0.2)', fontSize: '0.9rem', marginBottom: '1rem' }}
+                        style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #ECE5DD', fontSize: '0.85rem', marginBottom: '1rem', background: '#F7F3ED', color: '#1F2022' }}
                       />
 
-                      <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#2F3E46', marginBottom: '0.35rem' }}>Career Goal</label>
+                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#2F3E46', marginBottom: '0.35rem' }}>Career Goal</label>
                       <textarea
                         rows="3"
                         name="career_goal"
                         value={profileForm.career_goal}
                         onChange={handleProfileFormChange}
                         placeholder="e.g. Proactive Software Engineer passionate about AI-driven web applications..."
-                        style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(15,118,110,0.2)', fontSize: '0.9rem', marginBottom: '1.25rem', resize: 'vertical', fontFamily: 'inherit' }}
+                        style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #ECE5DD', fontSize: '0.85rem', marginBottom: '1.25rem', resize: 'vertical', fontFamily: 'inherit', background: '#F7F3ED', color: '#1F2022' }}
                       />
 
                       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                        <button type="button" onClick={() => setShowHubProfileModal(false)} style={{ background: 'transparent', border: '1px solid rgba(15,118,110,0.2)', color: '#5C6E6D', padding: '0.55rem 1.1rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}>
+                        <button type="button" onClick={() => setShowHubProfileModal(false)} style={{ background: '#FFFFFF', border: '1px solid #ECE5DD', color: '#6F6F6F', padding: '0.55rem 1.1rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}>
                           Cancel
                         </button>
-                        <button type="submit" disabled={isUpdating} style={{ background: '#0F766E', color: '#FFFFFF', border: 'none', padding: '0.55rem 1.3rem', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', cursor: isUpdating ? 'not-allowed' : 'pointer', opacity: isUpdating ? 0.7 : 1 }}>
+                        <button type="submit" disabled={isUpdating} style={{ background: '#26282C', color: '#FFFFFF', border: 'none', padding: '0.55rem 1.3rem', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', cursor: isUpdating ? 'not-allowed' : 'pointer', opacity: isUpdating ? 0.7 : 1 }}>
                           {isUpdating ? 'Saving...' : 'Save Changes'}
                         </button>
                       </div>
@@ -1536,59 +1659,54 @@ function App() {
                 </div>
               )}
 
-              {/* Grid Cards — redesigned */}
-              <div className="premium-hub-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem' }}>
+              {/* Grid Cards — redesigned (Cards Section) */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '2rem' }}>
 
                 {/* CARD A: Resume Intelligence */}
-                <div className="hub-module-card" style={{
-                  position: 'relative',
-                  overflow: 'hidden',
-                  background: 'linear-gradient(150deg, #e8f5f2 0%, #cfe9e3 55%, #bfe2da 100%)',
+                <div style={{
+                  background: 'linear-gradient(135deg, #FFFBF8 0%, #FEF9F6 40%, #FBF7F3 70%, #F4EFEA 100%)',
                   borderRadius: '28px',
-                  border: '1px solid rgba(15, 118, 110, 0.12)',
+                  border: '1px solid #ECE5DD',
                   display: 'flex',
-                  flexDirection: 'column',
-                  boxShadow: '0 10px 30px rgba(15, 118, 110, 0.08)',
-                  transition: 'all 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
-                  padding: '2rem 2rem 2.5rem',
+                  boxShadow: '0 15px 45px rgba(0,0,0,0.03)',
+                  transition: 'all 0.2s ease',
+                  padding: '1.75rem 1.5rem',
                   boxSizing: 'border-box',
-                  minHeight: '460px'
+                  minHeight: '320px',
+                  position: 'relative'
                 }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-5px)'; e.currentTarget.style.boxShadow = '0 18px 44px rgba(15, 118, 110, 0.16)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 10px 30px rgba(15, 118, 110, 0.08)'; }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 20px 50px rgba(0,0,0,0.06)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 15px 45px rgba(0,0,0,0.03)'; }}
                 >
-                  {/* Decorative curved waves */}
-                  <svg viewBox="0 0 400 460" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
-                    <path d="M 80 -20 C 200 100, 200 300, 60 480" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="1.5" />
-                    <path d="M 140 -20 C 260 110, 260 320, 120 480" fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth="1.5" />
-                    <path d="M 300 500 C 230 400, 260 220, 400 140" fill="none" stroke="rgba(15,118,110,0.16)" strokeWidth="1.5" />
-                    <path d="M 340 500 C 270 400, 300 230, 420 150" fill="none" stroke="rgba(15,118,110,0.09)" strokeWidth="1.5" />
-                    <circle cx="330" cy="40" r="70" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="1.2" />
-                    <circle cx="330" cy="40" r="95" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
-                  </svg>
-                  {/* Decorative bubbles */}
-                  <div style={{ position: 'absolute', width: '210px', height: '210px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.55), rgba(255,255,255,0) 70%)', top: '-90px', right: '-60px', pointerEvents: 'none' }} />
-                  <div style={{ position: 'absolute', width: '140px', height: '140px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(15,118,110,0.14), rgba(15,118,110,0) 70%)', bottom: '-50px', left: '10%', pointerEvents: 'none' }} />
-                  <div style={{ position: 'absolute', width: '14px', height: '14px', borderRadius: '50%', background: 'rgba(255,255,255,0.7)', top: '18%', right: '30%', pointerEvents: 'none' }} />
-                  <div style={{ position: 'absolute', width: '9px', height: '9px', borderRadius: '50%', background: 'rgba(255,255,255,0.55)', bottom: '16%', right: '10%', pointerEvents: 'none' }} />
+                  
+                  <button 
+                    onClick={() => { setActiveModule('resume'); setActiveTab('resume_dashboard'); }}
+                    style={{ position: 'absolute', top: '1.75rem', right: '1.5rem', background: '#26282C', color: '#FFFFFF', border: 'none', padding: '0.4rem 1rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', zIndex: 10, display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(38,40,44,0.2)' }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.backgroundColor = '#1F2022'; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = '#26282C'; }}
+                  >
+                    Enter Now
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                  </button>
 
-                  <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#0F766E', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem', boxShadow: '0 6px 16px rgba(15,118,110,0.3)' }}>
-                      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                        <polyline points="14 2 14 8 20 8" />
-                        <line x1="16" y1="13" x2="8" y2="13" />
-                        <line x1="16" y1="17" x2="8" y2="17" />
-                      </svg>
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', zIndex: 2 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
+                      <div style={{ width: '40px', height: '40px', borderRadius: '14px', background: '#C89A63', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                          <line x1="16" y1="13" x2="8" y2="13" />
+                          <line x1="16" y1="17" x2="8" y2="17" />
+                        </svg>
+                      </div>
+                      <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.15rem', color: '#1F2022', letterSpacing: '-0.02em' }}>Resume Intelligence</h3>
                     </div>
 
-                    <h3 style={{ margin: '0 0 10px', fontWeight: 900, fontSize: '1.5rem', color: '#044E49', letterSpacing: '-0.02em' }}>Resume Intelligence</h3>
-                    <p style={{ margin: '0 0 1.5rem', color: '#3F5350', fontSize: '0.85rem', fontWeight: 500, lineHeight: 1.6, maxWidth: '78%' }}>
+                    <p style={{ margin: '0 0 1.25rem', color: '#6F6F6F', fontSize: '0.85rem', fontWeight: 500, lineHeight: 1.5, maxWidth: '90%' }}>
                       Evaluate your resume against top industry standards and build ATS-optimised resumes that get noticed.
                     </p>
 
-                    {/* Tags / Subfeatures */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '1.5rem', maxWidth: '78%' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '240px' }}>
                       {[
                         { icon: '🔍', label: 'ATS Analysis', tab: 'resume_analysis' },
                         { icon: '📝', label: 'Resume Builder', tab: 'resume_builder' },
@@ -1599,107 +1717,100 @@ function App() {
                           key={f.label}
                           onClick={() => { setActiveModule('resume'); setActiveTab(f.tab); }}
                           style={{
-                            display: 'flex', alignItems: 'center', gap: '7px',
-                            background: 'rgba(255,255,255,0.7)',
-                            border: 'none',
-                            borderRadius: '999px', padding: '8px 16px', cursor: 'pointer',
-                            transition: 'all 0.2s', fontFamily: 'inherit', fontSize: '0.78rem',
-                            fontWeight: 700, color: '#044E49', boxShadow: '0 2px 8px rgba(15,118,110,0.06)'
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            background: '#FFFFFF',
+                            border: '1px solid #ECE5DD',
+                            borderRadius: '12px', padding: '0.5rem 1rem', cursor: 'pointer',
+                            transition: 'all 0.2s', fontFamily: 'inherit',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.02)', width: '100%'
                           }}
-                          onMouseEnter={e => { e.currentTarget.style.background = '#FFFFFF'; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; }}
+                          onMouseEnter={e => { e.currentTarget.style.background = '#F7F3ED'; e.currentTarget.style.borderColor = '#EFE2D0'; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.borderColor = '#ECE5DD'; }}
                         >
-                          <span style={{ fontSize: '0.9rem' }}>{f.icon}</span>
-                          <span>{f.label}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                            <span style={{ fontSize: '1rem' }}>{f.icon}</span>
+                            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1F2022' }}>{f.label}</span>
+                          </div>
+                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1F2022" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="9 18 15 12 9 6" />
+                          </svg>
                         </button>
                       ))}
                     </div>
-
-                    {/* Open Button */}
-                    <button
-                      onClick={() => { setActiveModule('resume'); setActiveTab('resume_dashboard'); }}
-                      style={{
-                        background: '#0F766E', color: '#FFFFFF', border: 'none',
-                        padding: '1rem 1.75rem', borderRadius: '9999px', fontWeight: 800,
-                        fontSize: '0.9rem', cursor: 'pointer', width: '100%', maxWidth: '340px', marginTop: 'auto',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                        boxShadow: '0 8px 20px rgba(15, 118, 110, 0.3)', transition: 'all 0.2s', fontFamily: 'inherit'
-                      }}
-                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#0D615B'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#0F766E'; e.currentTarget.style.transform = 'translateY(0)'; }}
-                    >
-                      <span>Open</span>
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M5 12h14M12 5l7 7-7 7" />
-                      </svg>
-                    </button>
                   </div>
 
-                  {/* Floating illustration, bottom-right inset */}
-                  <img src={resumeIllustration} alt="Resume Intelligence" style={{ position: 'absolute', right: '1.5rem', bottom: '5.5rem', width: '150px', height: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 14px 22px rgba(15,118,110,0.28))', transform: 'rotate(-2deg)' }} />
+                  {/* Right Side Illustration */}
+                  <div style={{ position: 'absolute', right: '2rem', bottom: '2rem', width: '180px', height: '220px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 1 }}>
+                    <img src={resumeIllustration} alt="Resume Intelligence" style={{ position: 'relative', zIndex: 2, width: '160px', height: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 15px 30px rgba(0,0,0,0.1))', mixBlendMode: 'multiply' }} />
+                    {/* Sparkles */}
+                    <svg viewBox="0 0 24 24" width="24" height="24" style={{ position: 'absolute', top: '20px', left: '0px', color: '#C89A63' }} fill="currentColor">
+                      <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z" />
+                    </svg>
+                    <svg viewBox="0 0 24 24" width="16" height="16" style={{ position: 'absolute', top: '-10px', right: '20px', color: '#C89A63' }} fill="currentColor">
+                      <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z" />
+                    </svg>
+                  </div>
                 </div>
 
                 {/* CARD B: Communication Hub */}
-                <div className="hub-module-card" style={{
-                  position: 'relative',
-                  overflow: 'hidden',
-                  background: 'linear-gradient(150deg, #e9f4f2 0%, #d3e8e4 55%, #c3ddd8 100%)',
+                <div style={{
+                  background: 'linear-gradient(135deg, #FFFBF8 0%, #FEF9F6 40%, #FBF7F3 70%, #F4EFEA 100%)',
                   borderRadius: '28px',
-                  border: '1px solid rgba(15, 118, 110, 0.1)',
+                  border: '1px solid #ECE5DD',
                   display: 'flex',
-                  flexDirection: 'column',
-                  boxShadow: '0 10px 30px rgba(15, 118, 110, 0.07)',
-                  transition: 'all 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
-                  padding: '2rem 2rem 2.5rem',
+                  boxShadow: '0 15px 45px rgba(0,0,0,0.03)',
+                  transition: 'all 0.2s ease',
+                  padding: '1.75rem 1.5rem',
                   boxSizing: 'border-box',
-                  minHeight: '460px'
+                  minHeight: '320px',
+                  position: 'relative',
+                  overflow: 'hidden'
                 }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-5px)'; e.currentTarget.style.boxShadow = '0 18px 44px rgba(15, 118, 110, 0.14)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 10px 30px rgba(15, 118, 110, 0.07)'; }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 20px 50px rgba(0,0,0,0.06)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 15px 45px rgba(0,0,0,0.03)'; }}
                 >
-                  {/* Decorative curved waves */}
-                  <svg viewBox="0 0 400 460" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
-                    <path d="M 80 -20 C 200 100, 200 300, 60 480" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="1.5" />
-                    <path d="M 140 -20 C 260 110, 260 320, 120 480" fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth="1.5" />
-                    <path d="M 300 500 C 230 400, 260 220, 400 140" fill="none" stroke="rgba(15,118,110,0.16)" strokeWidth="1.5" />
-                    <path d="M 340 500 C 270 400, 300 230, 420 150" fill="none" stroke="rgba(15,118,110,0.09)" strokeWidth="1.5" />
-                    <circle cx="330" cy="40" r="70" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="1.2" />
-                    <circle cx="330" cy="40" r="95" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
-                  </svg>
-                  {/* Decorative bubbles */}
-                  <div style={{ position: 'absolute', width: '210px', height: '210px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.5), rgba(255,255,255,0) 70%)', top: '-90px', right: '-60px', pointerEvents: 'none' }} />
-                  <div style={{ position: 'absolute', width: '140px', height: '140px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(15,118,110,0.14), rgba(15,118,110,0) 70%)', bottom: '-50px', left: '10%', pointerEvents: 'none' }} />
-                  <div style={{ position: 'absolute', width: '14px', height: '14px', borderRadius: '50%', background: 'rgba(255,255,255,0.7)', top: '18%', right: '30%', pointerEvents: 'none' }} />
-                  <div style={{ position: 'absolute', width: '9px', height: '9px', borderRadius: '50%', background: 'rgba(255,255,255,0.55)', bottom: '16%', right: '10%', pointerEvents: 'none' }} />
+                  
+                  <button 
+                    onClick={() => { setActiveModule('communication'); setActiveTab('communication_dashboard'); }}
+                    style={{ position: 'absolute', top: '1.75rem', right: '1.5rem', background: '#26282C', color: '#FFFFFF', border: 'none', padding: '0.4rem 1rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', zIndex: 10, display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(38,40,44,0.2)' }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.backgroundColor = '#1F2022'; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = '#26282C'; }}
+                  >
+                    Enter Now
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                  </button>
 
-                  <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#0F766E', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem', boxShadow: '0 6px 16px rgba(15,118,110,0.3)' }}>
-                      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                      </svg>
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', zIndex: 2 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
+                      <div style={{ width: '40px', height: '40px', borderRadius: '14px', background: '#C89A63', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
+                      </div>
+                      <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.15rem', color: '#1F2022', letterSpacing: '-0.02em' }}>Communication Hub</h3>
                     </div>
 
-                    <h3 style={{ margin: '0 0 10px', fontWeight: 900, fontSize: '1.5rem', color: '#044E49', letterSpacing: '-0.02em' }}>Communication Hub</h3>
-                    <p style={{ margin: '0 0 1.25rem', color: '#3F5350', fontSize: '0.85rem', fontWeight: 500, lineHeight: 1.6, maxWidth: '78%' }}>
+                    <p style={{ margin: '0 0 1.25rem', color: '#6F6F6F', fontSize: '0.85rem', fontWeight: 500, lineHeight: 1.5, maxWidth: '90%' }}>
                       Hone your technical speaking and viva skills using interactive AI conversations and real-time feedback.
                     </p>
 
-                    {/* Stat pills */}
-                    <div style={{ display: 'flex', gap: '10px', marginBottom: '1.25rem' }}>
+                    <div style={{ display: 'flex', gap: '10px', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
                       {[
                         { icon: '🔥', val: `${streak}d`, label: 'STREAK' },
-                        { icon: '⚡', val: `${level}`, label: 'LEVEL' },
-                        { icon: '⭐', val: `${xp}`, label: 'XP' },
-                      ].map(s => (
-                        <div key={s.label} style={{ background: 'rgba(255,255,255,0.7)', borderRadius: '12px', padding: '7px 12px', textAlign: 'center', minWidth: '62px', boxShadow: '0 2px 8px rgba(15,118,110,0.06)' }}>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 900, color: '#044E49' }}>{s.icon} {s.val}</div>
-                          <div style={{ fontSize: '0.52rem', fontWeight: 800, color: '#3F5350', letterSpacing: '0.05em' }}>{s.label}</div>
+                        { icon: '⚡', val: `Level ${level}`, label: 'LEVEL' },
+                        { icon: '⭐', val: `${xp} XP`, label: 'XP' },
+                      ].map((s, idx) => (
+                        <div key={idx} style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid #ECE5DD', padding: '6px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.02)', minWidth: '60px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <span style={{ fontSize: '0.85rem' }}>{s.icon}</span>
+                            <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#1F2022' }}>{s.val}</span>
+                          </div>
+                          <span style={{ fontSize: '0.55rem', fontWeight: 700, color: '#6F6F6F', letterSpacing: '0.05em', marginTop: '2px' }}>{s.label}</span>
                         </div>
                       ))}
                     </div>
 
-                    {/* Tags / Subfeatures */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '1.5rem', maxWidth: '78%' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '240px' }}>
                       {[
                         { icon: '📅', label: 'Daily Challenge', tab: 'daily_challenge' },
                         { icon: '🗣️', label: 'Speak Analysis', tab: 'coaching' },
@@ -1710,49 +1821,44 @@ function App() {
                           key={f.label}
                           onClick={() => { setActiveModule('communication'); setActiveTab(f.tab); }}
                           style={{
-                            display: 'flex', alignItems: 'center', gap: '7px',
-                            background: 'rgba(255,255,255,0.7)',
-                            border: 'none',
-                            borderRadius: '999px', padding: '8px 16px', cursor: 'pointer',
-                            transition: 'all 0.2s', fontFamily: 'inherit', fontSize: '0.78rem',
-                            fontWeight: 700, color: '#044E49', boxShadow: '0 2px 8px rgba(15,118,110,0.06)'
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            background: '#FFFFFF',
+                            border: '1px solid #ECE5DD',
+                            borderRadius: '12px', padding: '0.5rem 1rem', cursor: 'pointer',
+                            transition: 'all 0.2s', fontFamily: 'inherit',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.02)', width: '100%'
                           }}
-                          onMouseEnter={e => { e.currentTarget.style.background = '#FFFFFF'; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.7)'; }}
+                          onMouseEnter={e => { e.currentTarget.style.background = '#F7F3ED'; e.currentTarget.style.borderColor = '#EFE2D0'; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.borderColor = '#ECE5DD'; }}
                         >
-                          <span style={{ fontSize: '0.9rem' }}>{f.icon}</span>
-                          <span>{f.label}</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                            <span style={{ fontSize: '1rem' }}>{f.icon}</span>
+                            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1F2022' }}>{f.label}</span>
+                          </div>
+                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1F2022" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="9 18 15 12 9 6" />
+                          </svg>
                         </button>
                       ))}
                     </div>
-
-                    {/* Open Button */}
-                    <button
-                      onClick={() => { setActiveModule('communication'); setActiveTab('communication_dashboard'); }}
-                      style={{
-                        background: '#0F766E', color: '#FFFFFF', border: 'none',
-                        padding: '1rem 1.75rem', borderRadius: '9999px', fontWeight: 800,
-                        fontSize: '0.9rem', cursor: 'pointer', width: '100%', maxWidth: '340px', marginTop: 'auto',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                        boxShadow: '0 8px 20px rgba(15, 118, 110, 0.3)', transition: 'all 0.2s', fontFamily: 'inherit'
-                      }}
-                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#0D615B'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#0F766E'; e.currentTarget.style.transform = 'translateY(0)'; }}
-                    >
-                      <span>Open</span>
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M5 12h14M12 5l7 7-7 7" />
-                      </svg>
-                    </button>
                   </div>
 
-                  {/* Floating illustration, bottom-right inset */}
-                  <img src={communicationIllustration} alt="Communication Hub" style={{ position: 'absolute', right: '1.5rem', bottom: '5.5rem', width: '150px', height: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 14px 22px rgba(15,118,110,0.24))', transform: 'rotate(2deg)' }} />
+                  {/* Right Side Illustration */}
+                  <div style={{ position: 'absolute', right: '0.5rem', bottom: '2rem', width: '200px', height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1, flexDirection: 'column' }}>
+                    {/* Sound Waves (Concentric Filled Circles in Beige) */}
+                    <div style={{ position: 'absolute', width: '200px', height: '200px', borderRadius: '50%', background: '#FBF7F3', opacity: 0.7, top: '-40px', right: '-40px' }} />
+                    <div style={{ position: 'absolute', width: '200px', height: '200px', borderRadius: '50%', background: '#FEF9F6', opacity: 0.9, top: '0px', right: '0px', boxShadow: '0 0 40px rgba(244, 239, 234, 0.5)' }} />
+                    <div style={{ position: 'absolute', width: '140px', height: '140px', borderRadius: '50%', background: '#F4EFEA', opacity: 0.5, top: '40px', right: '40px' }} />
+                    
+                    {/* Mic Image */}
+                    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
+                      <img src={communicationIllustration} alt="Communication Hub" style={{ position: 'relative', zIndex: 2, width: '150px', height: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 15px 30px rgba(0,0,0,0.15))', mixBlendMode: 'multiply' }} />
+                    </div>
+                  </div>
                 </div>
 
               </div>
-            </div>
-          ) : (
+            </div>) : (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
               <Suspense fallback={<SuspenseFallback />}>
                 {renderActiveWorkspace()}
@@ -1776,9 +1882,9 @@ function App() {
       <aside className="sidebar">
         <div className="sidebar-brand">
           <svg className="sidebar-logo-svg" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="28" stroke="#14B8A6" strokeWidth="2.5" />
-            <path d="M22 36C22 28 26 24 32 24C38 24 42 28 42 36" stroke="#14B8A6" strokeWidth="3" />
-            <circle cx="32" cy="36" r="2" fill="#14B8A6" />
+            <circle cx="32" cy="32" r="28" stroke="#C89B63" strokeWidth="2.5" />
+            <path d="M22 36C22 28 26 24 32 24C38 24 42 28 42 36" stroke="#C89B63" strokeWidth="3" />
+            <circle cx="32" cy="36" r="2" fill="#C89B63" />
           </svg>
           <span className="sidebar-title">Learn2Lead AI</span>
         </div>

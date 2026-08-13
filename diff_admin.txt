@@ -1,0 +1,475 @@
+﻿diff --git a/frontend/src/components/admin/AdminDashboard.jsx b/frontend/src/components/admin/AdminDashboard.jsx
+index 3bdb200..e9a9078 100644
+--- a/frontend/src/components/admin/AdminDashboard.jsx
++++ b/frontend/src/components/admin/AdminDashboard.jsx
+@@ -217,14 +217,14 @@ const BulkStudentUploadPanel = () => {
+   const [dragOver, setDragOver] = useState(false);
+   const [uploading, setUploading] = useState(false);
+   const [result, setResult] = useState(null);
+-  const [error, setError] = useState('');
+-  const token = localStorage.getItem('access_token') || localStorage.getItem('access');
++  const [uploadProgress, setUploadProgress] = useState(0);
++  const token = localStorage.getItem('access') || localStorage.getItem('access_token');
+ 
+   const handleFile = (f) => {
+     if (!f) return;
+     const ext = f.name.split('.').pop().toLowerCase();
+-    if (!['xlsx', 'xls'].includes(ext)) {
+-      setError('Only .xlsx or .xls files are accepted.');
++    if (!['xlsx', 'xls', 'csv'].includes(ext)) {
++      setError('Only .xlsx, .xls, or .csv files are accepted.');
+       return;
+     }
+     setFile(f);
+@@ -238,30 +238,51 @@ const BulkStudentUploadPanel = () => {
+     handleFile(e.dataTransfer.files[0]);
+   };
+ 
+-  const handleUpload = async () => {
+-    if (!file) { setError('Please select an Excel file first.'); return; }
++  const [error, setError] = useState('');
++
++  const handleUpload = () => {
++    if (!file) { setError('Please select a file first.'); return; }
+     setUploading(true);
++    setUploadProgress(0);
+     setError('');
+     setResult(null);
++
+     const formData = new FormData();
+     formData.append('excel_file', file);
+-    try {
+-      const res = await fetch(`${API_BASE}/api/admin/students/bulk-upload/`, {
+-        method: 'POST',
+-        headers: { Authorization: `Bearer ${token}` },
+-        body: formData,
+-      });
+-      const data = await res.json();
+-      if (!res.ok) {
+-        setError(data.detail || 'Upload failed.');
+-      } else {
+-        setResult(data);
+-        setFile(null);
++
++    const xhr = new XMLHttpRequest();
++    xhr.open('POST', `${API_BASE}/api/admin/students/bulk-upload/`);
++    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
++
++    xhr.upload.onprogress = (event) => {
++      if (event.lengthComputable) {
++        const percent = Math.round((event.loaded / event.total) * 100);
++        setUploadProgress(percent);
+       }
+-    } catch (e) {
+-      setError('Network error. Please try again.');
+-    }
+-    setUploading(false);
++    };
++
++    xhr.onload = () => {
++      setUploading(false);
++      setUploadProgress(100);
++      try {
++        const data = JSON.parse(xhr.responseText);
++        if (xhr.status >= 200 && xhr.status < 300) {
++          setResult(data);
++          setFile(null);
++        } else {
++          setError(data.detail || 'Upload failed.');
++        }
++      } catch (e) {
++        setError('Upload failed. Unexpected server response.');
++      }
++    };
++
++    xhr.onerror = () => {
++      setUploading(false);
++      setError('Network error occurred during upload.');
++    };
++
++    xhr.send(formData);
+   };
+ 
+   const downloadTemplate = () => {
+@@ -357,20 +378,32 @@ const BulkStudentUploadPanel = () => {
+             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+           </svg>
+           <p style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: '600', color: 'var(--mm-ink)' }}>
+-            {file ? file.name : 'Drag & drop your Excel file here'}
++            {file ? file.name : 'Drag & drop your Excel or CSV file here'}
+           </p>
+           <p style={{ margin: 0, fontSize: '12px', color: 'var(--mm-muted)' }}>
+-            {file ? `${(file.size / 1024).toFixed(1)} KB ┬╖ Click to change` : 'or click to browse ΓÇö .xlsx / .xls'}
++            {file ? `${(file.size / 1024).toFixed(1)} KB ┬╖ Click to change` : 'or click to browse ΓÇö .xlsx / .xls / .csv'}
+           </p>
+           <input
+             id="bulk-file-input"
+             type="file"
+-            accept=".xlsx,.xls"
++            accept=".xlsx,.xls,.csv"
+             style={{ display: 'none' }}
+             onChange={e => handleFile(e.target.files[0])}
+           />
+         </div>
+ 
++        {uploading && (
++          <div style={{ marginTop: '16px', background: 'var(--mm-canvas-soft)', padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--mm-line)' }}>
++            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: 'var(--mm-ink)', fontWeight: '600', marginBottom: '6px' }}>
++              <span>Uploading and processing...</span>
++              <strong>{uploadProgress}%</strong>
++            </div>
++            <div style={{ width: '100%', height: '8px', background: 'rgba(24, 49, 47, 0.08)', borderRadius: '4px', overflow: 'hidden' }}>
++              <div style={{ height: '100%', width: `${uploadProgress}%`, background: 'var(--mm-brand)', transition: 'width 0.15s ease-out' }}></div>
++            </div>
++          </div>
++        )}
++
+         {error && (
+           <div style={{ marginTop: '12px', padding: '10px 14px', borderRadius: '8px', background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.3)', color: '#DC2626', fontSize: '13px' }}>
+             {error}
+@@ -478,11 +511,119 @@ const BulkStudentUploadPanel = () => {
+     </div>
+   );
+ };
++// ΓöÇΓöÇ Module Control Panel ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
++const MODULE_DEFS = [
++  { key: 'resume_dashboard', label: 'Resume Dashboard', module: 'Resume Intelligence', icon: 'M3 11.5 12 4l9 7.5M5 10v10h14V10' },
++  { key: 'resume_analysis', label: 'ATS Analysis', module: 'Resume Intelligence', icon: 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z' },
++  { key: 'resume_builder', label: 'Resume Builder', module: 'Resume Intelligence', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-6M9 15h6' },
++  { key: 'communication_dashboard', label: 'Communication Dashboard', module: 'Communication Hub', icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' },
++  { key: 'daily_challenge', label: 'Daily Challenge', module: 'Communication Hub', icon: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v1a7 7 0 0 1-14 0v-1M12 19v3' },
++  { key: 'coaching', label: 'Speak Analysis', module: 'Communication Hub', icon: 'M23 6 13.5 15.5 8.5 10.5 1 18M17 6h6v6' },
++  { key: 'conversation_partner', label: 'AI Conversation', module: 'Communication Hub', icon: 'M17 8h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2v4l-4-4H9a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h8Z' },
++  { key: 'interviews', label: 'Mock Interviews', module: 'Communication Hub', icon: 'M2 6h14v12H2zM16 10l6-4v12l-6-4' },
++];
++const FLAG_CONFIG = {
++  visible: { label: 'Visible', color: '#059669', bg: '#D1FAE5', border: '#6EE7B7' },
++  maintenance: { label: 'Maintenance Page', color: '#D97706', bg: '#FEF3C7', border: '#FDE68A' },
++  hidden: { label: 'Hidden', color: '#DC2626', bg: '#FEE2E2', border: '#FECACA' },
++};
+ 
+-const AdminDashboard = ({ activeSection, onNavigate }) => {
++const ModuleControlPanel = ({ moduleFlags, setModuleFlags }) => {
++  const setFlag = (key, value) => {
++    const next = { ...moduleFlags, [key]: value };
++    setModuleFlags(next);
++    localStorage.setItem('admin_module_flags', JSON.stringify(next));
++  };
++  const groups = [...new Set(MODULE_DEFS.map(m => m.module))];
++  return (
++    <div style={{ padding: '24px 28px', fontFamily: 'inherit' }}>
++      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '24px', gap: '16px' }}>
++        <div>
++          <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#2E3135', margin: '0 0 4px', letterSpacing: '-0.02em' }}>Module Control</h2>
++          <p style={{ fontSize: '13px', color: '#5C6E6D', margin: 0 }}>Control student access to each module. <strong>Admin view is never affected</strong> ΓÇö only students see changes.</p>
++        </div>
++        <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
++          {Object.entries(FLAG_CONFIG).map(([val, cfg]) => (
++            <div key={val} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '4px 9px', borderRadius: '6px', background: cfg.bg, border: `1px solid ${cfg.border}` }}>
++              <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: cfg.color }} />
++              <span style={{ fontSize: '11px', fontWeight: 700, color: cfg.color }}>{cfg.label}</span>
++            </div>
++          ))}
++        </div>
++      </div>
++      {groups.map(group => (
++        <div key={group} style={{ marginBottom: '24px' }}>
++          <div style={{ fontSize: '11px', fontWeight: 800, color: '#26282C', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '10px', paddingBottom: '6px', borderBottom: '2px solid #F0EBE3' }}>
++            {group}
++          </div>
++          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '12px' }}>
++            {MODULE_DEFS.filter(m => m.module === group).map(mod => {
++              const current = moduleFlags[mod.key] || 'visible';
++              const cfg = FLAG_CONFIG[current];
++              return (
++                <div key={mod.key} style={{ background: '#FFFFFF', border: `1.5px solid ${cfg.border}`, borderRadius: '14px', padding: '16px', boxShadow: '0 2px 8px rgba(38,40,44,0.04)' }}>
++                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
++                    <div style={{ width: '36px', height: '36px', background: cfg.bg, borderRadius: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
++                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke={cfg.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
++                        <path d={mod.icon} />
++                      </svg>
++                    </div>
++                    <div style={{ flex: 1, minWidth: 0 }}>
++                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#2E3135', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{mod.label}</div>
++                      <div style={{ fontSize: '11px', color: '#9CA3AF', fontWeight: 600 }}>{mod.module}</div>
++                    </div>
++                    <div style={{ padding: '3px 8px', borderRadius: '6px', background: cfg.bg, border: `1px solid ${cfg.border}` }}>
++                      <span style={{ fontSize: '10px', fontWeight: 700, color: cfg.color }}>{current.toUpperCase()}</span>
++                    </div>
++                  </div>
++                  <div style={{ display: 'flex', gap: '6px' }}>
++                    {Object.entries(FLAG_CONFIG).map(([val, c]) => (
++                      <button key={val}
++                        onClick={() => setFlag(mod.key, val)}
++                        style={{
++                          flex: 1, padding: '7px 4px', borderRadius: '8px', fontSize: '11px', fontWeight: 700,
++                          border: `1.5px solid ${current === val ? c.border : 'transparent'}`,
++                          background: current === val ? c.bg : '#F9FAFB',
++                          color: current === val ? c.color : '#6B7280',
++                          cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
++                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px',
++                        }}
++                        onMouseEnter={e => { if (current !== val) e.currentTarget.style.background = c.bg; }}
++                        onMouseLeave={e => { if (current !== val) e.currentTarget.style.background = '#F9FAFB'; }}
++                        title={val === 'visible' ? 'Show normally in student sidebar' : val === 'maintenance' ? 'Show sidebar item but show maintenance page when clicked' : 'Completely hide from student sidebar'}
++                      >
++                        {val === 'visible' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>}
++                        {val === 'maintenance' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>}
++                        {val === 'hidden' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>}
++                        {val === 'visible' ? 'Visible' : val === 'maintenance' ? 'Maint.' : 'Hidden'}
++                      </button>
++                    ))}
++                  </div>
++                </div>
++              );
++            })}
++          </div>
++        </div>
++      ))}
++      <div style={{ marginTop: '8px', padding: '12px 16px', background: '#F8F9FA', borderRadius: '10px', border: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: '10px' }}>
++        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
++        <span style={{ fontSize: '12px', color: '#6B7280', fontWeight: 500 }}>Changes are applied immediately and persist across sessions. Admins switching to Student view are <strong>not restricted</strong> ΓÇö they always see all modules.</span>
++      </div>
++    </div>
++  );
++};
++
++
++const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser }) => {
++  const token = localStorage.getItem('access') || localStorage.getItem('access_token');
+   // Current active section (falls back to overview)
+   const currentTab = activeSection || 'overview';
+ 
++  // Module flags state ΓÇö lifted here to follow Rules of Hooks
++  const [moduleFlags, setModuleFlags] = useState(() => {
++    try { return JSON.parse(localStorage.getItem('admin_module_flags') || '{}'); } catch { return {}; }
++  });
++
+   // Helper to load/save state
+   const getInitialData = (key, fallback) => {
+     const saved = localStorage.getItem(`admin_db_${key}`);
+@@ -583,6 +724,91 @@ const AdminDashboard = ({ activeSection, onNavigate }) => {
+   useEffect(() => { localStorage.setItem('admin_db_ai_topics', JSON.stringify(aiTopics)); }, [aiTopics]);
+   useEffect(() => { localStorage.setItem('admin_db_resources_list', JSON.stringify(resourcesList)); }, [resourcesList]);
+ 
++  // Fetch real data from backend API endpoints
++  useEffect(() => {
++    const fetchData = async () => {
++      try {
++        const headers = { Authorization: `Bearer ${token}` };
++        
++        // 1. Fetch Students
++        const resStudents = await fetch(`${API_BASE}/api/admin/students/`, { headers });
++        if (resStudents.ok) {
++          const data = await resStudents.json();
++          const mappedStudents = data.map(s => {
++            const avg = Math.round(((s.resumeScore || 80) + (s.commScore || 80) + (s.interviewScore || 80)) / 3);
++            let statusStr = 'Needs Focus';
++            if (avg >= 85) statusStr = 'Ready';
++            else if (avg >= 75) statusStr = 'Near Ready';
++            return {
++              id: s.id || `stud-${s.register_number}`,
++              name: s.full_name || s.username || 'Student',
++              register: s.register_number || s.username || '',
++              dept: s.department || 'CSE',
++              year: s.graduation_year ? String(2028 - s.graduation_year) : '3',
++              section: s.section || 'A',
++              status: statusStr,
++              resumeScore: s.resumeScore || 80,
++              commScore: s.commScore || 80,
++              interviewScore: s.interviewScore || 80,
++              suspended: !s.is_active,
++              password: 'password123',
++              cgpa: s.cgpa || 8.5,
++              xp: s.xp || 0,
++              streak: s.streak || 0
++            };
++          });
++          setStudents(mappedStudents);
++        }
++
++        // 2. Fetch Interview Questions
++        const resQuestions = await fetch(`${API_BASE}/api/admin/interview-questions/`, { headers });
++        if (resQuestions.ok) {
++          const data = await resQuestions.json();
++          const mappedQuestions = data.map(q => ({
++            id: q.id,
++            role: q.role_tag || 'Developer',
++            category: q.category?.name || 'General',
++            question: q.question_text,
++            difficulty: q.difficulty || 'Medium',
++            company: q.company_source || 'General'
++          }));
++          setInterviewQuestions(mappedQuestions);
++        }
++
++        // 3. Fetch Daily Challenges
++        const resChallenges = await fetch(`${API_BASE}/api/admin/daily-challenges/`, { headers });
++        if (resChallenges.ok) {
++          const data = await resChallenges.json();
++          const mappedChallenges = data.map(c => ({
++            id: c.id,
++            topic: c.title || c.description,
++            difficulty: c.difficulty || 'Medium',
++            date: c.date || new Date().toISOString().split('T')[0]
++          }));
++          setDailyChallenges(mappedChallenges);
++        }
++
++        // 4. Fetch Reading Passages
++        const resPassages = await fetch(`${API_BASE}/api/admin/reading-passages/`, { headers });
++        if (resPassages.ok) {
++          const data = await resPassages.json();
++          const mappedPassages = data.map(p => ({
++            id: p.id,
++            title: p.title,
++            words: p.text ? p.text.split(' ').length : 120,
++            vocabularyLevel: p.vocabulary_level || 'Medium'
++          }));
++          setReadingPassages(mappedPassages);
++        }
++      } catch (err) {
++        console.warn('Error fetching backend data:', err);
++      }
++    };
++    if (token) {
++      fetchData();
++    }
++  }, [token]);
++
+   // General Modal States
+   const [showModal, setShowModal] = useState(false);
+   const [modalType, setModalType] = useState(''); // e.g. 'add_student', 'edit_student', 'view_profile', 'reset_pwd', 'add_template', etc.
+@@ -596,6 +822,10 @@ const AdminDashboard = ({ activeSection, onNavigate }) => {
+   const [filterStatus, setFilterStatus] = useState('All');
+   const [filterMinScore, setFilterMinScore] = useState(0);
+ 
++  // Pagination for Student Management
++  const [currentPage, setCurrentPage] = useState(1);
++  const [entriesPerPage, setEntriesPerPage] = useState(25);
++
+   // Dropdown constants
+   const DEPT_OPTIONS = ['AI&ML', 'CSE', 'IT', 'ECE', 'EEE', 'AI&DS'];
+   const YEAR_OPTIONS = [{ value: '1', label: 'I Year' }, { value: '2', label: 'II Year' }, { value: '3', label: 'III Year' }, { value: '4', label: 'IV Year' }];
+@@ -766,7 +996,7 @@ const AdminDashboard = ({ activeSection, onNavigate }) => {
+     <div className="admin-dashboard-root">
+       <style>{`
+         .admin-dashboard-root {
+-          font-family: 'Inter', -apple-system, sans-serif;
++          font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+           background-color: #F8F3EA;
+           color: #2F3E46;
+           padding: 24px;
+@@ -1285,7 +1515,22 @@ const AdminDashboard = ({ activeSection, onNavigate }) => {
+       })()}
+ 
+       {/* ΓöÇΓöÇ 2. STUDENT MANAGEMENT ΓöÇΓöÇ */}
+-      {currentTab === 'students' && (
++      {currentTab === 'students' && (() => {
++        const filteredStudents = students.filter(s => {
++          const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.register.includes(searchQuery);
++          const matchesDept = filterDept === 'All' ? true : s.dept === filterDept;
++          const matchesYear = filterYear === 'All' ? true : s.year === filterYear;
++          const matchesStatus = filterStatus === 'All' ? true : s.status === filterStatus;
++          const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
++          const matchesScore = avg >= filterMinScore;
++          return matchesSearch && matchesDept && matchesYear && matchesStatus && matchesScore;
++        });
++        const totalPages = Math.ceil(filteredStudents.length / entriesPerPage) || 1;
++        const validCurrentPage = Math.min(currentPage, totalPages);
++        const startIndex = (validCurrentPage - 1) * entriesPerPage;
++        const paginatedStudents = filteredStudents.slice(startIndex, startIndex + entriesPerPage);
++
++        return (
+         <div>
+           <div className="admin-title-row">
+             <h1>Student Management</h1>
+@@ -1362,15 +1607,7 @@ const AdminDashboard = ({ activeSection, onNavigate }) => {
+                   </tr>
+                 </thead>
+                 <tbody>
+-                  {students.filter(s => {
+-                    const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.register.includes(searchQuery);
+-                    const matchesDept = filterDept === 'All' ? true : s.dept === filterDept;
+-                    const matchesYear = filterYear === 'All' ? true : s.year === filterYear;
+-                    const matchesStatus = filterStatus === 'All' ? true : s.status === filterStatus;
+-                    const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
+-                    const matchesScore = avg >= filterMinScore;
+-                    return matchesSearch && matchesDept && matchesYear && matchesStatus && matchesScore;
+-                  }).map(s => {
++                  {paginatedStudents.map(s => {
+                     const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
+                     return (
+                       <tr key={s.id} style={{ opacity: s.suspended ? 0.5 : 1 }}>
+@@ -1391,6 +1628,9 @@ const AdminDashboard = ({ activeSection, onNavigate }) => {
+                           <button className="btn-action" onClick={() => handleOpenEditModal('view_profile', s)} title="View Profile"><Icon name="eye" size={14} color="#0369A1" /></button>
+                           <button className="btn-action" onClick={() => handleOpenEditModal('edit_student', s)} title="Edit Student"><Icon name="pencil" size={14} color="#D97706" /></button>
+                           <button className="btn-action" onClick={() => handleOpenEditModal('reset_pwd', s)} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>
++                          <button className="btn-action" onClick={() => onSwitchUser && onSwitchUser(s.register)} title="Log in as Student" style={{ color: '#10B981' }}>
++                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ display: 'inline-block', verticalAlign: 'middle' }}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
++                          </button>
+                           <button className="btn-action" onClick={() => handleToggleSuspend(s.id)} title={s.suspended ? 'Unsuspend' : 'Suspend'}>
+                             <Icon name={s.suspended ? 'play' : 'pause'} size={14} color={s.suspended ? '#10B981' : '#F59E0B'} />
+                           </button>
+@@ -1402,9 +1642,48 @@ const AdminDashboard = ({ activeSection, onNavigate }) => {
+                 </tbody>
+               </table>
+             </div>
++
++            {/* Pagination Controls */}
++            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '0 8px' }}>
++              <div style={{ fontSize: '13px', color: '#5C6E6D' }}>
++                Show 
++                <select 
++                  value={entriesPerPage} 
++                  onChange={e => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }}
++                  style={{ margin: '0 8px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(46, 49, 53, 0.15)', outline: 'none', background: '#FFFFFF', color: '#2E3135', fontWeight: '600' }}
++                >
++                  <option value={25}>25</option>
++                  <option value={50}>50</option>
++                  <option value={100}>100</option>
++                </select>
++                entries
++              </div>
++              <div style={{ display: 'flex', gap: '8px' }}>
++                <button 
++                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
++                  disabled={validCurrentPage === 1}
++                  className="btn-premium-secondary"
++                  style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === 1 ? 0.5 : 1 }}
++                >
++                  Previous
++                </button>
++                <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', padding: '0 8px', color: '#2E3135' }}>
++                  Page {validCurrentPage} of {totalPages}
++                </span>
++                <button 
++                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
++                  disabled={validCurrentPage === totalPages}
++                  className="btn-premium-secondary"
++                  style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === totalPages ? 0.5 : 1 }}
++                >
++                  Next
++                </button>
++              </div>
++            </div>
+           </div>
+         </div>
+-      )}
++        );
++      })()}
+ 
+       {/* ΓöÇΓöÇ 3. RESUME INTELLIGENCE MANAGEMENT ΓöÇΓöÇ */}
+       {currentTab === 'resumes' && (
+@@ -2528,6 +2807,11 @@ const AdminDashboard = ({ activeSection, onNavigate }) => {
+       {currentTab === 'bulk_upload' && (
+         <BulkStudentUploadPanel />
+       )}
++
++      {/* ΓöÇΓöÇ MODULE CONTROL ΓöÇΓöÇ */}
++      {currentTab === 'module_control' && (
++        <ModuleControlPanel moduleFlags={moduleFlags} setModuleFlags={setModuleFlags} />
++      )}
+     </div>
+   );
+ };

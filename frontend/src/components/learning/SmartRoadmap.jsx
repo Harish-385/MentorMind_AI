@@ -183,10 +183,10 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
       {/* ── HIGH FIDELITY EMBEDDED STYLES (Outfit + Teal Palette) ── */}
       <style>{`
         .advisor-dashboard-root {
-          font-family: 'Inter', -apple-system, sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
           background-color: #F8F3EA;
           color: #2F3E46;
-          padding: 10px 0 40px 0;
+          padding: 0 0 20px 0;
           text-align: left;
         }
 
@@ -194,8 +194,8 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         .advisor-dashboard-grid {
           display: grid;
           grid-template-columns: 1.15fr 0.85fr;
-          gap: 28px;
-          margin-bottom: 32px;
+          gap: 20px;
+          margin-bottom: 20px;
         }
         @media (max-width: 1024px) {
           .advisor-dashboard-grid {
@@ -208,10 +208,10 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           background: #FFFFFF;
           border-radius: 20px;
           border: 1px solid rgba(46, 49, 53, 0.08);
-          padding: 28px;
+          padding: 20px 24px;
           box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
           box-sizing: border-box;
-          margin-bottom: 24px;
+          margin-bottom: 16px;
         }
         .advisor-card h2 {
           font-size: 20px;
@@ -231,7 +231,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           display: flex;
           align-items: center;
           gap: 20px;
-          margin-bottom: 24px;
+          margin-bottom: 16px;
           border-bottom: 1px solid #FAF8F5;
           padding-bottom: 20px;
         }
@@ -239,7 +239,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           width: 72px;
           height: 72px;
           border-radius: 50%;
-          background: conic-gradient(#14B8A6 calc(var(--score) * 1%), rgba(46, 49, 53, 0.1) 0);
+          background: conic-gradient(#1F2022 calc(var(--score) * 1%), rgba(46, 49, 53, 0.1) 0);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -297,7 +297,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         }
         .breakdown-bar-fill {
           height: 100%;
-          background: #14B8A6;
+          background: #1F2022;
           border-radius: 3px;
           transition: width 0.4s ease;
         }
@@ -315,7 +315,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         }
         .skill-gap-card.strengths {
           background: rgba(46, 49, 53, 0.06);
-          color: #0B5E56;
+          color: #1F2022;
           border: 1px solid rgba(46, 49, 53, 0.15);
         }
         .skill-gap-card.weaknesses {
@@ -336,7 +336,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
 
         /* AI coach recommendation */
         .advisor-coach-insight {
-          background: linear-gradient(135deg, #093E3B 0%, #052624 100%);
+          background: linear-gradient(135deg, #26282C 0%, #151618 100%);
           border: none;
           color: #F8F3EA;
         }
@@ -348,7 +348,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         .coach-topic-title {
           font-size: 17px;
           font-weight: 800;
-          color: #14B8A6;
+          color: #1F2022;
           margin: 0 0 8px 0;
         }
         .coach-topic-reason {
@@ -365,7 +365,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         }
         .coach-meta-badge {
           background: rgba(46, 49, 53, 0.15);
-          color: #14B8A6;
+          color: #1F2022;
           padding: 4px 10px;
           border-radius: 6px;
           font-size: 12px;
@@ -410,8 +410,8 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           cursor: pointer;
         }
         .milestone-dot-marker.completed {
-          background: #14B8A6;
-          border-color: #14B8A6;
+          background: #1F2022;
+          border-color: #1F2022;
           color: #FFFFFF;
         }
         .milestone-collapsible-card {
@@ -534,7 +534,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           border-radius: 12px;
           padding: 12px 18px;
           border: 1px dashed rgba(46, 49, 53, 0.3);
-          margin-bottom: 24px;
+          margin-bottom: 16px;
         }
         .xp-rewards-bar span {
           font-size: 13.5px;
@@ -599,7 +599,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
           {/* XP & Streak Rewards Bar */}
           <div className="xp-rewards-bar">
             <span>🏆 Level {Math.floor((advisorData.xp || 0) / 500) + 1} Placement Aspirant</span>
-            <span style={{ color: '#14B8A6' }}>⚡ {advisorData.xp || 0} XP Earned &bull; 🔥 {advisorData.streak || 0} Days active</span>
+            <span style={{ color: '#1F2022' }}>⚡ {advisorData.xp || 0} XP Earned &bull; 🔥 {advisorData.streak || 0} Days active</span>
           </div>
 
           <div className="advisor-dashboard-grid">
@@ -780,7 +780,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                 <div className="coach-insight-layout">
                   <div style={{ fontSize: '32px' }}>🧙</div>
                   <div>
-                    <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#14B8A6', margin: '0 0 8px 0' }}>AI Coach Focus</h3>
+                    <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#1F2022', margin: '0 0 8px 0' }}>AI Coach Focus</h3>
                     <strong className="coach-topic-title">
                       Current Target: {advisorData.current_focus.topic}
                     </strong>
@@ -928,7 +928,7 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                     <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Roadmap Progress</span>
-                    <strong style={{ color: '#14B8A6' }}>{advisorData.weekly_review.progress_percentage}%</strong>
+                    <strong style={{ color: '#1F2022' }}>{advisorData.weekly_review.progress_percentage}%</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                     <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Strongest Area</span>

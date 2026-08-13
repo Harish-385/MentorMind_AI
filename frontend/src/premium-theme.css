@@ -22,7 +22,7 @@
   --mm-radius-md:14px;
   --mm-radius-lg:18px;
   --mm-radius-xl:22px;
-  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--mm-ink);
   background: var(--mm-canvas);
   color-scheme: light;
@@ -38,7 +38,7 @@ body {
     radial-gradient(circle at 92% 4%, rgba(197, 164, 109, 0.10), transparent 24rem),
     var(--mm-canvas) !important;
   color: var(--mm-ink) !important;
-  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   font-size: 15px !important;
   line-height: 1.5;
 }
@@ -107,6 +107,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   background: #1a1a1a !important;
   border-right: 1px solid rgba(255,255,255,.08);
   box-shadow: none !important;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+.sidebar.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-right: none !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
 }
 .premium-module-sidebar {
   border-right: 1px solid rgba(255,255,255,.08);

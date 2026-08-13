@@ -510,7 +510,7 @@ const ResumeBuilderView = ({
       {/* Stepper CSS */}
       <style>{`
         .resume-builder-stepper {
-          font-family: 'Inter', -apple-system, sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
           background-color: #F8F3EA;
           color: #2F3E46;
           text-align: left;

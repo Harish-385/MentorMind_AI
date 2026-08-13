@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Flame, Trophy, History, Play, StopCircle, RefreshCw, Send, CheckCircle2, Target, CalendarDays, Gift, Star, Clock, AlertTriangle, ArrowRight, Video } from 'lucide-react';
 
 const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
   // Navigation & Category states
@@ -24,9 +26,11 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
   const [recordTime, setRecordTime] = useState(0);
   const [showRecordingWorkspace, setShowRecordingWorkspace] = useState(false);
   const [videoFeedback, setVideoFeedback] = useState(null);
+  const [showReportModal, setShowReportModal] = useState(false);
 
   // Calendar states
   const [showCalendar, setShowCalendar] = useState(false);
+  const [calendarDate, setCalendarDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState('');
   const [showSessionDetailModal, setShowSessionDetailModal] = useState(false);
   const [activeSessionDetail, setActiveSessionDetail] = useState(null);
@@ -174,6 +178,13 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
     return () => clearInterval(timerIntervalRef.current);
   }, [isRecording, isRecordingPaused]);
 
+  // Attach webcam stream to video element when it becomes available
+  useEffect(() => {
+    if (showRecordingWorkspace && videoRef.current && mediaStreamRef.current) {
+      videoRef.current.srcObject = mediaStreamRef.current;
+    }
+  }, [showRecordingWorkspace, isRecording]);
+
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -284,7 +295,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
         const rec = new SpeechRecognition();
         rec.continuous = true;
         rec.interimResults = true;
-        rec.lang = 'en-US';
+        rec.lang = 'en-IN'; // Optimized for Indian English accent
         rec.onresult = (event) => {
           let interim = '';
           let final = '';
@@ -329,6 +340,27 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
     setLiveTranscript('');
     setVideoFeedback(null);
   };
+  const handleNewChallenge = async () => {
+    if (!token || !fetchWithAuth) return;
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/api/communication/daily-challenge/?refresh=true`);
+      if (res.ok) {
+        const data = await res.json();
+        setChallengeData(data.challenge);
+        setChallengeCompleted(false);
+        setReadingFeedback(null);
+        setVideoFeedback(null);
+        setRecordedBlob(null);
+        setRecordedUrl(null);
+        setIsReviewing(false);
+        setShowRecordingWorkspace(false);
+        setRecordTime(0);
+        setLiveTranscript('');
+      }
+    } catch (err) {
+      console.warn("Could not fetch new daily challenge:", err);
+    }
+  };
 
   const handleSubmitChallenge = async () => {
     if (!recordedBlob) return;
@@ -365,26 +397,23 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
           feedback: "Great job completing the challenge!"
         };
 
+        const feedbackObj = {
+          completed: true,
+          accuracy: evalObj.reading_accuracy,
+          fluency: evalObj.fluency_score,
+          confidence: evalObj.confidence_score,
+          overall: evalObj.overall_score,
+          feedback: evalObj.feedback,
+          reasoning: evalObj.reasoning || "No expert reasoning details provided.",
+          transcript: data.transcript || liveTranscript,
+          question: challengeData?.text || currentPassage.text,
+          xp: 100
+        };
+
         if (isReadingChallenge) {
-          setReadingFeedback({
-            completed: true,
-            accuracy: evalObj.reading_accuracy,
-            fluency: evalObj.fluency_score,
-            confidence: evalObj.confidence_score,
-            overall: evalObj.overall_score,
-            feedback: evalObj.feedback,
-            xp: 100
-          });
+          setReadingFeedback(feedbackObj);
         } else {
-          setVideoFeedback({
-            completed: true,
-            accuracy: evalObj.reading_accuracy,
-            fluency: evalObj.fluency_score,
-            confidence: evalObj.confidence_score,
-            overall: evalObj.overall_score,
-            feedback: evalObj.feedback,
-            xp: 100
-          });
+          setVideoFeedback(feedbackObj);
           // Save video URL to challengeVideos dictionary
           const todayStr = new Date().toISOString().split('T')[0];
           setChallengeVideos(prev => ({
@@ -392,6 +421,8 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             [todayStr]: recordedUrl
           }));
         }
+
+        setShowReportModal(true);
 
         // Trigger user profile sync
         if (setUser && user) {
@@ -427,627 +458,584 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
   };
 
   return (
-    <div className="daily-challenge-view">
-      <style>{`
-        .daily-challenge-view {
-          font-family: 'Inter', -apple-system, sans-serif;
-          background-color: #F8F3EA;
-          color: #2F3E46;
-          text-align: left;
-          padding-bottom: 40px;
-        }
-        .dc-top-section {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          flex-wrap: wrap;
-          gap: 24px;
-          margin-bottom: 32px;
-        }
-        .dc-title-group h2 {
-          font-size: 22px;
-          font-weight: 800;
-          color: #2E3135;
-          margin: 0 0 4px 0;
-          letter-spacing: -0.5px;
-        }
-        .dc-title-group p {
-          font-size: 13px;
-          color: #5C6E6D;
-          margin: 0;
-        }
-        .streak-progress-card {
-          background: #FFFFFF;
-          border-radius: 12px;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          padding: 12px 16px;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.01);
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          min-width: 280px;
-        }
-        .streak-flame-badge {
-          background: rgba(46, 49, 53, 0.06);
-          border: 1px solid rgba(46, 49, 53, 0.15);
-          width: 48px;
-          height: 48px;
-          border-radius: 10px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          color: #2E3135;
-          font-weight: 800;
-          font-size: 11px;
-        }
-        .streak-flame-icon {
-          font-size: 15px;
-          line-height: 1;
-        }
-        .dc-challenges-grid {
-          display: flex;
-          justify-content: center;
-          margin-bottom: 32px;
-        }
-        .dc-card {
-          background: #FFFFFF;
-          border-radius: 12px;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          padding: 18px;
-          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
-          box-sizing: border-box;
-        }
-        .dc-card h3 {
-          font-size: 17px;
-          font-weight: 800;
-          color: #2E3135;
-          margin: 0 0 4px 0;
-        }
-        .dc-card-subtitle {
-          font-size: 13px;
-          color: #8BA1A0;
-          margin: 0 0 20px 0;
-          display: block;
-        }
-        .reading-scroll-box {
-          border: 1px solid rgba(46, 49, 53, 0.1);
-          border-radius: 12px;
-          padding: 24px;
-          background: #FAF8F5;
-          height: 150px;
-          overflow: hidden;
-          position: relative;
-          margin-bottom: 20px;
-        }
-        .reading-scroller-content {
-          font-size: 16px;
-          line-height: 1.7;
-          color: #2F3E46;
-          font-weight: 500;
-          transition: transform 0.1s linear;
-        }
-        .passage-tabs-row {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-          margin-bottom: 16px;
-        }
-        .passage-tab-btn {
-          background: #FFFFFF;
-          border: 1px solid rgba(46, 49, 53, 0.12);
-          color: #5C6E6D;
-          border-radius: 8px;
-          padding: 5px 10px;
-          font-size: 11.5px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-        .passage-tab-btn.active {
-          background: #2E3135;
-          color: #FFFFFF;
-          border-color: #2E3135;
-        }
-        .stats-chips-row {
-          display: flex;
-          gap: 12px;
-          margin-bottom: 20px;
-          flex-wrap: wrap;
-        }
-        .stats-chip {
-          background: rgba(46, 49, 53, 0.05);
-          color: #2E3135;
-          border-radius: 6px;
-          padding: 4px 8px;
-          font-size: 11px;
-          font-weight: 700;
-        }
-        .feedback-simple-row {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          margin-top: 16px;
-        }
-        .feedback-simple-chip {
-          font-size: 12.5px;
-          font-weight: 600;
-          padding: 10px 14px;
-          border-radius: 8px;
-          line-height: 1.5;
-        }
-        .feedback-simple-chip.passed {
-          background: rgba(16, 185, 129, 0.06);
-          color: #047857;
-          border: 1px solid rgba(16, 185, 129, 0.12);
-        }
-        .feedback-simple-chip.warn {
-          background: rgba(245, 158, 11, 0.06);
-          color: #D97706;
-          border: 1px solid rgba(245, 158, 11, 0.12);
-        }
-        .video-recording-frame {
-          border-radius: 12px;
-          overflow: hidden;
-          background: #2F3E46;
-          position: relative;
-          aspect-ratio: 16/9;
-          margin-top: 16px;
-          box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .record-overlay-stats {
-          position: absolute;
-          top: 12px;
-          left: 12px;
-          background: rgba(0,0,0,0.5);
-          padding: 4px 10px;
-          border-radius: 6px;
-          color: #FFFFFF;
-          font-size: 11.5px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          z-index: 5;
-        }
-        .record-blinking-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: #EF4444;
-          animation: pulse 1s infinite alternate;
-        }
-        @keyframes pulse {
-          0% { opacity: 0.2; }
-          100% { opacity: 1; }
-        }
-        .calendar-grid {
-          display: grid;
-          grid-template-columns: repeat(7, 1fr);
-          gap: 6px;
-          margin-top: 16px;
-          text-align: center;
-        }
-        .calendar-day-header {
-          font-size: 10.5px;
-          font-weight: 700;
-          color: #8BA1A0;
-          text-transform: uppercase;
-        }
-        .calendar-day-tile {
-          aspect-ratio: 1;
-          border-radius: 8px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 12.5px;
-          font-weight: 700;
-          cursor: pointer;
-          border: 1px solid transparent;
-          transition: all 0.15s;
-        }
-        .calendar-day-tile:hover {
-          background: rgba(46, 49, 53, 0.05);
-          border-color: rgba(46, 49, 53, 0.15);
-        }
-        .calendar-day-tile.highlighted {
-          background: linear-gradient(135deg, #2E3135 0%, #EAB308 100%);
-          color: #FFFFFF;
-          border: 1px solid #EAB308;
-          box-shadow: 0 4px 10px rgba(46, 49, 53, 0.2);
-        }
-        .calendar-day-tile.selected {
-          border: 2px solid #2E3135;
-          font-weight: 900;
-        }
-        .transcription-box {
-          background: #FAF8F5;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          border-radius: 12px;
-          padding: 14px 18px;
-          font-size: 13.5px;
-          line-height: 1.6;
-          color: #5C6E6D;
-          text-align: left;
-          margin-bottom: 20px;
-          max-height: 100px;
-          overflow-y: auto;
-        }
-      `}</style>
-
-      {/* TOP SECTION */}
-      <section className="dc-top-section">
-        <div className="dc-title-group">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <h2 style={{ margin: 0 }}>Daily Challenge</h2>
-            <button className="btn-premium-secondary" style={{ padding: '4px 10px', fontSize: '11px' }} onClick={() => setShowCalendar(!showCalendar)}>
-              📅 Calendar History
-            </button>
-          </div>
-          <p style={{ marginTop: '4px' }}>Practice daily. Speak confidently. Become placement ready.</p>
-        </div>
-
-        {/* Streak & XP Card */}
-        <div className="streak-progress-card">
-          <div className="streak-flame-badge" title="Daily Streak count">
-            <span className="streak-flame-icon">🔥</span>
-            <span>{streakCount} Days</span>
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginBottom: '4px' }}>
-              <span>Level {Math.floor(userXp / 500) + 1} SDE Coach</span>
-              <span>{userXp % 500}/500 XP</span>
+    <div className="min-h-full bg-[#F7F3ED] font-sans text-[#1F2022] overflow-x-hidden">
+      {/* FLOATING TOP BAR */}
+      <div className="pt-6 px-6 lg:px-12 relative z-20">
+        <motion.div
+          initial={{ y: -20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.4 }}
+          className="bg-white rounded-[24px] p-4 flex flex-col md:flex-row items-center justify-between shadow-[0_15px_45px_rgba(0,0,0,0.05)] border border-[#ECE5DD]"
+        >
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-[#FBF8F5] flex items-center justify-center border border-[#ECE5DD]">
+                <Flame className="w-6 h-6 text-[#D89B55]" />
+              </div>
+              <div>
+                <p className="text-[13px] font-bold text-[#747474] uppercase tracking-wider">Current Streak</p>
+                <p className="text-[16px] font-bold text-[#1F2022]">{streakCount} Days Active</p>
+              </div>
             </div>
-            <div style={{ height: '6px', background: 'rgba(46, 49, 53,0.1)', borderRadius: '3px', overflow: 'hidden', marginBottom: '8px' }}>
-              <div style={{ height: '100%', background: '#14B8A6', width: `${(userXp % 500) / 5}%`, borderRadius: '3px' }}></div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '11.5px', color: '#5C6E6D', fontWeight: '700' }}>
-                Status: <strong>{challengeCompleted ? "Challenge Completed!" : "Uncompleted"}</strong>
-              </span>
+
+            <div className="h-10 w-[1px] bg-[#ECE5DD] hidden md:block"></div>
+
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-[#FBF8F5] flex items-center justify-center border border-[#ECE5DD]">
+                <Trophy className="w-6 h-6 text-[#C89A63]" />
+              </div>
+              <div className="min-w-[140px]">
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="text-[12px] font-bold text-[#1F2022]">Level {Math.floor(userXp / 500) + 1}</span>
+                  <span className="text-[12px] font-bold text-[#C89A63]">{userXp % 500}/500 XP</span>
+                </div>
+                <div className="h-1.5 w-full bg-[#FBF8F5] rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(userXp % 500) / 5}%` }}
+                    transition={{ duration: 1 }}
+                    className="h-full bg-[#C89A63] rounded-full"
+                  />
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* CALENDAR MODAL POPUP */}
-      {showCalendar && (
-        <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(9, 62, 59, 0.45)',
-          backdropFilter: 'blur(6px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          padding: '20px',
-        }} onClick={() => setShowCalendar(false)}>
-          <div className="dc-card" style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '16px',
-            width: '100%',
-            maxWidth: '550px',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)',
-            border: '1px solid rgba(46, 49, 53, 0.1)',
-            padding: '20px',
-            position: 'relative',
-            textAlign: 'left'
-          }} onClick={e => e.stopPropagation()}>
-            <button
-              onClick={() => setShowCalendar(false)}
-              style={{
-                position: 'absolute',
-                top: '16px',
-                right: '16px',
-                background: 'none',
-                border: 'none',
-                fontSize: '24px',
-                color: '#9CA3AF',
-                cursor: 'pointer',
-                padding: 0,
-                lineHeight: 1
-              }}
-            >
-              &times;
-            </button>
+          <button
+            onClick={() => setShowCalendar(true)}
+            className="mt-4 md:mt-0 px-5 py-3 bg-[#FBF8F5] text-[#1F2022] hover:bg-[#EFE4D5] transition-colors rounded-[16px] text-[14px] font-bold border border-[#ECE5DD] flex items-center gap-2"
+          >
+            <History className="w-4 h-4" />
+            History
+          </button>
+        </motion.div>
+      </div>
 
-            <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#2E3135' }}>Agile Activity Calendar</h3>
-            <span className="dc-card-subtitle" style={{ marginBottom: '16px' }}>Click highlighted days to view past recordings and evaluations.</span>
+      {/* PAGE HEADER */}
+      <div className="px-6 lg:px-12 mt-12 mb-10 relative z-10">
+        <motion.h1
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="text-[42px] font-bold text-[#1F2022] tracking-tight leading-tight mb-2"
+        >
+          Daily Challenge
+        </motion.h1>
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="text-[22px] font-medium text-[#747474] max-w-lg leading-snug"
+        >
+          Practice daily. Speak confidently.Become placement ready.
+        </motion.p>
+      </div>
 
-            <div className="calendar-grid">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
-                <div key={d} className="calendar-day-header">{d}</div>
-              ))}
-              {Array.from({ length: 30 }, (_, i) => i + 1).map(day => {
-                const formattedStr = `2026-06-${day.toString().padStart(2, '0')}`;
-                const dayItem = activityHistory.find(a => a.date === formattedStr);
-                const isToday = new Date().getDate() === day;
+      {/* MAIN LAYOUT */}
+      <div className="px-6 lg:px-12 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
 
-                return (
-                  <div
-                    key={day}
-                    className={`calendar-day-tile ${dayItem && dayItem.has_completed_challenge ? 'highlighted' : ''} ${isToday ? 'selected' : ''}`}
-                    onClick={() => handleDateClick(day)}
-                  >
-                    {day}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+        {/* LEFT COLUMN: HERO CARD */}
+        <motion.div
+          initial={{ y: 30, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.3 }}
+          className="lg:col-span-7 xl:col-span-8 flex flex-col gap-6"
+        >
+          <div className="bg-white rounded-[26px] p-8 lg:p-10 border border-[#ECE5DD] shadow-[0_15px_45px_rgba(0,0,0,0.05)] transition-all duration-300 hover:shadow-[0_20px_50px_rgba(0,0,0,0.08)] group relative overflow-hidden">
+            {/* Subtle glow effect */}
+            <div className="absolute -top-32 -right-32 w-96 h-96 bg-[#EFE4D5] rounded-full mix-blend-multiply filter blur-[100px] opacity-40 group-hover:opacity-70 transition-opacity duration-700 pointer-events-none"></div>
 
-      {/* SINGLE EXPANDED CHALLENGE ROW */}
-      <section className="dc-challenges-grid" style={{ display: 'flex', justifyContent: 'center', marginBottom: '32px' }}>
-        {/* Expanded Challenge: 2-Minute Speaking Challenge */}
-        <div className="dc-card" style={{ width: '100%', maxWidth: '700px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <h3>2-Minute Speaking Challenge</h3>
-            <span className="dc-card-subtitle">Record a video response and receive AI coaching.</span>
-
-            <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '12px', padding: '16px', marginBottom: '20px' }}>
-              <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>Today's Speaking Topic</span>
-              <strong style={{ fontSize: '15px', color: '#2E3135', display: 'block', lineHeight: '1.4' }}>"Describe a challenging technical bug you resolved in your final year project, and explain the steps."</strong>
-            </div>
-
-            {/* Video preview workspace */}
-            {(showRecordingWorkspace || challengeCompleted) && (
-              <div className="video-recording-frame">
-                {challengeCompleted ? (
-                  <video src={recordedUrl || "https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-typing-on-a-computer-keyboard-40612-large.mp4"} controls style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : isReviewing ? (
-                  <video src={recordedUrl} controls style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <>
-                    <div className="record-overlay-stats">
-                      <span className="record-blinking-dot"></span>
-                      <span>REC {formatTime(recordTime)}</span>
-                    </div>
-                    <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  </>
+            <div className="relative z-10">
+              <div className="flex justify-between items-start mb-8">
+                <div>
+                  <h2 className="text-[28px] font-bold text-[#1F2022] mb-2 tracking-tight">2-Minute Speaking Challenge</h2>
+                  <p className="text-[16px] text-[#747474] font-medium">Record a video response and receive AI coaching.</p>
+                </div>
+                {challengeCompleted && (
+                  <span className="px-4 py-1.5 bg-[#5E9C69]/10 text-[#5E9C69] text-[13px] font-bold rounded-full flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4" /> Completed
+                  </span>
                 )}
               </div>
-            )}
 
-            {!showRecordingWorkspace && !challengeCompleted && (
-              <>
-                <span style={{ fontSize: '12px', fontWeight: '700', color: '#8BA1A0', display: 'block', marginBottom: '8px' }}>PRACTICE TOPICS LIBRARY:</span>
-                <ul style={{ paddingLeft: '18px', margin: '0 0 20px 0', fontSize: '12.5px', color: '#5C6E6D', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <li>Tell me about yourself</li>
-                  <li>Explain your project architectural details</li>
-                  <li>Why should we hire you over other SDEs?</li>
-                  <li>Describe a challenge you faced with team members</li>
-                </ul>
-              </>
-            )}
-
-            {/* Real-time Dictation Box */}
-            {isRecording && (
-              <div className="transcription-box" style={{ marginTop: '16px' }}>
-                <span style={{ fontSize: '11px', fontWeight: '800', color: '#14B8A6', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Real-time Dictation</span>
-                {liveTranscript ? `"${liveTranscript}"` : '"Listening to microphone... Speak now."'}
+              <div className="bg-[#FBF8F5] rounded-[20px] p-6 lg:p-8 border border-[#ECE5DD] mb-8">
+                <span className="text-[13px] font-bold text-[#C89A63] uppercase tracking-wider block mb-3 flex items-center gap-2">
+                  <Target className="w-4 h-4" /> Today's Speaking Topic
+                </span>
+                <strong className="text-[20px] lg:text-[22px] font-medium text-[#1F2022] leading-relaxed block">
+                  "{challengeData?.topic || "Describe a challenging technical bug you resolved in your final year project, and explain the steps."}"
+                </strong>
               </div>
-            )}
 
-            {/* Spoken Transcript Review */}
-            {isReviewing && liveTranscript && (
-              <div className="transcription-box" style={{ marginTop: '16px' }}>
-                <span style={{ fontSize: '11px', fontWeight: '800', color: '#2E3135', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Your Spoken Transcript</span>
-                "{liveTranscript}"
-              </div>
-            )}
-          </div>
-
-          <div style={{ marginTop: '16px' }}>
-            {isRecording ? (
-              <button className="btn-premium-primary" style={{ width: '100%', padding: '12px 0', justifyContent: 'center', background: '#EF4444' }} onClick={handleStopRecording}>
-                ⏹️ Finish Recording
-              </button>
-            ) : isReviewing ? (
-              <div style={{ display: 'flex', gap: '12px' }}>
-                <button
-                  className="btn-premium-secondary"
-                  style={{ flex: 1, padding: '12px 0', justifyContent: 'center' }}
-                  onClick={handleRestartChallenge}
-                >
-                  🔄 Restart
-                </button>
-                <button
-                  className="btn-premium-primary"
-                  style={{ flex: 1, padding: '12px 0', justifyContent: 'center' }}
-                  onClick={handleSubmitChallenge}
-                >
-                  🚀 Submit
-                </button>
-              </div>
-            ) : (
-              <button
-                className="btn-premium-primary"
-                style={{ width: '100%', padding: '12px 0', justifyContent: 'center', opacity: challengeCompleted ? 0.6 : 1, cursor: challengeCompleted ? 'not-allowed' : 'pointer' }}
-                onClick={challengeCompleted ? undefined : handleStartRecording}
-                disabled={challengeCompleted}
-              >
-                {challengeCompleted ? "🔒 Video Challenge Completed (Locked)" : "🎥 Start Video Speaking Challenge"}
-              </button>
-            )}
-
-            {/* Video Challenge Feedback Cards */}
-            {videoFeedback && (
-              <div style={{ borderTop: '1px solid rgba(46, 49, 53, 0.08)', paddingTop: '16px', marginTop: '16px' }}>
-                <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <strong style={{ fontSize: '13.5px', color: '#2E3135' }}>Video Speech Feedback</strong>
-                  <span style={{ background: 'rgba(46, 49, 53, 0.08)', color: '#2E3135', fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: '4px' }}>+{videoFeedback.xp} XP Awarded!</span>
+              {/* Video Workspace */}
+              {(showRecordingWorkspace || challengeCompleted) ? (
+                <div className="relative w-full aspect-video bg-[#26282C] rounded-[20px] overflow-hidden shadow-inner mb-8">
+                  {challengeCompleted ? (
+                    <video src={recordedUrl || "https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-typing-on-a-computer-keyboard-40612-large.mp4"} controls className="w-full h-full object-cover" />
+                  ) : isReviewing ? (
+                    <video src={recordedUrl} controls className="w-full h-full object-cover" />
+                  ) : (
+                    <>
+                      <div className="absolute top-5 left-5 bg-black/60 backdrop-blur-md px-4 py-2 rounded-xl text-white text-[13px] font-bold flex items-center gap-2 z-10">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#D36C6C] animate-pulse"></span>
+                        REC {formatTime(recordTime)}
+                      </div>
+                      <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                    </>
+                  )}
                 </div>
-                <div className="feedback-simple-row">
-                  <div className="feedback-simple-chip passed">
-                    <strong>Speech Score: {videoFeedback.overall}% &bull; Fluency: {videoFeedback.fluency}%</strong>
+              ) : (
+                <div className="mb-10">
+                  <span className="text-[13px] font-bold text-[#747474] uppercase tracking-wider block mb-4 flex items-center gap-2">
+                    <History className="w-4 h-4" /> Practice Topic Library
+                  </span>
+                  <ul className="flex flex-col gap-3">
+                    {['Tell me about yourself', 'Explain your project architecture', 'Why should we hire you?', 'Team conflict'].map((topic, i) => (
+                      <li key={i} className="flex items-center gap-3 text-[16px] text-[#1F2022] font-medium bg-[#FBF8F5] p-3 rounded-xl border border-[#ECE5DD]/50">
+                        <div className="w-2 h-2 rounded-full bg-[#C89A63]"></div>
+                        {topic}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Dictation Box */}
+              {(isRecording || isReviewing) && liveTranscript && (
+                <div className="bg-[#FBF8F5] rounded-[20px] p-6 border border-[#ECE5DD] max-h-[150px] overflow-y-auto mb-8">
+                  <span className="text-[12px] font-bold text-[#2FAE8B] uppercase tracking-wider block mb-3">
+                    {isReviewing ? 'Your Spoken Transcript' : 'Real-time Dictation'}
+                  </span>
+                  <p className="text-[16px] text-[#747474] italic leading-relaxed">"{liveTranscript}"</p>
+                </div>
+              )}
+
+              {/* Controls */}
+              <div className="mt-4">
+                {isRecording ? (
+                  <button onClick={handleStopRecording} className="w-full py-5 bg-[#D36C6C] hover:bg-[#c25c5c] text-white rounded-[18px] font-bold text-[16px] transition-all transform hover:scale-[1.02] shadow-[0_10px_25px_rgba(211,108,108,0.3)] flex justify-center items-center gap-2">
+                    <StopCircle className="w-5 h-5" /> Finish Recording
+                  </button>
+                ) : isReviewing ? (
+                  <div className="flex gap-4">
+                    <button onClick={handleRestartChallenge} className="flex-1 py-5 bg-white hover:bg-[#FBF8F5] text-[#1F2022] border border-[#ECE5DD] rounded-[18px] font-bold text-[16px] transition-all transform hover:scale-[1.02]">
+                      <div className="flex items-center justify-center gap-2"><RefreshCw className="w-5 h-5" /> Restart</div>
+                    </button>
+                    <button onClick={handleSubmitChallenge} className="flex-1 py-5 bg-[#26282C] hover:bg-[#1F2022] text-white rounded-[18px] font-bold text-[16px] transition-all transform hover:scale-[1.02] shadow-[0_10px_25px_rgba(38,40,44,0.3)]">
+                      <div className="flex items-center justify-center gap-2"><Send className="w-5 h-5" /> Submit Evaluation</div>
+                    </button>
                   </div>
-                  <div className="feedback-simple-chip warn" style={{ background: '#FAF8F5', color: '#2F3E46', border: '1px solid rgba(46, 49, 53, 0.06)' }}>
-                    {videoFeedback.feedback}
+                ) : (
+                  <button
+                    onClick={challengeCompleted ? undefined : handleStartRecording}
+                    disabled={challengeCompleted}
+                    className={`w-full py-5 rounded-[18px] font-bold text-[16px] transition-all flex justify-center items-center gap-2 ${challengeCompleted ? 'bg-[#FBF8F5] text-[#747474] border border-[#ECE5DD] cursor-not-allowed' : 'bg-[#1F2022] hover:bg-[#26282C] text-white hover:scale-[1.02] shadow-[0_10px_30px_rgba(31,32,34,0.25)] hover:shadow-[0_15px_35px_rgba(31,32,34,0.35)] group'}`}
+                  >
+                    {challengeCompleted ? (
+                      <><CheckCircle2 className="w-5 h-5" /> Video Challenge Completed</>
+                    ) : (
+                      <><Video className="w-5 h-5 group-hover:text-[#C89A63] transition-colors" /> Start Video Speaking Challenge</>
+                    )}
+                  </button>
+                )}
+                {challengeCompleted && (
+                  <button onClick={handleNewChallenge} className="w-full mt-4 py-5 bg-[#26282C] hover:bg-[#1F2022] text-white rounded-[18px] font-bold text-[16px] transition-all flex justify-center items-center gap-2">
+                    <RefreshCw className="w-5 h-5" /> Practice Another Passage
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Video Feedback Area */}
+            <AnimatePresence>
+              {videoFeedback && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                  animate={{ opacity: 1, height: 'auto', marginTop: 32 }}
+                  className="bg-[#FBF8F5] rounded-[20px] p-6 border border-[#ECE5DD] relative z-10"
+                >
+                  <div className="flex justify-between items-center mb-5">
+                    <strong className="text-[18px] text-[#1F2022] flex items-center gap-2"><Target className="w-5 h-5 text-[#2FAE8B]" /> Coaching Report</strong>
+                    <span className="px-3 py-1.5 bg-[#C89A63]/10 text-[#C89A63] text-[13px] font-bold rounded-lg flex items-center gap-1"><Star className="w-4 h-4" /> +{videoFeedback.xp} XP</span>
                   </div>
+                  <div className="flex flex-col gap-4">
+                    <div className="bg-white border border-[#2FAE8B]/30 p-5 rounded-xl text-[#2FAE8B] flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-[#2FAE8B]/10 flex items-center justify-center font-bold">
+                        <Trophy className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-[16px] text-[#1F2022]">Speech Score: {videoFeedback.overall}%</div>
+                        <div className="text-[13px] mt-1">Fluency: {videoFeedback.fluency}% • Accuracy: {videoFeedback.accuracy}%</div>
+                      </div>
+                    </div>
+                    <div className="bg-white border border-[#D89B55]/30 p-5 rounded-xl text-[#D89B55] flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-full bg-[#D89B55]/10 flex items-center justify-center font-bold mt-1">
+                        <AlertTriangle className="w-5 h-5" />
+                      </div>
+                      <div className="text-[15px] text-[#1F2022] leading-relaxed font-medium">{videoFeedback.feedback}</div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.div>
+
+        {/* RIGHT COLUMN: REWARDS & COACH */}
+        <motion.div
+          initial={{ y: 30, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+          className="lg:col-span-5 xl:col-span-4 flex flex-col gap-8"
+        >
+          {/* Daily Rewards Card */}
+          <div className="bg-white rounded-[26px] p-8 border border-[#ECE5DD] shadow-[0_15px_45px_rgba(0,0,0,0.05)] hover:-translate-y-1 transition-transform duration-300">
+            <div className="flex items-center gap-3 mb-2">
+              <Gift className="w-6 h-6 text-[#C89A63]" />
+              <h3 className="text-[22px] font-bold text-[#1F2022]">Daily Rewards</h3>
+            </div>
+            <p className="text-[15px] text-[#747474] font-medium mb-6">Complete tasks to earn XP and grow.</p>
+
+            <div className="grid gap-4 mb-6">
+              <div className="flex justify-between items-center bg-[#FBF8F5] p-4 rounded-xl border border-[#ECE5DD]">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[#5E9C69]/10 flex items-center justify-center">
+                    <Trophy className="w-4 h-4 text-[#5E9C69]" />
+                  </div>
+                  <span className="text-[#1F2022] font-bold text-[14px]">XP Level</span>
+                </div>
+                <strong className="text-[#5E9C69] text-[15px]">Level {Math.floor(userXp / 500) + 1}</strong>
+              </div>
+
+              <div className="flex justify-between items-center bg-[#FBF8F5] p-4 rounded-xl border border-[#ECE5DD]">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[#D89B55]/10 flex items-center justify-center">
+                    <Flame className="w-4 h-4 text-[#D89B55]" />
+                  </div>
+                  <span className="text-[#1F2022] font-bold text-[14px]">Current Streak</span>
+                </div>
+                <strong className="text-[#D89B55] text-[15px]">{streakCount} Days Active</strong>
+              </div>
+
+              <div className="flex justify-between items-center bg-[#FBF8F5] p-4 rounded-xl border border-[#ECE5DD]">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[#87B7F5]/10 flex items-center justify-center">
+                    <CheckCircle2 className="w-4 h-4 text-[#87B7F5]" />
+                  </div>
+                  <span className="text-[#1F2022] font-bold text-[14px]">Daily Status</span>
+                </div>
+                <strong className="text-[#87B7F5] text-[15px]">{challengeCompleted ? '1/1 Done' : '0/1 Completed'}</strong>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-6 border-t border-[#ECE5DD]">
+              <div className="flex justify-between text-[12px] font-bold text-[#747474] uppercase tracking-wider mb-4">
+                <span>Weekly Streak Goal</span>
+                <span className="text-[#1F2022]">{streakCount}/7 days</span>
+              </div>
+
+              <div className="flex justify-between mb-4">
+                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => {
+                  const isCompleted = i < streakCount;
+                  return (
+                    <div key={i} className="flex flex-col items-center gap-2">
+                      <span className="text-[12px] font-bold text-[#747474]">{day}</span>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${isCompleted ? 'bg-[#5E9C69] text-white shadow-md' : 'bg-[#FBF8F5] text-[#ECE5DD] border border-[#ECE5DD]'}`}>
+                        {isCompleted && <CheckCircle2 className="w-4 h-4" />}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="h-2 w-full bg-[#FBF8F5] rounded-full overflow-hidden mb-6">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, (streakCount / 7) * 100)}%` }}
+                  transition={{ duration: 1.2, ease: "easeOut" }}
+                  className="h-full bg-[#1F2022] rounded-full"
+                />
+              </div>
+
+              {/* Reward Banner */}
+              <div className="bg-[#EFE4D5]/50 border border-[#EFE4D5] rounded-full px-5 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Star className="w-4 h-4 text-[#C89A63]" />
+                  <span className="text-[13px] font-bold text-[#1F2022]">Complete to earn XP!</span>
+                </div>
+                <span className="bg-[#5E9C69] text-white text-[11px] font-bold px-2 py-1 rounded-md tracking-wide">+50 XP</span>
+              </div>
+            </div>
+          </div>
+
+          {/* AI Coach Card */}
+          <div className="bg-white rounded-[26px] p-8 border border-[#ECE5DD] shadow-[0_15px_45px_rgba(0,0,0,0.05)] relative overflow-hidden group">
+            {/* Soft decorative background */}
+            <div className="absolute -top-10 -right-10 w-48 h-48 bg-[#2FAE8B]/5 rounded-bl-[150px] transition-transform duration-500 group-hover:scale-110 pointer-events-none"></div>
+
+            <div className="relative z-10">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-12 h-12 rounded-xl bg-[#26282C] flex items-center justify-center shadow-lg">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="4" y="8" width="16" height="12" rx="3" fill="#EFE4D5" />
+                    <circle cx="9" cy="14" r="2" fill="#26282C" />
+                    <circle cx="15" cy="14" r="2" fill="#26282C" />
+                    <path d="M12 8V4M12 4H9M12 4H15" stroke="#EFE4D5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-[22px] font-bold text-[#1F2022]">AI Coach</h3>
+                  <p className="text-[14px] text-[#747474] font-medium">Placement readiness insight</p>
                 </div>
               </div>
-            )}
-          </div>
-        </div>
-      </section>
 
-      {/* DAILY REWARDS & AI COACH CARD */}
-      <section style={{ display: 'grid', gridTemplateColumns: '0.85fr 1.15fr', gap: '28px', marginBottom: '32px' }}>
-        {/* Card 1: Daily Rewards progress */}
-        <div className="dc-card">
-          <h3>Daily Rewards</h3>
-          <span className="dc-card-subtitle">Your streak progress stats and XP counts.</span>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-              <span style={{ color: '#5C6E6D', fontWeight: '600' }}>XP Level</span>
-              <strong style={{ color: '#2E3135' }}>Level {Math.floor(userXp / 500) + 1}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-              <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Current Streak</span>
-              <strong style={{ color: '#14B8A6' }}>{streakCount} Days Active</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-              <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Daily Status</span>
-              <strong style={{ color: '#2E3135' }}>{challengeCompleted ? 'Completed' : '0/1 Completed'}</strong>
-            </div>
-            <div style={{ borderTop: '1px solid #F8F3EA', paddingTop: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginBottom: '4px' }}>
-                <span>Weekly Streak Goal Progress</span>
-                <span>{streakCount}/7 days</span>
-              </div>
-              <div style={{ height: '6px', background: 'rgba(46, 49, 53,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
-                <div style={{ height: '100%', background: '#2E3135', width: `${Math.min(100, (streakCount / 7) * 100)}%`, borderRadius: '3px' }}></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: AI Coach Card */}
-        <div className="dc-card" style={{ background: 'rgba(46, 49, 53, 0.03)', borderLeft: '4px solid #14B8A6' }}>
-          <h3>AI Coach Advice</h3>
-          <span className="dc-card-subtitle">Real-time placement communication coach remarks.</span>
-
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-            <div style={{ fontSize: '32px' }}>💡</div>
-            <div style={{ flex: 1 }}>
-              <p style={{ margin: '0 0 12px 0', fontSize: '14px', lineHeight: '1.6', color: '#2F3E46', fontStyle: 'italic' }}>
+              <p className="text-[16px] text-[#1F2022] font-medium leading-relaxed mb-6">
                 {challengeCompleted
                   ? "Great effort practicing today! Daily speak training builds vocal rhythm and pacing confidence for interviews."
-                  : "Practice today's challenge by speaking or reading aloud. Completing challenges rewards you with XP and increments your placement readiness."
+                  : "Practice today's challenge by speaking aloud. Completing challenges rewards you with XP and increments your placement readiness."
                 }
               </p>
-              <div style={{ background: '#FFFFFF', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(46, 49, 53, 0.15)', fontSize: '12px', color: '#2E3135' }}>
-                <strong>Current Focus:</strong> {challengeCompleted ? "Leadership Communication Challenge tomorrow." : "Practice today's SDE Fluency passage."}
+
+              <div className="bg-[#FBF8F5] p-5 rounded-[16px] border border-[#ECE5DD] flex items-start gap-3">
+                <Target className="w-5 h-5 text-[#C89A63] mt-0.5" />
+                <div>
+                  <div className="text-[12px] font-bold text-[#747474] uppercase tracking-wider mb-1">Current Focus</div>
+                  <strong className="text-[15px] text-[#1F2022]">
+                    {challengeCompleted ? "Leadership Communication Challenge tomorrow." : "Today's Fluency Passage"}
+                  </strong>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-      {/* Session Details Modal */}
-      {showSessionDetailModal && activeSessionDetail && (
-        <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(9, 62, 59, 0.45)',
-          backdropFilter: 'blur(6px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 10000,
-          padding: '20px',
-        }} onClick={() => setShowSessionDetailModal(false)}>
-          <div style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '16px',
-            width: '100%',
-            maxWidth: '550px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)',
-            border: '1px solid rgba(46, 49, 53, 0.1)',
-            padding: '24px',
-            position: 'relative',
-            textAlign: 'left'
-          }} onClick={e => e.stopPropagation()}>
-            <button
-              onClick={() => setShowSessionDetailModal(false)}
-              style={{
-                position: 'absolute',
-                top: '16px',
-                right: '16px',
-                background: 'none',
-                border: 'none',
-                fontSize: '24px',
-                color: '#9CA3AF',
-                cursor: 'pointer',
-                padding: 0,
-                lineHeight: 1
-              }}
+        </motion.div>
+      </div>
+
+      {/* CALENDAR MODAL */}
+      <AnimatePresence>
+        {showCalendar && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-[#1F2022]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowCalendar(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              className="bg-white rounded-[26px] w-full max-w-[480px] p-8 shadow-2xl relative"
+              onClick={e => e.stopPropagation()}
             >
-              &times;
-            </button>
+              <button onClick={() => setShowCalendar(false)} className="absolute top-6 right-6 text-[#747474] hover:text-[#1F2022] p-2 hover:bg-[#FBF8F5] rounded-full transition-colors">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+              <div className="flex items-center justify-between mb-2 pr-10">
+                <h3 className="text-2xl font-bold text-[#1F2022] flex items-center gap-2"><CalendarDays className="w-6 h-6" /> Activity Calendar</h3>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="p-1 hover:bg-[#FBF8F5] rounded-md text-[#747474] font-bold">{"<"}</button>
+                  <span className="text-[14px] font-bold text-[#1F2022]">{calendarDate.toLocaleString('default', { month: 'short' })} {calendarDate.getFullYear()}</span>
+                  <button onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="p-1 hover:bg-[#FBF8F5] rounded-md text-[#747474] font-bold">{">"}</button>
+                </div>
+              </div>
+              <p className="text-[15px] text-[#747474] font-medium mb-8">Click highlighted days to view past recordings and evaluations.</p>
 
-            <h3 style={{ margin: '0 0 4px', fontSize: '1.1rem', color: '#2E3135' }}>
-              Challenge Recording - {activeSessionDetail.date}
-            </h3>
-            <span className="dc-card-subtitle" style={{ marginBottom: '16px' }}>Play your past daily challenge recording and view AI feedback.</span>
+              <div className="grid grid-cols-7 gap-3 text-center">
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
+                  <div key={d} className="text-[12px] font-bold text-[#747474] uppercase mb-2">{d}</div>
+                ))}
+                {Array.from({ length: new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1).getDay() }).map((_, i) => (
+                  <div key={`empty-${i}`} className="aspect-square"></div>
+                ))}
+                {Array.from({ length: new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 0).getDate() }, (_, i) => i + 1).map(day => {
+                  const currentMonth = (calendarDate.getMonth() + 1).toString().padStart(2, '0');
+                  const currentYear = calendarDate.getFullYear();
+                  const formattedStr = `${currentYear}-${currentMonth}-${day.toString().padStart(2, '0')}`;
+                  const dayItem = activityHistory.find(a => a.date === formattedStr);
+                  const isToday = new Date().getDate() === day && new Date().getMonth() === calendarDate.getMonth() && new Date().getFullYear() === calendarDate.getFullYear();
+                  return (
+                    <motion.div
+                      key={day}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => handleDateClick(day)}
+                      className={`aspect-square rounded-[14px] flex items-center justify-center text-[15px] font-bold cursor-pointer transition-colors ${dayItem && dayItem.has_completed_challenge
+                          ? 'bg-[#1F2022] text-white shadow-md'
+                          : isToday
+                            ? 'border-2 border-[#1F2022] text-[#1F2022]'
+                            : 'text-[#747474] bg-[#FBF8F5] hover:bg-[#EFE4D5]'
+                        }`}
+                    >
+                      {day}
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-            {/* Video Player */}
-            <div style={{
-              borderRadius: '12px',
-              overflow: 'hidden',
-              background: '#2F3E46',
-              aspectRatio: '16/9',
-              marginBottom: '16px',
-              boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <video src={activeSessionDetail.videoUrl} controls style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            </div>
+      {/* SESSION DETAILS MODAL */}
+      <AnimatePresence>
+        {showSessionDetailModal && activeSessionDetail && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-[#1F2022]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowSessionDetailModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              className="bg-white rounded-[26px] w-full max-w-[550px] p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+              onClick={e => e.stopPropagation()}
+            >
+              <button onClick={() => setShowSessionDetailModal(false)} className="absolute top-6 right-6 text-[#747474] hover:text-[#1F2022] p-2 hover:bg-[#FBF8F5] rounded-full transition-colors">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+              <h3 className="text-2xl font-bold text-[#1F2022] mb-2 flex items-center gap-2"><Play className="w-6 h-6" /> Challenge Recording</h3>
+              <p className="text-[15px] text-[#747474] font-medium mb-6">Recorded on {activeSessionDetail.date}</p>
 
-            {/* Session Stats & Feedback */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
-                <span style={{ color: '#8BA1A0', fontWeight: '600' }}>Topic</span>
-                <strong style={{ color: '#2E3135' }}>{activeSessionDetail.topic}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
-                <span style={{ color: '#8BA1A0', fontWeight: '600' }}>Speaking Duration</span>
-                <strong style={{ color: '#2E3135' }}>{activeSessionDetail.duration} mins</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
-                <span style={{ color: '#8BA1A0', fontWeight: '600' }}>Strengths</span>
-                <strong style={{ color: '#10B981' }}>{activeSessionDetail.strengths}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
-                <span style={{ color: '#8BA1A0', fontWeight: '600' }}>Improvement Areas</span>
-                <strong style={{ color: '#F59E0B' }}>{activeSessionDetail.improve}</strong>
+              <div className="w-full aspect-video bg-[#26282C] rounded-[16px] overflow-hidden shadow-inner mb-8">
+                <video src={activeSessionDetail.videoUrl} controls className="w-full h-full object-cover" />
               </div>
 
-              <div style={{
-                background: 'rgba(46, 49, 53, 0.04)',
-                borderLeft: '4px solid #14B8A6',
-                padding: '12px',
-                borderRadius: '0 8px 8px 0',
-                lineHeight: '1.5',
-                color: '#2F3E46',
-                marginTop: '8px'
-              }}>
-                <strong>Coach Notes:</strong> {activeSessionDetail.coachNotes}
+              <div className="flex flex-col gap-4 text-[15px]">
+                <div className="flex justify-between pb-4 border-b border-[#ECE5DD]">
+                  <span className="text-[#747474] font-bold">Topic</span>
+                  <strong className="text-[#1F2022] text-right max-w-[60%]">{activeSessionDetail.topic}</strong>
+                </div>
+                <div className="flex justify-between pb-4 border-b border-[#ECE5DD]">
+                  <span className="text-[#747474] font-bold">Duration</span>
+                  <strong className="text-[#1F2022] flex items-center gap-1"><Clock className="w-4 h-4" /> {activeSessionDetail.duration} mins</strong>
+                </div>
+                <div className="flex justify-between pb-4 border-b border-[#ECE5DD]">
+                  <span className="text-[#747474] font-bold">Strengths</span>
+                  <strong className="text-[#5E9C69] text-right max-w-[60%]">{activeSessionDetail.strengths}</strong>
+                </div>
+                <div className="flex justify-between pb-4 border-b border-[#ECE5DD]">
+                  <span className="text-[#747474] font-bold">Improvement Areas</span>
+                  <strong className="text-[#D89B55] text-right max-w-[60%]">{activeSessionDetail.improve}</strong>
+                </div>
+
+                <div className="mt-4 bg-[#FBF8F5] border-l-4 border-l-[#C89A63] p-5 rounded-r-[16px] text-[#1F2022] leading-relaxed">
+                  <strong className="text-[#C89A63] flex items-center gap-2 mb-2"><Target className="w-4 h-4" /> Coach Notes:</strong>
+                  <p className="text-[14px] font-medium text-[#747474]">{activeSessionDetail.coachNotes}</p>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* DAILY CHALLENGE REPORT MODAL */}
+      <AnimatePresence>
+        {showReportModal && (videoFeedback || readingFeedback) && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-[#1F2022]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowReportModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              className="bg-white rounded-[26px] w-full max-w-[600px] p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+              onClick={e => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setShowReportModal(false)}
+                className="absolute top-6 right-6 text-[#747474] hover:text-[#1F2022] p-2 hover:bg-[#FBF8F5] rounded-full transition-colors"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-full bg-[#5E9C69]/10 flex items-center justify-center">
+                  <Trophy className="w-6 h-6 text-[#5E9C69]" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-[#1F2022]">Daily Challenge Report</h3>
+                  <p className="text-[14px] text-[#747474] font-medium">Evaluated using Committee of Experts (CoE)</p>
+                </div>
+              </div>
+
+              {/* Score breakdown */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                {[
+                  { label: "Overall Score", value: (videoFeedback || readingFeedback).overall },
+                  { label: "Fluency", value: (videoFeedback || readingFeedback).fluency },
+                  { label: "Accuracy", value: (videoFeedback || readingFeedback).accuracy },
+                  { label: "Confidence", value: (videoFeedback || readingFeedback).confidence }
+                ].map((item, index) => (
+                  <div key={index} className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-xl p-3 text-center">
+                    <span className="text-[11px] font-bold text-[#747474] uppercase tracking-wider block mb-1">{item.label}</span>
+                    <strong className="text-xl font-extrabold text-[#1F2022]">{item.value}%</strong>
+                  </div>
+                ))}
+              </div>
+
+              {/* Challenge question/text */}
+              <div className="mb-6">
+                <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">Target Challenge Passage</span>
+                <div className="bg-[#FBF8F5] rounded-[16px] p-4 border border-[#ECE5DD] text-[15px] font-medium text-[#1F2022] leading-relaxed">
+                  {(videoFeedback || readingFeedback).question}
+                </div>
+              </div>
+
+              {/* Audio player */}
+              {recordedUrl && (
+                <div className="mb-6">
+                  <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">Your Recording</span>
+                  <div className="bg-[#FBF8F5] rounded-[16px] p-4 border border-[#ECE5DD] flex items-center gap-3">
+                    <audio src={recordedUrl} controls className="w-full" />
+                  </div>
+                </div>
+              )}
+
+              {/* Transcription */}
+              <div className="mb-6">
+                <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">Whisper Transcription</span>
+                <div className="bg-[#FBF8F5] rounded-[16px] p-4 border border-[#ECE5DD] text-[15px] text-[#747474] italic leading-relaxed">
+                  "{(videoFeedback || readingFeedback).transcript}"
+                </div>
+              </div>
+
+              {/* CoE Reasoning */}
+              <div className="mb-6">
+                <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">CoE Expert Reasoning</span>
+                <div className="bg-[#26282C] text-[#EFE4D5] rounded-[16px] p-5 leading-relaxed text-[14px]">
+                  <strong className="text-[#C89A63] block mb-2">Expert Committee Consensus:</strong>
+                  {(videoFeedback || readingFeedback).reasoning}
+                </div>
+              </div>
+
+              {/* General Feedback */}
+              <div className="mb-8">
+                <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">Coach Feedback</span>
+                <p className="text-[15px] text-[#1F2022] font-medium leading-relaxed bg-[#FBF8F5] border-l-4 border-l-[#C89A63] p-4 rounded-r-[12px]">
+                  {(videoFeedback || readingFeedback).feedback}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setShowReportModal(false)}
+                className="w-full py-4 bg-[#1F2022] hover:bg-[#26282C] text-white font-bold rounded-[16px] transition-colors shadow-md animate-bounce"
+              >
+                Close Report
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

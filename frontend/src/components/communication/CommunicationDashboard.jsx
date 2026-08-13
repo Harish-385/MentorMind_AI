@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Download, Calendar, Mic, MessageSquare, Video, 
-  BarChart3, Zap, Flame, Trophy, Activity 
+  BarChart3, Zap, Flame, Trophy, Activity, ArrowRight
 } from 'lucide-react';
 import { 
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, 
@@ -102,7 +102,7 @@ const CommunicationDashboard = ({ setActiveTab, commAnalytics, user, token, API_
       >
         <div>
           <div className="text-xs font-bold tracking-widest text-white/50 uppercase mb-2">Communication Hub</div>
-          <h2 className="text-3xl font-bold text-white mb-2 tracking-tight">Your Communication Dashboard</h2>
+          <h2 className="text-3xl font-bold mb-2 tracking-tight" style={{ color: '#FBF7F3' }}>Your Communication Dashboard</h2>
           <p className="text-white/70 text-sm font-medium">Track your speaking skills, daily streaks, and AI-powered feedback</p>
         </div>
         <motion.button
@@ -146,22 +146,36 @@ const CommunicationDashboard = ({ setActiveTab, commAnalytics, user, token, API_
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         {[
-          { icon: <Calendar className="w-6 h-6 text-premium-sidebar" />, label: 'Daily Challenge', desc: "Complete today's challenge", tab: 'daily_challenge' },
-          { icon: <Activity className="w-6 h-6 text-premium-accent" />, label: 'Speak Analysis', desc: 'Analyze your speaking', tab: 'coaching' },
-          { icon: <MessageSquare className="w-6 h-6 text-purple-700" />, label: 'AI Conversation', desc: 'Practice conversational skills', tab: 'conversation_partner' },
-          { icon: <Video className="w-6 h-6 text-orange-700" />, label: 'Mock Interviews', desc: 'Simulate technical interviews', tab: 'interviews' },
+          { icon: <Calendar className="w-6 h-6 text-[#1F2022]" />, label: 'Daily Challenge', desc: "Complete today's challenge and track your streak.", tab: 'daily_challenge' },
+          { icon: <Activity className="w-6 h-6 text-[#1F2022]" />, label: 'Speak Analysis', desc: 'Analyze your speaking and grammar instantly.', tab: 'coaching' },
+          { icon: <MessageSquare className="w-6 h-6 text-[#1F2022]" />, label: 'AI Conversation', desc: 'Practice conversational skills in realistic scenarios.', tab: 'conversation_partner' },
+          { icon: <Video className="w-6 h-6 text-[#1F2022]" />, label: 'Mock Interviews', desc: 'Simulate technical interviews and boost confidence.', tab: 'interviews' },
         ].map((item, idx) => (
           <motion.button
             key={idx}
-            whileHover={{ y: -4, boxShadow: "0 12px 30px rgba(0,0,0,0.06)" }}
+            whileHover={{ y: -4, scale: 1.01 }}
             onClick={() => setActiveTab(item.tab)}
-            className="flex flex-col items-start bg-premium-card border border-premium-border rounded-2xl p-6 text-left transition-all"
+            className="group relative flex flex-col items-start rounded-[26px] p-6 text-left transition-all duration-300 overflow-hidden shadow-lg hover:shadow-2xl h-[260px]"
+            style={{ 
+              backgroundColor: '#1F2022',
+              backgroundImage: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0, rgba(255,255,255,0.03) 40px, transparent 40px, transparent 80px)'
+            }}
           >
-            <div className="mb-4 bg-premium-bg p-3 rounded-2xl border border-premium-border/50">
+            {/* Soft inner glow top left */}
+            <div className="absolute -top-16 -left-16 w-32 h-32 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
+
+            <div className="mb-auto p-3 rounded-2xl bg-[#EFE3D2] shadow-inner transition-transform duration-300 group-hover:scale-105">
               {item.icon}
             </div>
-            <h3 className="font-bold text-premium-primary text-sm mb-1">{item.label}</h3>
-            <p className="text-xs text-premium-secondary font-medium">{item.desc}</p>
+            
+            <div className="w-[85%]">
+              <h3 className="font-bold text-white text-[18px] mb-2 group-hover:text-[#EFE3D2] transition-colors">{item.label}</h3>
+              <p className="text-[14px] text-[#ECE5DD]/70 font-medium leading-relaxed">{item.desc}</p>
+            </div>
+
+            <div className="absolute bottom-6 right-6 w-10 h-10 rounded-full bg-[#EFE3D2] flex items-center justify-center transition-transform duration-300 group-hover:translate-x-1 group-hover:shadow-[0_0_15px_rgba(239,227,210,0.5)]">
+              <ArrowRight className="w-5 h-5 text-[#1F2022]" />
+            </div>
           </motion.button>
         ))}
       </div>

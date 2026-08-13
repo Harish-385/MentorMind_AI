@@ -116,10 +116,10 @@ UPLOAD_TEMPLATE = """
   <h2>Bulk Student Upload</h2>
 
   <div class="info-box">
-    <strong>Expected Excel columns (header row required):</strong><br>
-    <code>name</code> &nbsp;|&nbsp; <code>regno</code> &nbsp;|&nbsp; <code>pass</code> &nbsp;|&nbsp; <code>year</code> <em>(optional backup: I / II / III / IV)</em><br><br>
-    <strong>Auto-extracted from regno:</strong> department &amp; academic year (I–IV).<br>
-    <strong>Lockout:</strong> accounts beyond 4 years since join are deactivated automatically.
+    <strong>Expected formats:</strong><br>
+    - Excel (.xlsx/.xls): Columns <code>name</code>, <code>regno</code>, <code>pass</code>, <code>year</code> (optional)<br>
+    - CSV (.csv): Column P (16th column) must be Register Number, default password is 123.<br><br>
+    <strong>Auto-extracted:</strong> department &amp; academic year.
   </div>
 
   {% if results %}
@@ -141,8 +141,8 @@ UPLOAD_TEMPLATE = """
 
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    <label><strong>Select Excel file (.xlsx / .xls):</strong></label><br>
-    <input type="file" name="excel_file" accept=".xlsx,.xls" required><br>
+    <label><strong>Select Excel or CSV file (.xlsx / .xls / .csv):</strong></label><br>
+    <input type="file" name="excel_file" accept=".xlsx,.xls,.csv" required><br>
     <div class="submit-row">
       <input type="submit" value="Upload &amp; Create Accounts" class="default">
       &nbsp;<a href="../">Cancel</a>
@@ -154,6 +154,96 @@ UPLOAD_TEMPLATE = """
 </html>
 """
 
+import csv
+
+def _process_csv(file_obj):
+    """Parse CSV rows → list of result dicts."""
+    file_obj.seek(0)
+    content = file_obj.read().decode('utf-8', errors='ignore')
+    reader = csv.reader(io.StringIO(content))
+    rows = list(reader)
+    if not rows:
+        return []
+
+    results = []
+    for row in rows:
+        if not row or len(row) <= 15:
+            continue
+        
+        regno = row[15].strip()
+        if not regno or not regno.isdigit():
+            # Skip header or invalid rows
+            continue
+            
+        name = row[1].strip() if len(row) > 1 else ''
+        password = "123"
+        personal_email = row[14].strip() if len(row) > 14 else ''
+        mobile_number = row[12].strip() if len(row) > 12 else ''
+        gender = row[9].strip() if len(row) > 9 else ''
+        batch = row[19].strip() if len(row) > 19 else ''
+        
+        streak = 0
+        try:
+            streak = int(row[20].strip()) if len(row) > 20 and row[20].strip().isdigit() else 0
+        except ValueError:
+            pass
+            
+        xp = 0
+        try:
+            xp = int(row[6].strip()) if len(row) > 6 and row[6].strip().isdigit() else 0
+        except ValueError:
+            pass
+            
+        section = row[23].strip() if len(row) > 23 else ''
+        
+        join_year, dept = _parse_regno(regno)
+        year_label, is_graduated = _academic_year(join_year, None)
+        graduation_year = (join_year + 4) if join_year else None
+        
+        if StudentProfile.objects.filter(register_number=regno).exists():
+            results.append({'name': name, 'regno': regno, 'dept': dept or '?', 'year': year_label or '?',
+                            'ok': False, 'status': 'Skipped — already exists'})
+            continue
+            
+        # Ensure unique username
+        username = regno
+        if User.objects.filter(username=username).exists():
+            results.append({'name': name, 'regno': regno, 'dept': dept or '?', 'year': year_label or '?',
+                            'ok': False, 'status': 'Skipped — username conflict'})
+            continue
+            
+        try:
+            user = User.objects.create_user(
+                username=username,
+                password=password,
+                first_name=name,
+                is_active=not is_graduated,
+            )
+            StudentProfile.objects.create(
+                user=user,
+                register_number=regno,
+                full_name=name,
+                department=dept or '',
+                graduation_year=graduation_year,
+                personal_email=personal_email,
+                mobile_number=mobile_number,
+                gender=gender,
+                batch=batch,
+                section=section,
+                xp=xp,
+                streak=streak,
+            )
+            status_msg = 'Created'
+            if is_graduated:
+                status_msg = 'Created (locked — graduated)'
+            results.append({'name': name, 'regno': regno,
+                            'dept': dept or 'Unknown', 'year': year_label or '?',
+                            'ok': True, 'status': status_msg})
+        except Exception as exc:
+            results.append({'name': name, 'regno': regno, 'dept': dept or '?', 'year': year_label or '?',
+                            'ok': False, 'status': f'Error — {exc}'})
+                            
+    return results
 
 def _process_excel(file_obj):
     """Parse Excel rows → list of result dicts."""
@@ -291,7 +381,10 @@ class StudentProfileAdmin(admin.ModelAdmin):
             else:
                 try:
                     file_bytes = io.BytesIO(excel_file.read())
-                    results = _process_excel(file_bytes)
+                    if excel_file.name.lower().endswith('.csv'):
+                        results = _process_csv(file_bytes)
+                    else:
+                        results = _process_excel(file_bytes)
                     context_data['results'] = results
                     context_data['created'] = sum(1 for r in results if r['ok'])
                     context_data['skipped'] = sum(1 for r in results if not r['ok'])

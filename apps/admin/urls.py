@@ -75,15 +75,16 @@ router.register('error-logs', views.ErrorLogViewSet)
 router.register('api-call-logs', views.APICallLogViewSet)
 router.register('security-logs', views.SecurityLogViewSet)
 
-urlpatterns = router.urls + [
+urlpatterns = [
+    path('students/bulk-upload/', views.BulkStudentUploadView.as_view(), name='students-bulk-upload'),
+    path('students/bulk-upload-progress/', views.BulkStudentUploadProgressView.as_view(), name='students-bulk-upload-progress'),
     path('dashboard/overview/', views.DashboardOverviewView.as_view()),
     path('analytics/student/<int:student_id>/', views.StudentAnalyticsView.as_view()),
     path('analytics/department/', views.DepartmentAnalyticsView.as_view()),
     path('leaderboard/', views.LeaderboardView.as_view()),
     path('reports/generate/', views.GenerateReportView.as_view()),
-    path('students/bulk-upload/', views.BulkStudentUploadView.as_view(), name='students-bulk-upload'),
     path('deletion-requests/', views.SessionDeletionRequestListView.as_view(), name='deletion-requests-list'),
     path('deletion-requests/<int:pk>/approve/', views.SessionDeletionRequestActionView.as_view(), {'action': 'approve'}, name='deletion-request-approve'),
     path('deletion-requests/<int:pk>/reject/', views.SessionDeletionRequestActionView.as_view(), {'action': 'reject'}, name='deletion-request-reject'),
     path('deletion-requests/bulk-action/', views.SessionDeletionRequestActionView.as_view(), {'action': 'bulk', 'pk': None}, name='deletion-request-bulk'),
-]
+] + router.urls

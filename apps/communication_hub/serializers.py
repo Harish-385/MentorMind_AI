@@ -15,6 +15,7 @@ class CommunicationAssessmentSerializer(serializers.ModelSerializer):
             "strengths",
             "weaknesses",
             "recommendations",
+            "reasoning",
             "assessment_type",
             "assessment_date",
         ]
@@ -30,6 +31,7 @@ class SpeakingSessionSerializer(serializers.ModelSerializer):
             "transcript",
             "score",
             "feedback",
+            "reasoning",
             "created_at",
         ]
         read_only_fields = ["id", "user", "created_at"]

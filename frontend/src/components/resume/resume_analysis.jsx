@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 
 // ── SUB-COMPONENT 1: RESUME MENU VIEW (Intelligence Hub) ──────────────────────────────
-export const ResumeMenuView = ({ 
-  setResumeSubView, 
-  setBuilderStep, 
-  latestAnalysis, 
-  resumeHistory 
+export const ResumeMenuView = ({
+  setResumeSubView,
+  setBuilderStep,
+  latestAnalysis,
+  resumeHistory
 }) => {
   // Helper to clean recommendation strings
   const cleanRecoText = (reco) => {
@@ -66,7 +66,7 @@ export const ResumeMenuView = ({
   if (latestJd !== null) {
     jdColor = latestJd >= 80 ? '#14B8A6' : latestJd >= 60 ? '#F59E0B' : '#EF4444';
     jdClass = latestJd >= 80 ? 'Excellent Match' : latestJd >= 60 ? 'Good Match' : 'Poor Match';
-    
+
     let prevJd = null;
     if (resumeHistory && resumeHistory.length >= 2) {
       for (let i = resumeHistory.length - 2; i >= 0; i--) {
@@ -94,7 +94,7 @@ export const ResumeMenuView = ({
     <div className="resume-hub-menu-view">
       <style>{`
         .resume-hub-menu-view {
-          font-family: 'Inter', -apple-system, sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
           background-color: #F8F3EA;
           color: #2F3E46;
           text-align: left;
@@ -617,8 +617,7 @@ export const ResumeAnalysisView = ({
     <div className="resume-analysis-page">
       <style>{`
         .resume-analysis-page {
-          font-family: 'Inter', -apple-system, sans-serif;
-          background-color: #F8F3EA;
+          font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
           color: #2F3E46;
           text-align: left;
         }
@@ -881,7 +880,7 @@ export const ResumeAnalysisView = ({
         <div className="analysis-card">
           <div>
             <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#2E3135', margin: '0 0 12px 0' }}>Resume Upload</h3>
-            <div 
+            <div
               className={`drag-drop-zone ${dragActive ? 'active' : ''} ${isAnalyzing ? 'disabled' : ''}`}
               onDragEnter={isAnalyzing ? null : handleDrag}
               onDragOver={isAnalyzing ? null : handleDrag}
@@ -890,16 +889,16 @@ export const ResumeAnalysisView = ({
               onClick={() => !isAnalyzing && fileInputRef.current && fileInputRef.current.click()}
               style={{ pointerEvents: isAnalyzing ? 'none' : 'auto', opacity: isAnalyzing ? 0.6 : 1 }}
             >
-              <input 
-                type="file" 
-                ref={fileInputRef} 
+              <input
+                type="file"
+                ref={fileInputRef}
                 onChange={(e) => {
                   if (e.target.files && e.target.files[0]) {
                     handleResumeUpload(e.target.files[0]);
                   }
-                }} 
-                style={{ display: 'none' }} 
-                accept=".pdf,.docx" 
+                }}
+                style={{ display: 'none' }}
+                accept=".pdf,.docx"
               />
               <span style={{ fontSize: '24px', display: 'block', marginBottom: '8px' }}>📁</span>
               <span style={{ fontSize: '13px', color: '#5C6E6D', display: 'block' }}>
@@ -913,9 +912,9 @@ export const ResumeAnalysisView = ({
               </div>
             )}
           </div>
-          <button 
-            className="btn-premium-primary" 
-            style={{ width: '100%', padding: '10px 0' }} 
+          <button
+            className="btn-premium-primary"
+            style={{ width: '100%', padding: '10px 0' }}
             disabled={isAnalyzing}
             onClick={() => {
               if (resumeFile) {
@@ -1157,9 +1156,9 @@ export const ResumeAnalysisView = ({
                 <h4>Version {resumeHistory.length - idx}</h4>
                 <span>{run.date} &bull; ATS Score: {run.ats_score}% &bull; JD Match: {run.jd_match_score > 0 ? `${run.jd_match_score}%` : 'N/A'}</span>
               </div>
-              <button 
-                className="btn-premium-secondary" 
-                style={{ padding: '8px 14px', fontSize: '12.5px' }} 
+              <button
+                className="btn-premium-secondary"
+                style={{ padding: '8px 14px', fontSize: '12.5px' }}
                 onClick={() => {
                   setSelectedRunForReport(run);
                   setShowFullReport(true);
@@ -1252,11 +1251,11 @@ export const ResumeAnalysisView = ({
                           <line x1="20" y1="35" x2="80" y2="75" stroke="#E2E8F0" strokeWidth="0.5" />
                           <line x1="80" y1="35" x2="20" y2="75" stroke="#E2E8F0" strokeWidth="0.5" />
                           {/* Fill */}
-                          <polygon 
-                            points={`50,${50 - formatVal * 0.35} ${50 + atsVal * 0.3},${50 - atsVal * 0.15} ${50 + jdVal * 0.3},${50 + jdVal * 0.25} 50,${50 + formatVal * 0.35} ${50 - atsVal * 0.3},${50 + atsVal * 0.25} ${50 - jdVal * 0.3},${50 - jdVal * 0.15}`} 
-                            fill="rgba(46, 49, 53, 0.15)" 
-                            stroke="#14B8A6" 
-                            strokeWidth="1.5" 
+                          <polygon
+                            points={`50,${50 - formatVal * 0.35} ${50 + atsVal * 0.3},${50 - atsVal * 0.15} ${50 + jdVal * 0.3},${50 + jdVal * 0.25} 50,${50 + formatVal * 0.35} ${50 - atsVal * 0.3},${50 + atsVal * 0.25} ${50 - jdVal * 0.3},${50 - jdVal * 0.15}`}
+                            fill="rgba(46, 49, 53, 0.15)"
+                            stroke="#14B8A6"
+                            strokeWidth="1.5"
                           />
                         </svg>
                       </div>

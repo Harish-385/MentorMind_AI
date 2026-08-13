@@ -480,6 +480,9 @@ def get_daily_challenge(request):
     try:
         user = request.user
         today = get_user_local_date(request)
+        if request.GET.get('refresh') == 'true':
+            import random
+            today = today + datetime.timedelta(days=random.randint(1, 10000))
         challenge = get_daily_challenge_for_date(today, user=request.user)
         
         activity = CommunicationDailyActivity.objects.filter(
@@ -546,8 +549,9 @@ def submit_daily_challenge(request):
             try:
                 audio_file.seek(0)
                 file_name = audio_file.name or "speaking.wav"
+                content_type = audio_file.content_type.split(";")[0] if audio_file.content_type else "audio/webm"
                 transcription = client.audio.transcriptions.create(
-                    file=(file_name, audio_file.read(), audio_file.content_type),
+                    file=(file_name, audio_file.read(), content_type),
                     model=get_model_for_task("speech_best")
                 )
                 transcript_text = transcription.text
@@ -568,35 +572,14 @@ def submit_daily_challenge(request):
                 "fluency_score": 0,
                 "confidence_score": 0,
                 "overall_score": 0,
-                "feedback": "No speech detected. Please speak clearly into the microphone."
+                "feedback": "No speech detected. Please speak clearly into the microphone.",
+                "reasoning": "The user did not speak, so no analysis could be performed by the Committee of Experts."
             }
         else:
-            system_prompt = (
-                "You are an expert speech and communication coach. "
-                "Evaluate the user's spoken transcript against the target challenge text.\n"
-                f"Target Text: \"{challenge['text']}\"\n\n"
-                "Evaluate the following metrics:\n"
-                "- reading_accuracy: integer (0 to 100) - how accurately the user read the target text (ignoring minor word slips, but penalizing skipped lines or completely wrong text)\n"
-                "- fluency_score: integer (0 to 100) - how smooth and fluent the speech seems based on transcript structure\n"
-                "- confidence_score: integer (0 to 100) - estimated confidence\n"
-                "- overall_score: integer (0 to 100) - average of the above\n"
-                "- feedback: string - a short encouraging review (2-3 sentences) detailing pronunciation suggestions and areas of success.\n\n"
-                "Format the response strictly as valid JSON, with no other text, having keys: 'reading_accuracy', 'fluency_score', 'confidence_score', 'overall_score', 'feedback'."
-            )
-            
-            prompt = f"User Transcript: {transcript_text}"
-            
             try:
-                response = generate_completion(
-                    prompt=prompt,
-                    system_prompt=system_prompt,
-                    response_format={"type": "json_object"},
-                    model=get_model_for_task("chat_quality")
-                )
-                if response:
-                    eval_data = json.loads(response)
+                eval_data = agent.coe_evaluate_text(transcript_text, challenge_text=challenge['text'])
             except Exception as e:
-                logger.error(f"[CommunicationAgent] Daily Challenge LLM Evaluation failed: {e}")
+                logger.error(f"[CommunicationAgent] Daily Challenge CoE LLM Evaluation failed: {e}")
                 
             if not eval_data:
                 eval_data = {
@@ -604,7 +587,8 @@ def submit_daily_challenge(request):
                     "fluency_score": 75,
                     "confidence_score": 75,
                     "overall_score": 77,
-                    "feedback": "Good job! You read the text clearly. Focus on word endings and pacing."
+                    "feedback": "Good job! You read the text clearly. Focus on word endings and pacing.",
+                    "reasoning": "Fallback evaluation applied due to API communication limits."
                 }
             
         session = SpeakingSession.objects.create(
@@ -612,7 +596,8 @@ def submit_daily_challenge(request):
             audio_file=audio_file,
             transcript=transcript_text,
             score=float(eval_data.get("overall_score", 70.0)),
-            feedback=eval_data.get("feedback", "")
+            feedback=eval_data.get("feedback", ""),
+            reasoning=eval_data.get("reasoning", "")
         )
         
         activity, created = CommunicationDailyActivity.objects.get_or_create(
@@ -731,6 +716,9 @@ def get_speaking_topic(request):
     try:
         user = request.user
         today = get_user_local_date(request)
+        if request.GET.get('refresh') == 'true':
+            import random
+            today = today + datetime.timedelta(days=random.randint(1, 10000))
         
         target_role = "Software Developer"
         try:

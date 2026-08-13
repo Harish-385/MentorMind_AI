@@ -162,7 +162,7 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
         const recognition = new SpeechRecognition();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.lang = 'en-US';
+        recognition.lang = 'en-IN'; // Optimized for Indian English accent
         recognition.onresult = (event) => {
           let interimTranscript = '';
           let finalTranscript = '';
@@ -294,8 +294,8 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
   // ----------------------------------------------------
   if (!activeMode) {
     return (
-      <div className="min-h-full bg-[#F6F1EA] p-6 lg:p-10 font-sans text-premium-primary">
-
+      <div className="min-h-full bg-[#F6F1EA] p-6 lg:p-10 font-sans text-premium-primary flex flex-col items-center">
+        <div className="w-full max-w-[1100px]">
         {/* Premium Hero Banner Image */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -401,6 +401,7 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
             </motion.div>
           ))}
         </div>
+        </div>
       </div>
     );
   }
@@ -409,7 +410,8 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
   // RENDER ACTIVE ROOM
   // ----------------------------------------------------
   return (
-    <div className="min-h-full bg-[#F6F1EA] p-4 lg:p-6 font-sans flex flex-col">
+    <div className="min-h-full bg-[#F6F1EA] p-4 lg:p-6 font-sans flex flex-col items-center">
+      <div className="w-full max-w-[1100px] flex-1 flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between bg-white rounded-[20px] p-4 lg:p-6 shadow-[0_12px_40px_rgba(0,0,0,0.05)] border border-[#ECE5DD] mb-6">
         <div className="flex items-center gap-4">
@@ -572,6 +574,7 @@ const ConversationPartner = ({ token, API_BASE, fetchWithAuth, user, setUser }) 
           )}
 
         </div>
+      </div>
       </div>
     </div>
   );

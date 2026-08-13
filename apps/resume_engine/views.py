@@ -207,7 +207,7 @@ def get_analytics(request):
     """
     resumes = Resume.objects.filter(user=request.user).order_by("-uploaded_at")
     if not resumes.exists():
-        return Response({"detail": "No resumes uploaded for this user."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"latest_analysis": None, "history": []}, status=status.HTTP_200_OK)
 
     latest_resume = resumes.first()
     

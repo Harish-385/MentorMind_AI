@@ -1009,25 +1009,44 @@ class BulkStudentUploadView(APIView):
         if not excel_file:
             return Response({'detail': 'excel_file is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            import openpyxl
-        except ImportError:
-            return Response({'detail': 'openpyxl not installed on server.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        import csv
+        import io
 
-        try:
-            wb = openpyxl.load_workbook(io.BytesIO(excel_file.read()), read_only=True, data_only=True)
-        except Exception as exc:
-            return Response({'detail': f'Cannot open file: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+        is_csv = excel_file.name.lower().endswith('.csv')
+        rows = []
+        excel_file.seek(0)
+        if is_csv:
+            try:
+                # utf-8-sig automatically strips the BOM (\ufeff) that Excel adds to CSV exports
+                content = excel_file.read().decode('utf-8-sig', errors='ignore')
+                reader = csv.reader(io.StringIO(content))
+                rows = list(reader)
+            except Exception as exc:
+                return Response({'detail': f'Cannot open CSV file: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            try:
+                import openpyxl
+            except ImportError:
+                return Response({'detail': 'openpyxl not installed on server.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-        ws = wb.active
-        rows = list(ws.iter_rows(values_only=True))
+            try:
+                wb = openpyxl.load_workbook(io.BytesIO(excel_file.read()), read_only=True, data_only=True)
+                ws = wb.active
+                rows = list(ws.iter_rows(values_only=True))
+            except Exception as exc:
+                return Response({'detail': f'Cannot open Excel file: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+
         if not rows:
-            return Response({'detail': 'Excel file is empty.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'Uploaded file is empty.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        header = [str(h).strip().lower().replace(' ', '_') if h else '' for h in rows[0]]
+        created_list, skipped_list = [], []
+
+        from django.db import transaction
+
+        # Strip BOM (\ufeff) that Excel-exported UTF-8 CSVs prepend to the first header cell
+        header = [str(h).strip().lstrip('\ufeff').lower().replace(' ', '_') if h else '' for h in rows[0]]
         col = {name: idx for idx, name in enumerate(header)}
 
-        # Support both 'register_number' and legacy 'regno' column names
         if 'register_number' not in col and 'regno' in col:
             col['register_number'] = col['regno']
 
@@ -1039,8 +1058,20 @@ class BulkStudentUploadView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        created_list, skipped_list = [], []
+        total_rows = len(rows) - 1
+        upload_id = request.data.get('upload_id') if hasattr(request.data, 'get') else request.POST.get('upload_id')
 
+        from django.core.cache import cache
+        from django.contrib.auth.hashers import make_password
+
+        if upload_id:
+            cache.set(f"upload_progress_{upload_id}", {"current": 0, "total": total_rows, "status": "processing"}, 600)
+
+        # ── 1. Pre-compute the password hash ONCE (biggest perf win) ──────
+        hashed_password = make_password(self.DEFAULT_PASSWORD)
+
+        # ── 2. Parse all rows into dicts first ───────────────────────────
+        parsed_rows = []
         for row_num, row in enumerate(rows[1:], start=2):
             def cell(key, default=''):
                 idx = col.get(key)
@@ -1049,64 +1080,123 @@ class BulkStudentUploadView(APIView):
 
             regno = cell('register_number')
             name = cell('name')
-            batch = cell('batch')
-            section = cell('section')
-            title = cell('title')
-            personal_email = cell('personal_email')
-            mobile_number = cell('mobile_number')
-            gender = cell('gender')
 
             if not (name and regno):
                 skipped_list.append({'row': row_num, 'regno': regno or '—', 'reason': 'Missing name or register_number'})
                 continue
 
-            if StudentProfile.objects.filter(register_number=regno).exists():
-                skipped_list.append({'row': row_num, 'regno': regno, 'reason': 'Already exists'})
+            parsed_rows.append({
+                'row_num': row_num,
+                'regno': regno,
+                'name': name,
+                'batch': cell('batch')[:20],
+                'section': cell('section')[:10],
+                'title': cell('title')[:20],
+                'personal_email': cell('personal_email'),
+                'mobile_number': cell('mobile_number')[:20],
+                'gender': cell('gender')[:20],
+            })
+
+        # ── 3. Pre-fetch existing usernames & register numbers in bulk ───
+        all_regnos = [r['regno'] for r in parsed_rows]
+        existing_profiles = set(
+            StudentProfile.objects.filter(register_number__in=all_regnos)
+            .values_list('register_number', flat=True)
+        )
+        existing_usernames = set(
+            DjangoUser.objects.filter(username__in=all_regnos)
+            .values_list('username', flat=True)
+        )
+
+        # ── 4. Build user & profile objects in memory ────────────────────
+        users_to_create = []
+        profiles_pending = []  # (index_in_users_to_create, profile_data)
+
+        for idx, r in enumerate(parsed_rows):
+            if upload_id and idx % 50 == 0:
+                cache.set(f"upload_progress_{upload_id}", {"current": idx, "total": len(parsed_rows), "status": "processing"}, 600)
+
+            regno = r['regno']
+            if regno in existing_profiles:
+                skipped_list.append({'row': r['row_num'], 'regno': regno, 'reason': 'Already exists'})
+                continue
+            if regno in existing_usernames:
+                skipped_list.append({'row': r['row_num'], 'regno': regno, 'reason': 'Username conflict'})
                 continue
 
-            if DjangoUser.objects.filter(username=regno).exists():
-                skipped_list.append({'row': row_num, 'regno': regno, 'reason': 'Username conflict'})
-                continue
+            # Mark as seen so duplicates within the file are caught
+            existing_profiles.add(regno)
+            existing_usernames.add(regno)
 
             join_year, dept = _parse_regno(regno)
             year_label, is_graduated = _academic_year(join_year, None)
             graduation_year = (join_year + 4) if join_year else None
 
-            try:
-                user = DjangoUser.objects.create_user(
-                    username=regno,
-                    password=self.DEFAULT_PASSWORD,
-                    first_name=name,
-                    email=personal_email or '',
-                    is_active=not is_graduated,
-                )
-                StudentProfile.objects.create(
-                    user=user,
-                    register_number=regno,
-                    full_name=name,
-                    department=dept or '',
-                    graduation_year=graduation_year,
-                    batch=batch,
-                    section=section,
-                    title=title,
-                    personal_email=personal_email,
-                    mobile_number=mobile_number,
-                    gender=gender,
-                    must_change_password=True,
-                )
-                created_list.append({
-                    'row': row_num,
-                    'name': name,
-                    'regno': regno,
-                    'batch': batch,
-                    'section': section,
-                    'dept': dept or 'Unknown',
-                    'year': year_label or '?',
-                    'graduation_year': graduation_year,
-                    'active': not is_graduated,
-                })
-            except Exception as exc:
-                skipped_list.append({'row': row_num, 'regno': regno, 'reason': str(exc)})
+            user = DjangoUser(
+                username=regno,
+                password=hashed_password,
+                first_name=r['name'],
+                email=r['personal_email'] or '',
+                is_active=not is_graduated,
+            )
+            users_to_create.append(user)
+            profiles_pending.append((r, dept, graduation_year, year_label, is_graduated))
+
+        # ── 5. Bulk-create users in batches ──────────────────────────────
+        BATCH = 500
+        for i in range(0, len(users_to_create), BATCH):
+            DjangoUser.objects.bulk_create(users_to_create[i:i + BATCH], ignore_conflicts=False)
+            if upload_id:
+                done = min(i + BATCH, len(users_to_create))
+                cache.set(f"upload_progress_{upload_id}", {
+                    "current": done,
+                    "total": len(users_to_create),
+                    "status": "processing"
+                }, 600)
+
+        # ── 6. Build profiles (need user PKs from bulk_create) ───────────
+        # Re-fetch the created users by username to get their PKs
+        created_usernames = [u.username for u in users_to_create]
+        user_map = {u.username: u for u in DjangoUser.objects.filter(username__in=created_usernames)}
+
+        profiles_to_create = []
+        for r, dept, graduation_year, year_label, is_graduated in profiles_pending:
+            user = user_map.get(r['regno'])
+            if not user:
+                skipped_list.append({'row': r['row_num'], 'regno': r['regno'], 'reason': 'User creation failed'})
+                continue
+
+            profiles_to_create.append(StudentProfile(
+                user=user,
+                register_number=r['regno'],
+                full_name=r['name'],
+                department=dept or '',
+                graduation_year=graduation_year,
+                batch=r['batch'],
+                section=r['section'],
+                title=r['title'],
+                personal_email=r['personal_email'],
+                mobile_number=r['mobile_number'],
+                gender=r['gender'],
+                must_change_password=True,
+            ))
+            created_list.append({
+                'row': r['row_num'],
+                'name': r['name'],
+                'regno': r['regno'],
+                'batch': r['batch'],
+                'section': r['section'],
+                'dept': dept or 'Unknown',
+                'year': year_label or '?',
+                'graduation_year': graduation_year,
+                'active': not is_graduated,
+            })
+
+        for i in range(0, len(profiles_to_create), BATCH):
+            StudentProfile.objects.bulk_create(profiles_to_create[i:i + BATCH], ignore_conflicts=False)
+
+        if upload_id:
+            cache.set(f"upload_progress_{upload_id}", {"current": len(users_to_create), "total": len(users_to_create), "status": "done"}, 600)
 
         return Response({
             'created': len(created_list),
@@ -1114,6 +1204,22 @@ class BulkStudentUploadView(APIView):
             'created_records': created_list,
             'skipped_records': skipped_list,
         }, status=status.HTTP_201_CREATED)
+
+
+class BulkStudentUploadProgressView(APIView):
+    permission_classes = [IsAdminStaff]
+
+    def get(self, request):
+        from django.core.cache import cache
+        upload_id = request.query_params.get('upload_id')
+        if not upload_id:
+            return Response({'error': 'upload_id is required'}, status=400)
+        
+        progress = cache.get(f"upload_progress_{upload_id}")
+        if not progress:
+            return Response({'current': 0, 'total': 0, 'status': 'not_found'})
+        return Response(progress)
+
 
 
 # ──────────────────────────────────────────────────────────────────────────

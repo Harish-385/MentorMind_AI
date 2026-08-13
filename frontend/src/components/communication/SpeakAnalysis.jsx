@@ -12,7 +12,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
   const [evaluation, setEvaluation] = useState(null);
   const [transcriptText, setTranscriptText] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
-  const [selectedLang, setSelectedLang] = useState('en-US');
+  const [selectedLang, setSelectedLang] = useState('en-IN');
   const [recentSessions, setRecentSessions] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -51,10 +51,13 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
     prompt: "Describe the core problem, your tech stack, and the most challenging technical roadblock you resolved in your final project."
   });
 
-  const fetchSpeakingTopic = async () => {
+  const fetchSpeakingTopic = async (isRefresh = false) => {
     if (!token || !fetchWithAuth) return;
     try {
-      const res = await fetchWithAuth(`${API_BASE}/api/communication/speaking/topic/`);
+      const url = isRefresh 
+        ? `${API_BASE}/api/communication/speaking/topic/?refresh=true`
+        : `${API_BASE}/api/communication/speaking/topic/`;
+      const res = await fetchWithAuth(url);
       if (res.ok) {
         const data = await res.json();
         if (data.title && data.prompt) {
@@ -446,7 +449,7 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
         <head>
           <title>Speech Analysis Report - Learn2Lead AI</title>
           <style>
-            body { font-family: 'Inter', sans-serif; padding: 40px; color: #2F3E46; }
+            body { font-family: 'Plus Jakarta Sans', sans-serif; padding: 40px; color: #2F3E46; }
             .header { text-align: center; border-bottom: 2px solid #2E3135; padding-bottom: 20px; margin-bottom: 30px; }
             .title { font-size: 28px; font-weight: 800; color: #2E3135; margin: 0; }
             .subtitle { font-size: 14px; color: #5C6E6D; margin-top: 5px; }
@@ -533,685 +536,311 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
   };
 
   return (
-    <div className="speak-analysis-page">
-      {/* ── STYLING BLOCK ── */}
-      <style>{`
-        .speak-analysis-page {
-          font-family: 'Inter', -apple-system, sans-serif;
-          background-color: #F8F3EA;
-          color: #2F3E46;
-          padding: 20px;
-          min-height: 100vh;
-          box-sizing: border-box;
-        }
+    <div className="min-h-full bg-[#F7F3ED] p-6 lg:p-12 font-sans text-[#1F2022] selection:bg-[#EADCC8] selection:text-[#1F2022]">
 
-        /* Top Header */
-        .speak-top-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          flex-wrap: wrap;
-          gap: 16px;
-          margin-bottom: 20px;
-        }
-        .speak-title-group h1 {
-          font-size: 24px;
-          font-weight: 800;
-          color: #2E3135;
-          margin: 0 0 4px 0;
-          letter-spacing: -0.5px;
-        }
-        .speak-title-group p {
-          font-size: 13px;
-          color: #5C6E6D;
-          margin: 0;
-        }
-        .speak-header-actions {
-          display: flex;
-          gap: 8px;
-        }
-
-        /* Premium Buttons */
-        .btn-premium-secondary {
-          background: #FFFFFF;
-          border: 1px solid rgba(46, 49, 53, 0.15);
-          color: #2E3135;
-          padding: 8px 16px;
-          border-radius: 8px;
-          font-weight: 700;
-          font-size: 12.5px;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.01);
-        }
-        .btn-premium-secondary:hover {
-          background: rgba(46, 49, 53, 0.03);
-          border-color: #2E3135;
-        }
-        
-        .btn-premium-primary {
-          background: #2E3135;
-          color: #F8F3EA;
-          border: none;
-          padding: 8px 16px;
-          border-radius: 8px;
-          font-weight: 700;
-          font-size: 12.5px;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          box-shadow: 0 4px 12px rgba(46, 49, 53, 0.15);
-        }
-        .btn-premium-primary:hover {
-          background: #0D615B;
-          transform: translateY(-1px);
-        }
-
-        /* Layout Grid */
-        .speak-grid-main {
-          display: grid;
-          grid-template-columns: 1.2fr 0.8fr;
-          gap: 20px;
-          margin-bottom: 24px;
-        }
-        @media (max-width: 1024px) {
-          .speak-grid-main {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        /* Cards Styling */
-        .speak-card {
-          background: #FFFFFF;
-          border-radius: 12px;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          padding: 20px;
-          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
-          box-sizing: border-box;
-          position: relative;
-        }
-
-        /* Topic block */
-        .topic-pill {
-          background: rgba(46, 49, 53, 0.06);
-          color: #2E3135;
-          font-size: 11px;
-          font-weight: 800;
-          padding: 4px 10px;
-          border-radius: 6px;
-          text-transform: uppercase;
-          display: inline-block;
-          margin-bottom: 12px;
-        }
-        .topic-title {
-          font-size: 20px;
-          font-weight: 800;
-          color: #2E3135;
-          margin: 0 0 24px 0;
-          line-height: 1.4;
-        }
-
-        /* Microphone Area */
-        .mic-recording-area {
-          background: #FAF8F5;
-          border-radius: 16px;
-          border: 1px solid rgba(46, 49, 53, 0.06);
-          padding: 40px 24px;
-          text-align: center;
-          position: relative;
-        }
-
-        /* Waveform Animation */
-        .waveform-container {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 6px;
-          height: 60px;
-          margin-bottom: 24px;
-        }
-        .waveform-bar {
-          width: 3px;
-          background: #14B8A6;
-          border-radius: 3px;
-          height: 8px;
-          transition: height 0.15s ease;
-        }
-        .waveform-bar.active {
-          animation: waveBouncing 1.2s ease-in-out infinite alternate;
-        }
-        @keyframes waveBouncing {
-          0% { height: 8px; }
-          100% { height: 50px; }
-        }
-
-        /* Large circular mic button */
-        .large-mic-circle {
-          width: 90px;
-          height: 90px;
-          border-radius: 50%;
-          background: #2E3135;
-          border: 6px solid #FFFFFF;
-          color: #FFFFFF;
-          font-size: 28px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0 auto 16px auto;
-          cursor: pointer;
-          box-shadow: 0 6px 20px rgba(46, 49, 53, 0.2);
-          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-          position: relative;
-          z-index: 10;
-        }
-        .large-mic-circle:hover {
-          transform: scale(1.05);
-        }
-        .large-mic-circle.recording {
-          background: #EF4444;
-          box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
-          animation: pulseGlow 1.5s infinite;
-        }
-        .large-mic-circle.paused {
-          background: #E2E8F0;
-          color: #5C6E6D;
-          border-color: #FAF8F5;
-        }
-        @keyframes pulseGlow {
-          0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-          70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-        }
-
-        /* Processing spinner */
-        .processing-spinner {
-          border: 4px solid rgba(46, 49, 53, 0.1);
-          border-left-color: #14B8A6;
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-          margin: 0 auto 16px auto;
-        }
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-
-        .timer-display {
-          font-size: 20px;
-          font-weight: 800;
-          color: #2E3135;
-          font-variant-numeric: tabular-nums;
-          margin-bottom: 24px;
-        }
-
-        .transcription-box {
-          background: #FFFFFF;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          border-radius: 12px;
-          padding: 16px 20px;
-          font-size: 14px;
-          line-height: 1.6;
-          color: #5C6E6D;
-          max-width: 600px;
-          margin: 0 auto;
-          text-align: left;
-        }
-
-        /* AI Feedback Section */
-        .feedback-cards-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-          gap: 16px;
-          margin-bottom: 32px;
-        }
-        .feedback-badge-card {
-          border-radius: 16px;
-          padding: 16px 20px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          font-size: 14px;
-          font-weight: 700;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.01);
-        }
-        .feedback-badge-card.success {
-          background: rgba(46, 49, 53, 0.06);
-          color: #0B5E56;
-          border: 1px solid rgba(46, 49, 53, 0.15);
-        }
-        .feedback-badge-card.warning {
-          background: rgba(245, 158, 11, 0.06);
-          color: #854D0E;
-          border: 1px solid rgba(245, 158, 11, 0.15);
-        }
-
-        /* Language Corrections */
-        .corrections-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-          gap: 16px;
-          margin-bottom: 32px;
-        }
-        .correction-card {
-          background: #FFFFFF;
-          border-radius: 16px;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          padding: 18px 20px;
-        }
-        .correction-said {
-          font-size: 13.5px;
-          color: #EF4444;
-          text-decoration: line-through;
-          margin-bottom: 6px;
-        }
-        .correction-suggested {
-          font-size: 14px;
-          font-weight: 700;
-          color: #2E3135;
-        }
-
-        /* AI Coach Insight */
-        .coach-insight-card {
-          background: linear-gradient(135deg, #093E3B 0%, #052624 100%);
-          border: none;
-          color: #F8F3EA;
-          margin-bottom: 40px;
-        }
-        .coach-insight-layout {
-          display: flex;
-          gap: 20px;
-          align-items: flex-start;
-        }
-
-        /* Bottom Section - Recent Sessions */
-        .bottom-title-row {
-          margin-bottom: 20px;
-        }
-        .bottom-title-row h3 {
-          font-size: 18px;
-          font-weight: 800;
-          color: #2E3135;
-          margin: 0;
-        }
-        .recent-sessions-list {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-          gap: 16px;
-        }
-        .session-mini-card {
-          background: #FFFFFF;
-          border-radius: 16px;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          padding: 20px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-        .session-info h4 {
-          margin: 0 0 4px 0;
-          font-size: 14.5px;
-          font-weight: 800;
-          color: #2E3135;
-        }
-        .session-info span {
-          font-size: 12px;
-          color: #8BA1A0;
-        }
-
-        /* Premium Modal overlay */
-        .modal-overlay {
-          position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(9, 62, 59, 0.35);
-          backdrop-filter: blur(5px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          padding: 20px;
-        }
-        .modal-container {
-          background: #FFFFFF;
-          border-radius: 24px;
-          width: 100%;
-          max-width: 800px;
-          max-height: 90vh;
-          overflow-y: auto;
-          box-shadow: 0 25px 50px -12px rgba(9, 62, 59, 0.15);
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          box-sizing: border-box;
-          animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        @keyframes modalSlideUp {
-          from { transform: translateY(20px); opacity: 0; }
-          to { transform: translateY(0); opacity: 1; }
-        }
-        .modal-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 24px 32px;
-          border-bottom: 1px solid rgba(46, 49, 53, 0.08);
-        }
-        .modal-header h2 {
-          margin: 0;
-          font-size: 20px;
-          font-weight: 800;
-          color: #2E3135;
-        }
-        .modal-body {
-          padding: 32px;
-        }
-
-        /* Modal Score Grid */
-        .modal-scores-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 16px;
-          margin-bottom: 24px;
-        }
-        .modal-score-tile {
-          background: #FAF8F5;
-          border: 1px solid rgba(46, 49, 53, 0.06);
-          border-radius: 12px;
-          padding: 14px 16px;
-          text-align: center;
-        }
-        .modal-score-tile span {
-          font-size: 11px;
-          font-weight: 700;
-          color: #8BA1A0;
-          text-transform: uppercase;
-        }
-        .modal-score-tile h4 {
-          margin: 6px 0 0 0;
-          font-size: 20px;
-          font-weight: 800;
-          color: #2E3135;
-        }
-
-        /* Custom Radar Layout */
-        .radar-chart-container {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          margin: 24px 0;
-        }
-
-        .modal-playback-row {
-          background: #FAF8F5;
-          border-radius: 16px;
-          padding: 16px;
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          margin-bottom: 24px;
-          border: 1px solid rgba(46, 49, 53, 0.06);
-        }
-        .playback-play-btn {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          background: #2E3135;
-          color: white;
-          border: none;
-          font-size: 12px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .playback-bar {
-          flex: 1;
-          height: 4px;
-          background: #E2E8F0;
-          border-radius: 2px;
-          position: relative;
-        }
-        .playback-progress {
-          height: 100%;
-          background: #14B8A6;
-          border-radius: 2px;
-        }
-
-        .modal-actions-footer {
-          display: flex;
-          justify-content: flex-end;
-          gap: 12px;
-          padding: 20px 32px;
-          border-top: 1px solid rgba(46, 49, 53, 0.08);
-        }
-      `}</style>
-
-      {/* ── TOP SECTION ── */}
-      <section className="speak-top-header">
-        <div className="speak-title-group">
-          <h1>Speak Analysis</h1>
-          <p>Practice speaking. Improve communication. Build confidence.</p>
+      {/* ── TOP HEADER ── */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
+        <div>
+          <h1 className="text-[40px] font-bold text-[#1F2022] tracking-tight mb-2 leading-tight">Speak Analysis</h1>
+          <p className="text-[16px] font-medium text-[#737373] max-w-[400px] leading-relaxed">
+            Practice speaking. Improve communication. Build confidence.
+          </p>
         </div>
-        <div className="speak-header-actions">
-          <button className="btn-premium-secondary" onClick={() => setShowHistoryModal(true)}>
+        <div className="flex gap-4">
+          <button
+            className="px-6 py-3.5 bg-white border border-[#ECE5DD] text-[#1F2022] rounded-[16px] font-bold text-[14px] shadow-sm hover:scale-105 transition-all duration-250 ease-out flex items-center justify-center h-full"
+            onClick={() => setShowHistoryModal(true)}
+          >
             Session History
           </button>
           {evaluation && (
-            <button className="btn-premium-primary" onClick={() => setShowModal(true)}>
+            <button
+              className="px-6 py-3.5 bg-[#26282C] text-white rounded-[16px] font-bold text-[14px] shadow-[0_8px_20px_rgba(38,40,44,0.15)] hover:scale-105 transition-all duration-250 ease-out flex items-center justify-center h-full"
+              onClick={() => setShowModal(true)}
+            >
               View Analysis Report
             </button>
           )}
+          <button className="w-[50px] h-[50px] bg-white border border-[#ECE5DD] text-[#1F2022] rounded-[16px] font-bold shadow-sm hover:scale-105 transition-all duration-250 ease-out flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </button>
         </div>
-      </section>
+      </div>
 
-      {/* ── GRID MAIN ── */}
-      <div className="speak-grid-main">
+      {/* ── HERO 2-COLUMN SECTION ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-10">
+
         {/* LEFT COLUMN: HERO RECORDING CARD */}
-        <div className="speak-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <span className="topic-pill">Practice Topic</span>
-              <h2 className="topic-title" style={{ marginBottom: '6px' }}>{speakingTopic.title}</h2>
-              <p style={{ fontSize: '13.5px', color: '#5C6E6D', margin: '0 0 16px 0', maxWidth: '650px', lineHeight: '1.5' }}>
-                {speakingTopic.prompt}
-              </p>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-              <span style={{ fontSize: '11px', fontWeight: '800', color: '#8BA1A0', textTransform: 'uppercase' }}>Speech Language</span>
-              <select
-                value={selectedLang}
-                onChange={(e) => setSelectedLang(e.target.value)}
-                disabled={recordState !== 'idle'}
-                style={{
-                  background: '#FFFFFF',
-                  border: '1px solid rgba(46, 49, 53, 0.15)',
-                  borderRadius: '8px',
-                  padding: '6px 12px',
-                  fontSize: '13px',
-                  fontWeight: '700',
-                  color: '#2E3135',
-                  outline: 'none',
-                  cursor: recordState !== 'idle' ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <option value="en-US">🇺🇸 English</option>
-                <option value="ta-IN">🇮🇳 Tamil (தமிழ்)</option>
-              </select>
-            </div>
-          </div>
+        <div className="lg:col-span-8 bg-white rounded-[24px] border border-[#ECE5DD] p-8 lg:p-10 shadow-[0_12px_40px_rgba(0,0,0,0.06)] relative overflow-hidden group">
+          {/* Subtle background glow */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[#EADCC8]/20 rounded-full blur-[100px] pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity duration-1000"></div>
 
-          <div className="mic-recording-area">
-            {recordState === 'processing' ? (
-              <div style={{ padding: '20px 0' }}>
-                <div className="processing-spinner"></div>
-                <h4 style={{ margin: '0', fontSize: '15px', color: '#2E3135', fontWeight: '800' }}>AI Advisor evaluating speech parameters...</h4>
-              </div>
-            ) : (
+          <div className="relative z-10 flex flex-col h-full justify-between">
+            <div className="flex justify-between items-start flex-wrap gap-4 mb-8">
               <div>
-                {/* Waveform */}
-                <div className="waveform-container">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((idx) => (
-                    <div
-                      key={idx}
-                      className={`waveform-bar ${recordState === 'recording' ? 'active' : ''}`}
-                      style={{
-                        animationDelay: `${idx * 0.07}s`,
-                        height: recordState === 'paused' ? '12px' : '8px'
-                      }}
-                    />
-                  ))}
-                </div>
-
-                {/* Big circular mic button */}
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '20px' }}>
-                  {(recordState === 'recording' || recordState === 'paused') && (
-                    <button
-                      onClick={handleStopClick}
-                      style={{
-                        background: '#FFFFFF',
-                        border: '1px solid rgba(46, 49, 53, 0.2)',
-                        color: '#EF4444',
-                        width: '48px',
-                        height: '48px',
-                        borderRadius: '50%',
-                        cursor: 'pointer',
-                        fontWeight: '700',
-                        fontSize: '14px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                      title="Stop & Analyze"
-                    >
-                      ⏹️
-                    </button>
-                  )}
-
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="inline-block px-3 py-1.5 bg-[#FBF8F5] text-[#C79A63] text-[11px] font-bold uppercase tracking-widest rounded-lg border border-[#ECE5DD]">Practice Topic</span>
                   <button
-                    className={`large-mic-circle ${recordState === 'recording' ? 'recording' : ''} ${recordState === 'paused' ? 'paused' : ''}`}
-                    onClick={handleRecordClick}
+                    onClick={() => fetchSpeakingTopic(true)}
+                    className="px-2.5 py-1.5 bg-white text-[#1F2022] hover:bg-[#FBF8F5] text-[11px] font-bold rounded-lg border border-[#ECE5DD] transition-all flex items-center gap-1.5 shadow-sm"
                   >
-                    {recordState === 'idle' && '🎙️'}
-                    {recordState === 'recording' && '⏸️'}
-                    {recordState === 'paused' && '🎙️'}
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.5" className="animate-spin-slow"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    New Topic
                   </button>
+                </div>
+                <h2 className="text-[20px] font-bold text-[#1F2022] mb-3">{speakingTopic.title}</h2>
+                <p className="text-[14px] text-[#737373] font-medium leading-relaxed max-w-[650px]">
+                  {speakingTopic.prompt}
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                <span className="text-[11px] font-bold text-[#737373] uppercase tracking-widest">Speech Language</span>
+                <select
+                  value={selectedLang}
+                  onChange={(e) => setSelectedLang(e.target.value)}
+                  disabled={recordState !== 'idle'}
+                  className="bg-white border border-[#ECE5DD] rounded-xl py-2 px-4 text-[14px] font-bold text-[#1F2022] outline-none disabled:cursor-not-allowed cursor-pointer hover:border-[#C79A63] transition-colors"
+                >
+                  <option value="en-US">🌐 English</option>
+                  <option value="ta-IN">🌐 Tamil (தமிழ்)</option>
+                </select>
+              </div>
+            </div>
 
+            <div className="bg-[#FBF8F5] rounded-[24px] border border-[#ECE5DD] p-10 text-center relative shadow-inner">
+              {recordState === 'processing' ? (
+                <div className="py-8">
+                  <div className="w-14 h-14 border-4 border-[#C79A63]/20 border-l-[#C79A63] rounded-full animate-spin mx-auto mb-6"></div>
+                  <h4 className="text-[16px] font-bold text-[#1F2022]">AI Coach evaluating speech parameters...</h4>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center">
+                  {/* Minimal Animated Waveform */}
+                  <div className="flex justify-center items-center gap-2 h-[40px] mb-8 w-full max-w-[400px]">
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#1F2022]"></div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#1F2022]"></div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#1F2022]"></div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#1F2022]"></div>
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((idx) => (
+                      <div
+                        key={idx}
+                        className={`w-1.5 bg-[#1F2022] rounded-full transition-all duration-300 ease-in-out ${recordState === 'recording' ? 'animate-pulse' : ''}`}
+                        style={{
+                          animationDelay: `${idx * 0.05}s`,
+                          height: recordState === 'paused' ? '8px' : recordState === 'recording' ? `${Math.random() * 24 + 6}px` : '4px',
+                          opacity: recordState === 'idle' ? 0.4 : 1
+                        }}
+                      />
+                    ))}
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#1F2022]"></div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#1F2022]"></div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#1F2022]"></div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#1F2022]"></div>
+                  </div>
+
+                  {/* Circular Mic Button */}
+                  <div className="flex justify-center items-center gap-6 relative">
+                    {(recordState === 'recording' || recordState === 'paused') && (
+                      <button
+                        onClick={handleStopClick}
+                        className="w-12 h-12 bg-white border border-[#C86A6A]/20 text-[#C86A6A] rounded-full flex items-center justify-center text-lg shadow-sm hover:scale-105 transition-all duration-250 absolute -left-16"
+                        title="Stop & Analyze"
+                      >
+                        <div className="w-4 h-4 bg-[#C86A6A] rounded-sm"></div>
+                      </button>
+                    )}
+
+                    <button
+                      onClick={handleRecordClick}
+                      className={`relative z-10 w-[80px] h-[80px] rounded-full flex items-center justify-center transition-all duration-300 ease-out ${recordState === 'recording'
+                          ? 'bg-[#C86A6A] shadow-[0_0_40px_rgba(200,106,106,0.3)] animate-pulse border-4 border-[#C86A6A]/20'
+                          : recordState === 'paused'
+                            ? 'bg-white border-2 border-[#ECE5DD] text-[#737373]'
+                            : 'bg-[#26282C] text-[#EADCC8] hover:scale-[1.03] shadow-[0_12px_24px_rgba(38,40,44,0.15)] border-4 border-[#34373C]/20'
+                        }`}
+                    >
+                      {recordState === 'idle' && (
+                        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v1a7 7 0 0 1-14 0v-1"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+                      )}
+                      {recordState === 'recording' && (
+                        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                      )}
+                      {recordState === 'paused' && (
+                        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v1a7 7 0 0 1-14 0v-1"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Timer & Status */}
+                  <div className="text-[18px] font-bold text-[#1F2022] font-mono mt-5 mb-1 tracking-widest">
+                    {formatTimer(timerSeconds)}
+                  </div>
+
+                  <div className="text-[11px] font-bold text-[#737373] uppercase tracking-widest mb-6">
+                    {recordState === 'idle' && 'Status: Idle'}
+                    {recordState === 'recording' && 'Status: Recording'}
+                    {recordState === 'paused' && 'Status: Paused'}
+                  </div>
+
+                  {errorMsg && (
+                    <div className="text-[#C86A6A] font-bold text-[13px] mb-4 bg-[#C86A6A]/10 px-4 py-2 rounded-lg">
+                      {errorMsg}
+                    </div>
+                  )}
+
+                  {/* Live transcription */}
                   {(recordState === 'recording' || recordState === 'paused') && (
-                    <div style={{ width: '48px' }}></div>
+                    <div className="bg-white rounded-[16px] border border-[#ECE5DD] p-5 w-full max-w-[500px] mx-auto text-left shadow-sm">
+                      <span className="text-[11px] font-bold text-[#C79A63] uppercase tracking-widest block mb-2">
+                        Live Dictation
+                      </span>
+                      <p className="text-[14px] text-[#737373] italic leading-relaxed">
+                        {liveTranscript ? `"${liveTranscript}"` : '"Listening to microphone input..."'}
+                      </p>
+                    </div>
                   )}
                 </div>
-
-                {/* Timer */}
-                <div className="timer-display">
-                  {formatTimer(timerSeconds)}
-                </div>
-
-                {/* State text */}
-                <div style={{ fontSize: '13.5px', color: '#8BA1A0', fontWeight: '700', textTransform: 'uppercase', marginBottom: '20px' }}>
-                  {recordState === 'idle' && 'Status: Idle'}
-                  {recordState === 'recording' && 'Status: Recording live input'}
-                  {recordState === 'paused' && 'Status: Recording paused'}
-                </div>
-
-                {errorMsg && (
-                  <div style={{ color: '#EF4444', fontWeight: '700', fontSize: '13px', marginBottom: '20px' }}>
-                    {errorMsg}
-                  </div>
-                )}
-
-                {/* Live transcription */}
-                {(recordState === 'recording' || recordState === 'paused') && (
-                  <div className="transcription-box" style={{ maxHeight: '150px', overflowY: 'auto' }}>
-                    <span style={{ fontSize: '11px', fontWeight: '800', color: '#14B8A6', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Real-time Dictation ({selectedLang === 'ta-IN' ? 'Tamil' : 'English'})</span>
-                    {liveTranscript ? `"${liveTranscript}"` : '"Listening to microphone input... Keep speaking to formulate your project explanation clearly."'}
-                  </div>
-                )}
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
 
         {/* RIGHT COLUMN: AI COACH INSIGHT */}
-        <div className="speak-card coach-insight-card">
-          <div className="coach-insight-layout">
-            <div style={{ fontSize: '32px' }}>🧙</div>
-            <div>
-              <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#14B8A6', margin: '0 0 8px 0' }}>AI Coach Insight</h3>
-              <p className="mentor-quote">
-                {evaluation ? `"${evaluation.recommendations?.[0] || 'Keep explaining concepts clearly.'}"` : '"Introduce your final year project by stating its core objective and technological implementation."'}
-              </p>
-              <span style={{ fontSize: '12px', color: '#A3DFD9', fontWeight: '700' }}>Learn2Lead Advisor AI</span>
+        <div className="lg:col-span-4 bg-white rounded-[24px] border border-[#ECE5DD] p-8 shadow-[0_12px_40px_rgba(0,0,0,0.06)] flex flex-col justify-center items-center text-center relative overflow-hidden group">
+          {/* Subtle beige waves in background */}
+          <div className="absolute bottom-0 right-0 w-full h-[50%] opacity-20 bg-[radial-gradient(ellipse_at_bottom_right,_var(--tw-gradient-stops))] from-[#C79A63] via-transparent to-transparent pointer-events-none"></div>
+
+          <div className="relative z-10 flex flex-col items-center">
+            {/* Minimal Robot Icon */}
+            <div className="w-[80px] h-[80px] bg-[#FBF8F5] rounded-full border border-[#ECE5DD] flex items-center justify-center mb-6 shadow-sm group-hover:scale-105 transition-transform duration-300">
+              <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#1F2022" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                <circle cx="12" cy="5" r="2"></circle>
+                <path d="M12 7v4"></path>
+                <line x1="8" y1="16" x2="8" y2="16"></line>
+                <line x1="16" y1="16" x2="16" y2="16"></line>
+              </svg>
             </div>
+
+            <h3 className="text-[20px] font-bold text-[#1F2022] mb-4">AI Coach Insight</h3>
+
+            <p className="text-[16px] leading-relaxed font-medium text-[#737373] italic mb-8 max-w-[280px]">
+              {evaluation ? `"${evaluation.recommendations?.[0] || 'Use clear and concise language to convey thoughts.'}"` : '"Use clear and concise language to convey thoughts"'}
+            </p>
+
+            <button className="flex items-center gap-2 text-[13px] font-bold text-[#1F2022] hover:text-[#C79A63] transition-colors">
+              Launch Advisor AI
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
           </div>
         </div>
       </div>
 
       {/* ── AI FEEDBACK SECTION ── */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>AI Feedback Highlights</h3>
-      <section className="feedback-cards-grid">
+      <h3 className="text-[28px] font-bold text-[#1F2022] mb-4 tracking-tight">AI Feedback Highlights</h3>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
         {evaluation ? (
           <>
-            {evaluation.strengths && evaluation.strengths.map((str, idx) => (
-              <div key={idx} className="feedback-badge-card success">
-                <span>✓</span> {str}
+            {evaluation.strengths?.slice(0, 1).map((str, idx) => (
+              <div key={idx} className="bg-[#FBF8F5] border border-[#ECE5DD] p-5 rounded-[16px] text-[#1F2022] flex items-center gap-4 shadow-sm hover:-translate-y-1 transition-transform duration-250">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5F8D69" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span className="font-semibold text-[14px]">{str}</span>
               </div>
             ))}
-            {evaluation.weaknesses && evaluation.weaknesses.map((weak, idx) => (
-              <div key={idx} className="feedback-badge-card warning">
-                <span>⚠</span> {weak}
+            {evaluation.weaknesses?.slice(0, 2).map((weak, idx) => (
+              <div key={idx} className="bg-[#FBF8F5] border border-[#ECE5DD] p-5 rounded-[16px] text-[#1F2022] flex items-center gap-4 shadow-sm hover:-translate-y-1 transition-transform duration-250">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#D89C4A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span className="font-semibold text-[14px]">{weak}</span>
               </div>
             ))}
           </>
         ) : (
           <>
-            <div className="feedback-badge-card success"><span>✓</span> Structural clarity</div>
-            <div className="feedback-badge-card success"><span>✓</span> Articulate volume</div>
-            <div className="feedback-badge-card warning"><span>⚠</span> Avoid filler words</div>
+            <div className="bg-[#FBF8F5] border border-[#ECE5DD] p-5 rounded-[16px] text-[#1F2022] flex items-center gap-4 shadow-sm hover:-translate-y-1 transition-transform duration-250">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#D89C4A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <span className="font-medium text-[14px]">Lack of meaningful content</span>
+            </div>
+            <div className="bg-[#FBF8F5] border border-[#ECE5DD] p-5 rounded-[16px] text-[#1F2022] flex items-center gap-4 shadow-sm hover:-translate-y-1 transition-transform duration-250">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#D89C4A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <span className="font-medium text-[14px]">Unable to convey thoughts</span>
+            </div>
+            <div className="bg-[#FBF8F5] border border-[#ECE5DD] p-5 rounded-[16px] text-[#1F2022] flex items-center gap-4 shadow-sm hover:-translate-y-1 transition-transform duration-250">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#D89C4A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <span className="font-medium text-[14px]">Unengaging conversation</span>
+            </div>
           </>
         )}
-      </section>
+      </div>
 
       {/* ── SMART SUGGESTIONS ── */}
-      <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>Coaching Recommendations</h3>
-      <section className="corrections-grid">
+      <h3 className="text-[28px] font-bold text-[#1F2022] mb-4 tracking-tight">Coaching Recommendations</h3>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14">
         {evaluation && evaluation.recommendations ? (
-          evaluation.recommendations.map((rec, idx) => (
-            <div key={idx} className="correction-card">
-              <div className="correction-suggested">{rec}</div>
+          evaluation.recommendations.slice(0, 3).map((rec, idx) => (
+            <div key={idx} className="bg-white border border-[#ECE5DD] p-6 rounded-[24px] shadow-[0_12px_40px_rgba(0,0,0,0.06)] flex items-start gap-5 hover:-translate-y-1 transition-transform duration-250">
+              <div className="w-12 h-12 bg-[#FBF8F5] rounded-full flex items-center justify-center shrink-0 border border-[#ECE5DD]">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1F2022" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+              </div>
+              <div className="font-medium text-[15px] text-[#1F2022] leading-relaxed pt-1">{rec}</div>
             </div>
           ))
         ) : (
           <>
-            <div className="correction-card">
-              <div className="correction-suggested">Structure: Outline introduction, core problem, design, and conclusion.</div>
+            <div className="bg-white border border-[#ECE5DD] p-6 rounded-[24px] shadow-[0_12px_40px_rgba(0,0,0,0.06)] flex items-start gap-5 hover:-translate-y-1 transition-transform duration-250">
+              <div className="w-12 h-12 bg-[#FBF8F5] rounded-full flex items-center justify-center shrink-0 border border-[#ECE5DD]">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1F2022" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              </div>
+              <div className="font-medium text-[15px] text-[#1F2022] leading-relaxed pt-1">Use clear and concise language to convey thoughts</div>
             </div>
-            <div className="correction-card">
-              <div className="correction-suggested">Lexical: Use active terms like "RAG", "vector database", and "query optimization".</div>
+            <div className="bg-white border border-[#ECE5DD] p-6 rounded-[24px] shadow-[0_12px_40px_rgba(0,0,0,0.06)] flex items-start gap-5 hover:-translate-y-1 transition-transform duration-250">
+              <div className="w-12 h-12 bg-[#FBF8F5] rounded-full flex items-center justify-center shrink-0 border border-[#ECE5DD]">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1F2022" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4l3 3"></path></svg>
+              </div>
+              <div className="font-medium text-[15px] text-[#1F2022] leading-relaxed pt-1">Practice active listening to engage in meaningful conversations</div>
+            </div>
+            <div className="bg-white border border-[#ECE5DD] p-6 rounded-[24px] shadow-[0_12px_40px_rgba(0,0,0,0.06)] flex items-start gap-5 hover:-translate-y-1 transition-transform duration-250">
+              <div className="w-12 h-12 bg-[#FBF8F5] rounded-full flex items-center justify-center shrink-0 border border-[#ECE5DD]">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1F2022" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+              </div>
+              <div className="font-medium text-[15px] text-[#1F2022] leading-relaxed pt-1">Develop a range of vocabulary to express ideas effectively</div>
             </div>
           </>
         )}
-      </section>
+      </div>
 
       {/* ── BOTTOM SECTION: RECENT SESSIONS ── */}
-      <section className="bottom-title-row">
-        <h3>Recent Sessions</h3>
-      </section>
-      <section className="recent-sessions-list">
+      <h3 className="text-[28px] font-bold text-[#1F2022] mb-4 tracking-tight">Recent Sessions</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {loadingHistory ? (
-          <div style={{ color: '#8BA1A0', fontStyle: 'italic' }}>Loading speaking sessions...</div>
+          <div className="text-[#737373] font-medium italic">Loading speaking sessions...</div>
         ) : recentSessions.length === 0 ? (
-          <div style={{ color: '#8BA1A0', fontStyle: 'italic', padding: '10px 0' }}>No recent sessions found. Start recording above!</div>
+          <div className="text-[#737373] font-medium italic">No recent sessions found. Start recording above!</div>
         ) : (
           recentSessions.slice(0, 3).map((session, idx) => (
-            <div key={session.id || idx} className="session-mini-card">
-              <div className="session-info">
-                <h4>{session.transcript ? (session.transcript.slice(0, 25) + '...') : 'Project Explanation'}</h4>
-                <span>{new Date(session.created_at).toLocaleDateString()} &bull; Score: {session.score}/100</span>
+            <div key={session.id || idx} className="bg-white rounded-[24px] p-6 border border-[#ECE5DD] shadow-[0_12px_40px_rgba(0,0,0,0.06)] flex justify-between items-center gap-4 hover:-translate-y-1 transition-transform duration-250 group">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-[#FBF8F5] border border-[#ECE5DD] flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#C79A63" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2 12h4l2-9 5 18 3-9h6"></path>
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="font-bold text-[15px] text-[#1F2022] mb-1 group-hover:text-[#C79A63] transition-colors">
+                    {session.transcript ? (session.transcript.slice(0, 20) + '...') : 'Project Explanation...'}
+                  </h4>
+                  <span className="text-[12px] font-semibold text-[#737373]">
+                    {new Date(session.created_at).toLocaleDateString()} • Score: {session.score}/100
+                  </span>
+                </div>
               </div>
               <button
-                className="btn-premium-secondary"
-                style={{ padding: '8px 16px', fontSize: '13px' }}
+                className="px-5 py-2.5 bg-white border border-[#ECE5DD] text-[#1F2022] rounded-[12px] text-[12px] font-bold hover:bg-[#FBF8F5] transition-colors whitespace-nowrap shadow-sm"
                 onClick={() => handleViewSessionReport(session)}
               >
                 View Report
@@ -1219,135 +848,137 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
             </div>
           ))
         )}
-      </section>
+      </div>
 
       {/* ── 1. ANALYSIS REPORT MODAL ── */}
       {showModal && evaluation && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal-container" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Speech Analysis Report</h2>
-              <button className="modal-close-x" style={{ border: 'none', background: 'none', fontSize: '24px', cursor: 'pointer', color: '#2E3135' }} onClick={() => setShowModal(false)}>&times;</button>
+        <div className="fixed inset-0 bg-[#26282C]/50 backdrop-blur-md z-[100] flex items-center justify-center p-4 lg:p-10" onClick={() => setShowModal(false)}>
+          <div className="bg-white rounded-[32px] w-full max-w-[900px] shadow-2xl relative max-h-[90vh] flex flex-col overflow-hidden animate-[modalSlideUp_0.3s_ease-out]" onClick={(e) => e.stopPropagation()}>
+            <div className="px-10 py-8 border-b border-[#ECE5DD] flex justify-between items-center bg-[#FBF8F5]">
+              <h2 className="text-[28px] font-bold text-[#1F2022] tracking-tight">Speech Analysis Report</h2>
+              <button className="w-10 h-10 rounded-full bg-white border border-[#ECE5DD] flex items-center justify-center text-[#737373] hover:text-[#1F2022] hover:scale-105 transition-all shadow-sm" onClick={() => setShowModal(false)}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
             </div>
 
-            <div className="modal-body">
+            <div className="p-10 overflow-y-auto">
               {/* Score grid */}
-              <div className="modal-scores-grid">
-                <div className="modal-score-tile">
-                  <span>Communication Score</span>
-                  <h4>{evaluation.overall_score || 88}/100</h4>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-10">
+                <div className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-[20px] p-5 text-center shadow-sm">
+                  <span className="text-[11px] font-bold text-[#737373] uppercase tracking-widest block mb-2">Communication Score</span>
+                  <h4 className="text-[28px] font-bold text-[#1F2022] tracking-tight">{evaluation.overall_score || 88}/100</h4>
                 </div>
-                <div className="modal-score-tile">
-                  <span>Fluency Index</span>
-                  <h4>{evaluation.fluency_score || 91}%</h4>
+                <div className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-[20px] p-5 text-center shadow-sm">
+                  <span className="text-[11px] font-bold text-[#737373] uppercase tracking-widest block mb-2">Fluency Index</span>
+                  <h4 className="text-[28px] font-bold text-[#1F2022] tracking-tight">{evaluation.fluency_score || 91}%</h4>
                 </div>
-                <div className="modal-score-tile">
-                  <span>Grammar Accuracy</span>
-                  <h4>{evaluation.grammar_score || 94}%</h4>
+                <div className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-[20px] p-5 text-center shadow-sm">
+                  <span className="text-[11px] font-bold text-[#737373] uppercase tracking-widest block mb-2">Grammar Accuracy</span>
+                  <h4 className="text-[28px] font-bold text-[#1F2022] tracking-tight">{evaluation.grammar_score || 94}%</h4>
                 </div>
-                <div className="modal-score-tile">
-                  <span>Pronunciation Score</span>
-                  <h4>{evaluation.pronunciation_score || Math.round(((evaluation.fluency_score || 90) + (evaluation.confidence_score || 90)) / 2)}%</h4>
+                <div className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-[20px] p-5 text-center shadow-sm">
+                  <span className="text-[11px] font-bold text-[#737373] uppercase tracking-widest block mb-2">Pronunciation Score</span>
+                  <h4 className="text-[28px] font-bold text-[#1F2022] tracking-tight">{evaluation.pronunciation_score || Math.round(((evaluation.fluency_score || 90) + (evaluation.confidence_score || 90)) / 2)}%</h4>
                 </div>
-                <div className="modal-score-tile">
-                  <span>Confidence Level</span>
-                  <h4>{evaluation.confidence_score || 92}%</h4>
+                <div className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-[20px] p-5 text-center shadow-sm">
+                  <span className="text-[11px] font-bold text-[#737373] uppercase tracking-widest block mb-2">Confidence Level</span>
+                  <h4 className="text-[28px] font-bold text-[#1F2022] tracking-tight">{evaluation.confidence_score || 92}%</h4>
                 </div>
-                <div className="modal-score-tile">
-                  <span>Lexical Vocabulary</span>
-                  <h4>{evaluation.vocabulary_score || 86}%</h4>
+                <div className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-[20px] p-5 text-center shadow-sm">
+                  <span className="text-[11px] font-bold text-[#737373] uppercase tracking-widest block mb-2">Lexical Vocabulary</span>
+                  <h4 className="text-[28px] font-bold text-[#1F2022] tracking-tight">{evaluation.vocabulary_score || 86}%</h4>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '24px' }}>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-10">
                 {/* Visual radar chart */}
-                <div>
-                  <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Competency Mapping</h4>
-                  <div className="radar-chart-container">
-                    {/* SVG Radar Chart */}
-                    <svg width="220" height="220" viewBox="0 0 100 100">
-                      <polygon points="50,15 80,35 80,75 50,95 20,75 20,35" fill="none" stroke="#E2E8F0" strokeWidth="0.5" />
-                      <polygon points="50,25 72,40 72,70 50,85 28,70 28,40" fill="none" stroke="#E2E8F0" strokeWidth="0.5" />
-                      <polygon points="50,35 64,45 64,65 50,75 36,65 36,45" fill="none" stroke="#E2E8F0" strokeWidth="0.5" />
+                <div className="flex flex-col items-center bg-[#FBF8F5] p-6 rounded-[24px] border border-[#ECE5DD]">
+                  <h4 className="text-[18px] font-bold text-[#1F2022] mb-8 self-start">Competency Mapping</h4>
+                  <div className="relative w-[260px] h-[260px]">
+                    <svg width="260" height="260" viewBox="0 0 100 100">
+                      <polygon points="50,15 80,35 80,75 50,95 20,75 20,35" fill="none" stroke="#ECE5DD" strokeWidth="0.5" />
+                      <polygon points="50,25 72,40 72,70 50,85 28,70 28,40" fill="none" stroke="#ECE5DD" strokeWidth="0.5" />
+                      <polygon points="50,35 64,45 64,65 50,75 36,65 36,45" fill="none" stroke="#ECE5DD" strokeWidth="0.5" />
 
-                      {/* Grid Lines */}
-                      <line x1="50" y1="15" x2="50" y2="95" stroke="#E2E8F0" strokeWidth="0.5" />
-                      <line x1="20" y1="35" x2="80" y2="75" stroke="#E2E8F0" strokeWidth="0.5" />
-                      <line x1="80" y1="35" x2="20" y2="75" stroke="#E2E8F0" strokeWidth="0.5" />
+                      <line x1="50" y1="15" x2="50" y2="95" stroke="#ECE5DD" strokeWidth="0.5" />
+                      <line x1="20" y1="35" x2="80" y2="75" stroke="#ECE5DD" strokeWidth="0.5" />
+                      <line x1="80" y1="35" x2="20" y2="75" stroke="#ECE5DD" strokeWidth="0.5" />
 
-                      {/* Radar area fill */}
-                      <polygon points={getRadarPoints()} fill="rgba(46, 49, 53, 0.15)" stroke="#14B8A6" strokeWidth="1.5" />
+                      <polygon points={getRadarPoints()} fill="rgba(199, 154, 99, 0.2)" stroke="#C79A63" strokeWidth="1.5" />
 
-                      {/* Label dots */}
                       {getRadarDots().map((dot, idx) => (
-                        <circle key={idx} cx={dot.x} cy={dot.y} r="2" fill="#2E3135" />
+                        <circle key={idx} cx={dot.x} cy={dot.y} r="2.5" fill="#1F2022" />
                       ))}
 
-                      {/* Text tags */}
-                      <text x="50" y="10" textAnchor="middle" fontSize="5" fontWeight="700" fill="#2E3135">Fluency</text>
-                      <text x="85" y="37" textAnchor="start" fontSize="5" fontWeight="700" fill="#2E3135">Grammar</text>
-                      <text x="85" y="73" textAnchor="start" fontSize="5" fontWeight="700" fill="#2E3135">Pace</text>
-                      <text x="50" y="99" textAnchor="middle" fontSize="5" fontWeight="700" fill="#2E3135">Vocabulary</text>
-                      <text x="15" y="73" textAnchor="end" fontSize="5" fontWeight="700" fill="#2E3135">Pronunciation</text>
-                      <text x="15" y="37" textAnchor="end" fontSize="5" fontWeight="700" fill="#2E3135">Confidence</text>
+                      <text x="50" y="10" textAnchor="middle" fontSize="4.5" fontWeight="700" fill="#737373">Fluency</text>
+                      <text x="85" y="37" textAnchor="start" fontSize="4.5" fontWeight="700" fill="#737373">Grammar</text>
+                      <text x="85" y="73" textAnchor="start" fontSize="4.5" fontWeight="700" fill="#737373">Pace</text>
+                      <text x="50" y="99" textAnchor="middle" fontSize="4.5" fontWeight="700" fill="#737373">Vocabulary</text>
+                      <text x="15" y="73" textAnchor="end" fontSize="4.5" fontWeight="700" fill="#737373">Pronunciation</text>
+                      <text x="15" y="37" textAnchor="end" fontSize="4.5" fontWeight="700" fill="#737373">Confidence</text>
                     </svg>
                   </div>
                 </div>
 
                 {/* Additional metrics */}
-                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
-                      <span style={{ fontSize: '13px', color: '#8BA1A0', fontWeight: '600' }}>Speaking Pace</span>
-                      <strong style={{ fontSize: '13px', color: '#2E3135' }}>{getPaceText()}</strong>
+                <div className="flex flex-col justify-between">
+                  <div className="flex flex-col gap-5">
+                    <div className="flex justify-between pb-4 border-b border-[#ECE5DD]">
+                      <span className="text-[15px] text-[#737373] font-bold">Speaking Pace</span>
+                      <strong className="text-[15px] text-[#1F2022]">{getPaceText()}</strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
-                      <span style={{ fontSize: '13px', color: '#8BA1A0', fontWeight: '600' }}>Filler Word Ratio</span>
-                      <strong style={{ fontSize: '13px', color: '#2E3135' }}>{getFillerRatioText()}</strong>
+                    <div className="flex justify-between pb-4 border-b border-[#ECE5DD]">
+                      <span className="text-[15px] text-[#737373] font-bold">Filler Word Ratio</span>
+                      <strong className="text-[15px] text-[#1F2022]">{getFillerRatioText()}</strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #FAF8F5', paddingBottom: '6px' }}>
-                      <span style={{ fontSize: '13px', color: '#8BA1A0', fontWeight: '600' }}>Emotion Detected</span>
-                      <strong style={{ fontSize: '13px', color: '#2E3135' }}>Assertive / Calm</strong>
+                    <div className="flex justify-between pb-4 border-b border-[#ECE5DD]">
+                      <span className="text-[15px] text-[#737373] font-bold">Emotion Detected</span>
+                      <strong className="text-[15px] text-[#1F2022]">Assertive / Calm</strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '6px' }}>
-                      <span style={{ fontSize: '13px', color: '#8BA1A0', fontWeight: '600' }}>Speaking Duration</span>
-                      <strong style={{ fontSize: '13px', color: '#2E3135' }}>{formatTimer(playbackDuration ? Math.round(playbackDuration) : finalDuration)} mins</strong>
+                    <div className="flex justify-between pb-4">
+                      <span className="text-[15px] text-[#737373] font-bold">Speaking Duration</span>
+                      <strong className="text-[15px] text-[#1F2022] font-mono">{formatTimer(playbackDuration ? Math.round(playbackDuration) : finalDuration)} mins</strong>
                     </div>
                   </div>
 
-                  <div style={{ background: '#FFFBEB', borderLeft: '4px solid #F59E0B', padding: '12px 14px', borderRadius: '0 8px 8px 0', fontSize: '12.5px', color: '#78350F', lineHeight: '1.4' }}>
-                    <strong>Key Improvement Suggestion:</strong> {evaluation.recommendations?.[0] || 'Try to reduce hesitation before technical keywords like "transformer" or "regression".'}
+                  <div className="mt-8 bg-[#FBF8F5] border border-[#ECE5DD] p-6 rounded-[20px] text-[15px] text-[#1F2022] leading-relaxed shadow-sm flex items-start gap-4">
+                    <div className="w-8 h-8 rounded-full bg-white border border-[#ECE5DD] flex items-center justify-center shrink-0">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#C79A63" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                    </div>
+                    <div>
+                      <strong className="text-[#1F2022] block mb-1">Key Improvement:</strong>
+                      <span className="text-[#737373]">{evaluation.recommendations?.[0] || 'Try to reduce hesitation before technical keywords like "transformer" or "regression".'}</span>
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Session playback */}
               {audioUrl && (
-                <div>
-                  <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Session Recording Playback</h4>
-                  <div className="modal-playback-row">
-                    <button className="playback-play-btn" onClick={togglePlayback}>
-                      {isPlaying ? '⏸' : '▶'}
+                <div className="mb-10">
+                  <h4 className="text-[18px] font-bold text-[#1F2022] mb-4">Session Recording Playback</h4>
+                  <div className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-[24px] p-6 flex items-center gap-6 shadow-sm">
+                    <button
+                      className="w-14 h-14 bg-[#26282C] hover:bg-[#1F2022] text-[#EADCC8] rounded-full flex items-center justify-center transition-transform duration-250 shrink-0 shadow-md hover:scale-105"
+                      onClick={togglePlayback}
+                    >
+                      {isPlaying ? (
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style={{ marginLeft: '4px' }}><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                      )}
                     </button>
-                    <div className="playback-bar" style={{ display: 'flex', alignItems: 'center' }}>
+                    <div className="flex-1 flex items-center">
                       <input
                         type="range"
                         min="0"
                         max={playbackDuration || 100}
                         value={playbackTime}
                         onChange={handleSeek}
-                        style={{
-                          width: '100%',
-                          cursor: 'pointer',
-                          accentColor: '#14B8A6',
-                          height: '4px',
-                          background: '#E2E8F0',
-                          border: 'none',
-                          outline: 'none'
-                        }}
+                        className="w-full h-2 bg-[#ECE5DD] rounded-full appearance-none cursor-pointer accent-[#C79A63]"
                       />
                     </div>
-                    <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '700', fontVariantNumeric: 'tabular-nums' }}>
+                    <span className="text-[14px] text-[#737373] font-bold font-mono">
                       {formatTimer(Math.round(playbackTime))} / {formatTimer(Math.round(playbackDuration || finalDuration))}
                     </span>
                   </div>
@@ -1356,20 +987,28 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
 
               {/* Transcription View */}
               {transcriptText && (
-                <div style={{ marginTop: '20px', borderTop: '1px solid rgba(46, 49, 53, 0.08)', paddingTop: '20px' }}>
-                  <h4 style={{ margin: '0 0 10px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Transcription</h4>
-                  <p style={{ fontStyle: 'italic', fontSize: '13.5px', color: '#5C6E6D', lineHeight: 1.6, margin: 0 }}>
-                    "{transcriptText}"
-                  </p>
+                <div className="border-t border-[#ECE5DD] pt-8">
+                  <h4 className="text-[18px] font-bold text-[#1F2022] mb-4">Transcription</h4>
+                  <div className="bg-[#FBF8F5] p-6 rounded-[24px] border border-[#ECE5DD] shadow-sm">
+                    <p className="italic text-[15px] text-[#737373] leading-relaxed m-0 font-medium">
+                      "{transcriptText}"
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
 
-            <div className="modal-actions-footer">
-              <button className="btn-premium-secondary" onClick={handleDownloadPDF}>
+            <div className="px-10 py-6 border-t border-[#ECE5DD] bg-[#FBF8F5] flex justify-end gap-4 rounded-b-[32px]">
+              <button
+                className="px-6 py-3 bg-white border border-[#ECE5DD] text-[#1F2022] rounded-[16px] font-bold text-[14px] hover:scale-105 transition-all shadow-sm"
+                onClick={handleDownloadPDF}
+              >
                 Download PDF
               </button>
-              <button className="btn-premium-primary" onClick={() => alert('Full report exported to email.')}>
+              <button
+                className="px-6 py-3 bg-[#26282C] text-white rounded-[16px] font-bold text-[14px] hover:scale-105 transition-all shadow-md"
+                onClick={() => alert('Full report exported to email.')}
+              >
                 Export Report
               </button>
             </div>
@@ -1379,49 +1018,43 @@ const SpeakAnalysis = ({ token, API_BASE, fetchWithAuth, commAnalytics }) => {
 
       {/* ── 2. HISTORY MODAL ── */}
       {showHistoryModal && (
-        <div className="modal-overlay" onClick={() => setShowHistoryModal(false)}>
-          <div className="modal-container" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-            <div className="modal-header">
-              <h2>Session History</h2>
-              <button className="modal-close-x" style={{ border: 'none', background: 'none', fontSize: '24px', cursor: 'pointer', color: '#2E3135' }} onClick={() => setShowHistoryModal(false)}>&times;</button>
+        <div className="fixed inset-0 bg-[#26282C]/50 backdrop-blur-md z-[100] flex items-center justify-center p-4" onClick={() => setShowHistoryModal(false)}>
+          <div className="bg-white rounded-[32px] w-full max-w-[600px] shadow-2xl relative animate-[modalSlideUp_0.3s_ease-out]" onClick={(e) => e.stopPropagation()}>
+            <div className="px-10 py-8 border-b border-[#ECE5DD] flex justify-between items-center bg-[#FBF8F5]">
+              <h2 className="text-[28px] font-bold text-[#1F2022] tracking-tight">Session History</h2>
+              <button className="w-10 h-10 rounded-full bg-white border border-[#ECE5DD] flex items-center justify-center text-[#737373] hover:text-[#1F2022] hover:scale-105 transition-all shadow-sm" onClick={() => setShowHistoryModal(false)}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
             </div>
 
-            <div className="modal-body" style={{ padding: '24px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="p-10 max-h-[60vh] overflow-y-auto">
+              <div className="flex flex-col gap-4">
                 {recentSessions.length === 0 ? (
-                  <div style={{ color: '#8BA1A0', fontStyle: 'italic', textAlign: 'center', padding: '20px' }}>No session history found.</div>
+                  <div className="text-[#737373] font-medium italic text-center py-10 bg-[#FBF8F5] rounded-[24px] border border-[#ECE5DD]">No session history found.</div>
                 ) : (
                   recentSessions.map((session, idx) => (
                     <div
                       key={session.id || idx}
-                      style={{
-                        background: '#FAF8F5',
-                        padding: '16px',
-                        borderRadius: '12px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        border: '1px solid rgba(46, 49, 53, 0.05)'
+                      className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-[20px] p-6 flex justify-between items-center hover:-translate-y-1 hover:shadow-md transition-all duration-250 cursor-pointer"
+                      onClick={() => {
+                        setShowHistoryModal(false);
+                        handleViewSessionReport(session);
                       }}
                     >
                       <div>
-                        <h4 style={{ margin: '0 0 4px 0', fontSize: '14px', fontWeight: '800', color: '#2E3135' }}>
+                        <h4 className="font-bold text-[16px] text-[#1F2022] mb-2">
                           {session.transcript ? (session.transcript.slice(0, 30) + '...') : 'Speaking Practice'}
                         </h4>
-                        <p style={{ margin: '0', fontSize: '12px', color: '#8BA1A0' }}>
-                          {new Date(session.created_at).toLocaleDateString()} &bull; Score: {session.score}/100
+                        <p className="text-[13px] font-semibold text-[#737373] m-0 flex items-center gap-2">
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                          {new Date(session.created_at).toLocaleDateString()}
+                          <span className="mx-1">•</span>
+                          Score: {session.score}/100
                         </p>
                       </div>
-                      <button
-                        className="btn-premium-secondary"
-                        style={{ padding: '6px 12px', fontSize: '12px' }}
-                        onClick={() => {
-                          setShowHistoryModal(false);
-                          handleViewSessionReport(session);
-                        }}
-                      >
-                        View Report
-                      </button>
+                      <div className="w-10 h-10 rounded-full bg-white border border-[#ECE5DD] flex items-center justify-center text-[#1F2022] shadow-sm">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                      </div>
                     </div>
                   ))
                 )}

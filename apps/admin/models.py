@@ -35,17 +35,13 @@ from django.utils import timezone
 # ──────────────────────────────────────────────────────────────────────────
 
 class Role(models.Model):
-    """Defines a role tier: Super Admin, Placement Officer, Faculty, Student."""
+    """Defines a role tier: Admin, Student."""
 
-    SUPER_ADMIN = 'super_admin'
-    PLACEMENT_OFFICER = 'placement_officer'
-    FACULTY = 'faculty'
+    ADMIN = 'admin'
     STUDENT = 'student'
 
     ROLE_CHOICES = [
-        (SUPER_ADMIN, 'Super Admin'),
-        (PLACEMENT_OFFICER, 'Placement Officer'),
-        (FACULTY, 'Faculty'),
+        (ADMIN, 'Admin'),
         (STUDENT, 'Student'),
     ]
 

@@ -195,3 +195,126 @@ def mark_notification_read(request, pk):
     notification.save()
     return Response({"detail": "Notification marked as read."}, status=status.HTTP_200_OK)
 
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def google_login(request):
+    """
+    POST /api/auth/google-login/
+    Mocks/simulates Google Login by signing in with the default student user (e.g. harish, 953623243090).
+    """
+    try:
+        profile = StudentProfile.objects.select_related("user").get(register_number="953623243090")
+        user = profile.user
+    except StudentProfile.DoesNotExist:
+        # Fallback to any user if harish is not there, or create a mock google user
+        user = User.objects.filter(is_superuser=False).first()
+        if not user:
+            user = User.objects.create_user(username="google_user", email="google_user@test.com", password="GoogleMockPassword123!")
+            StudentProfile.objects.create(user=user, register_number="953623243090", full_name="Google User")
+        else:
+            try:
+                profile = user.student_profile
+            except StudentProfile.DoesNotExist:
+                profile = StudentProfile.objects.create(user=user, register_number="953623243090", full_name="Google User")
+
+    tokens = _token_pair(user)
+    must_change = getattr(profile, 'must_change_password', False)
+    return Response(
+        {"user": UserSerializer(user).data, **tokens, "must_change_password": must_change},
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def reset_password(request):
+    """
+    POST /api/auth/reset-password/
+    Body: { register_number, email, mobile_number, new_password }
+    Resets the password for the user matching register_number, email, and mobile_number.
+    """
+    register_number = request.data.get("register_number", "").strip()
+    email = request.data.get("email", "").strip().lower()
+    mobile_number = request.data.get("mobile_number", "").strip()
+    new_password = request.data.get("new_password", "").strip()
+
+    if not register_number or not email or not mobile_number or not new_password:
+        return Response({"detail": "All fields are required."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        profile = StudentProfile.objects.select_related("user").get(
+            register_number=register_number,
+            mobile_number=mobile_number
+        )
+        user = profile.user
+        # Check against both user.email and personal_email
+        if user.email.strip().lower() != email and profile.personal_email.strip().lower() != email:
+            return Response({"detail": "No account found with matching credentials."}, status=status.HTTP_404_NOT_FOUND)
+
+        user.set_password(new_password)
+        user.save()
+        return Response({"detail": "Password reset successfully. You can now log in with your new password."}, status=status.HTTP_200_OK)
+    except StudentProfile.DoesNotExist:
+        return Response({"detail": "No account found with matching credentials."}, status=status.HTTP_404_NOT_FOUND)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def switch_user(request):
+    """
+    POST /api/auth/switch-user/
+    Body: { username }
+    Returns: { user, access, refresh }
+    """
+    username = request.data.get("username", "").strip()
+    if not username:
+        return Response({"detail": "username is required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+    user = None
+    try:
+        if username == '0000':
+            user = User.objects.get(username='0000')
+        else:
+            user = User.objects.get(username=username)
+    except User.DoesNotExist:
+        pass
+
+    if not user:
+        clean_username = username.replace('-', '').strip()
+        try:
+            profile = StudentProfile.objects.select_related("user").get(register_number=username)
+            user = profile.user
+        except StudentProfile.DoesNotExist:
+            try:
+                profile = StudentProfile.objects.select_related("user").get(register_number=clean_username)
+                user = profile.user
+            except StudentProfile.DoesNotExist:
+                # Fallback to check if username without dashes matches a username directly
+                try:
+                    user = User.objects.get(username=clean_username)
+                except User.DoesNotExist:
+                    # Try partial register number match
+                    profile_qs = StudentProfile.objects.select_related("user").filter(register_number__icontains=clean_username)
+                    if profile_qs.exists():
+                        user = profile_qs.first().user
+                    else:
+                        return Response(
+                            {"detail": f"User not found for '{username}'."},
+                            status=status.HTTP_404_NOT_FOUND,
+                        )
+
+    tokens = _token_pair(user)
+    must_change = False
+    try:
+        profile = user.student_profile
+        must_change = getattr(profile, 'must_change_password', False)
+    except Exception:
+        pass
+        
+    return Response(
+        {"user": UserSerializer(user).data, **tokens, "must_change_password": must_change},
+        status=status.HTTP_200_OK,
+    )
+
+

@@ -1,0 +1,792 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Check, Sparkles, Eye, EyeOff } from 'lucide-react';
+import loginCardImg from '../../assets/login_card_img.png';
+
+const API_BASE = (import.meta.env && import.meta.env.VITE_API_BASE) || 'http://localhost:8000';
+
+export default function PremiumSignUp({ onAuthSuccess }) {
+  const [isLogin, setIsLogin] = useState(true);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+
+  // Form states
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    registerNumber: '',
+    password: '',
+    confirmPassword: '',
+  });
+
+  // Forgot password form states
+  const [forgotFormData, setForgotFormData] = useState({
+    registerNumber: '',
+    email: '',
+    mobileNumber: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+
+  const [errors, setErrors] = useState({});
+  const [forgotErrors, setForgotErrors] = useState({});
+  const [nonFieldErrors, setNonFieldErrors] = useState('');
+  const [forgotNonFieldErrors, setForgotNonFieldErrors] = useState('');
+  const [forgotSuccess, setForgotSuccess] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showForgotConfirmPassword, setShowForgotConfirmPassword] = useState(false);
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
+    setNonFieldErrors('');
+  };
+
+  const handleForgotInputChange = (e) => {
+    const { name, value } = e.target;
+    setForgotFormData(prev => ({ ...prev, [name]: value }));
+    if (forgotErrors[name]) {
+      setForgotErrors(prev => ({ ...prev, [name]: '' }));
+    }
+    setForgotNonFieldErrors('');
+    setForgotSuccess('');
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+    if (isLogin) {
+      if (!formData.registerNumber.trim()) newErrors.registerNumber = 'Register number is required';
+      if (!formData.password) newErrors.password = 'Password is required';
+    } else {
+      if (!formData.firstName.trim()) newErrors.firstName = 'First name is required';
+      if (!formData.email.trim()) {
+        newErrors.email = 'Email is required';
+      } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+        newErrors.email = 'Please enter a valid email';
+      }
+      if (!formData.registerNumber.trim()) newErrors.registerNumber = 'Register number is required';
+      if (!formData.password) newErrors.password = 'Password is required';
+      if (formData.password !== formData.confirmPassword) {
+        newErrors.confirmPassword = 'Passwords do not match';
+      }
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+
+    setIsLoading(true);
+    setNonFieldErrors('');
+
+    const endpoint = isLogin ? `${API_BASE}/api/auth/login/` : `${API_BASE}/api/auth/register/`;
+    
+    // Auto-generate username from first/last name for backend compatibility
+    const usernamePayload = (formData.firstName + (formData.lastName ? formData.lastName : '')).toLowerCase().replace(/\s+/g, '');
+
+    const payload = isLogin
+      ? { register_number: formData.registerNumber, password: formData.password }
+      : {
+          username: usernamePayload,
+          email: formData.email,
+          register_number: formData.registerNumber,
+          password: formData.password,
+          confirm_password: formData.confirmPassword,
+        };
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        if (onAuthSuccess) onAuthSuccess(data);
+      } else {
+        if (response.status === 401 || response.status === 400) {
+          if (data.detail) {
+            setNonFieldErrors(data.detail);
+          } else {
+            const apiErrors = {};
+            Object.keys(data).forEach((key) => {
+              if (Array.isArray(data[key])) {
+                apiErrors[key] = data[key][0];
+              } else if (typeof data[key] === 'string') {
+                apiErrors[key] = data[key];
+              } else {
+                apiErrors[key] = JSON.stringify(data[key]);
+              }
+            });
+            // Map backend keys to frontend keys if needed
+            if (apiErrors.register_number) {
+                apiErrors.registerNumber = apiErrors.register_number;
+                delete apiErrors.register_number;
+            }
+            if (apiErrors.confirm_password) {
+                apiErrors.confirmPassword = apiErrors.confirm_password;
+                delete apiErrors.confirm_password;
+            }
+            setErrors(apiErrors);
+          }
+        } else {
+          setNonFieldErrors('An unexpected error occurred. Please try again.');
+        }
+      }
+    } catch (err) {
+      setNonFieldErrors('Failed to connect to server. Please check your connection.');
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    setNonFieldErrors('');
+    try {
+      const response = await fetch(`${API_BASE}/api/auth/google-login/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await response.json();
+      if (response.ok) {
+        if (onAuthSuccess) onAuthSuccess(data);
+      } else {
+        setNonFieldErrors(data.detail || 'Google Login failed.');
+      }
+    } catch (err) {
+      setNonFieldErrors('Failed to connect to server. Please check your connection.');
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    const newErrors = {};
+    if (!forgotFormData.registerNumber.trim()) newErrors.registerNumber = 'Register number is required';
+    if (!forgotFormData.email.trim()) {
+      newErrors.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(forgotFormData.email)) {
+      newErrors.email = 'Please enter a valid email';
+    }
+    if (!forgotFormData.mobileNumber.trim()) newErrors.mobileNumber = 'Mobile number is required';
+    if (!forgotFormData.newPassword) newErrors.newPassword = 'New password is required';
+    if (forgotFormData.newPassword !== forgotFormData.confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setForgotErrors(newErrors);
+      return;
+    }
+
+    setForgotLoading(true);
+    setForgotNonFieldErrors('');
+    setForgotSuccess('');
+
+    try {
+      const response = await fetch(`${API_BASE}/api/auth/reset-password/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          register_number: forgotFormData.registerNumber,
+          email: forgotFormData.email,
+          mobile_number: forgotFormData.mobileNumber,
+          new_password: forgotFormData.newPassword,
+        }),
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        setForgotSuccess(data.detail || 'Password reset successfully!');
+        setForgotFormData({
+          registerNumber: '',
+          email: '',
+          mobileNumber: '',
+          newPassword: '',
+          confirmPassword: '',
+        });
+      } else {
+        setForgotNonFieldErrors(data.detail || 'Failed to reset password.');
+      }
+    } catch (err) {
+      setForgotNonFieldErrors('Failed to connect to server. Please try again.');
+      console.error(err);
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const toggleMode = () => {
+    setIsLogin(!isLogin);
+    setFormData({
+      firstName: '',
+      lastName: '',
+      email: '',
+      registerNumber: '',
+      password: '',
+      confirmPassword: '',
+    });
+    setErrors({});
+    setNonFieldErrors('');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F7F3ED] flex items-center justify-center p-8 font-[system-ui,-apple-system,BlinkMacSystemFont,'SF_Pro_Display','Inter',sans-serif]">
+      {/* Container - Reduced Size */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="w-full max-w-[1100px] min-h-[680px] bg-white rounded-[32px] overflow-hidden flex relative"
+        style={{
+          boxShadow: '0 25px 60px rgba(0,0,0,.08)'
+        }}
+      >
+
+        {/* LEFT PANEL */}
+        <div className="w-[45%] relative overflow-hidden flex flex-col justify-between p-12">
+          {/* Background Effects */}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#EFE3D2]/40 to-[#F7F3ED]/80 z-0"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#EFE3D2]/30 rounded-full blur-[80px] z-0"></div>
+
+          {/* Concentric Waves */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-[#C89A63]/10 rounded-full z-0"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-[#C89A63]/10 rounded-full z-0"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-[#C89A63]/10 rounded-full z-0"></div>
+
+          {/* Tiny Sparkles */}
+          <Sparkles className="absolute top-24 right-24 text-[#C89A63]/40 w-5 h-5 z-0" />
+          <Sparkles className="absolute bottom-32 left-16 text-[#C89A63]/30 w-4 h-4 z-0" />
+          <Sparkles className="absolute top-1/3 right-12 text-[#C89A63]/20 w-6 h-6 z-0" />
+
+          {/* Content Wrapper (z-index above background) */}
+          <div className="relative z-10 flex flex-col h-full">
+
+            {/* Top Section */}
+            <div>
+              {/* Logo */}
+              <div className="flex items-center gap-3 mb-12">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#C89A63] to-[#26282C] flex items-center justify-center">
+                  <div className="w-4 h-4 bg-white rounded-sm"></div>
+                </div>
+                <span className="text-xl font-bold text-[#26282C]">Learn2Lead AI</span>
+              </div>
+
+              {/* Headline */}
+              <h1 className="text-[46px] leading-[1.1] font-bold text-[#1F2022] tracking-tight mb-4">
+                Learn Better.<br />
+                Lead Better.<br />
+                <span className="text-[#C89A63]">Achieve More.</span>
+              </h1>
+
+              {/* Subtitle */}
+              <p className="text-[16px] leading-relaxed text-[#6E6E6E] max-w-sm font-medium">
+                AI-powered career readiness platform with personalized AI coaching.
+              </p>
+            </div>
+
+            {/* Illustration Area */}
+            <div className="absolute -bottom-10 right-[-20px] w-[450px] h-[400px]">
+              <motion.img
+                animate={{ y: [0, -8, 0] }}
+                transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
+                src={loginCardImg}
+                alt="Premium 3D Career Readiness Illustration"
+                className="w-full h-full object-contain"
+                style={{
+                  filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.1))'
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT PANEL */}
+        <div className="w-[55%] bg-white flex items-center justify-center relative py-12 overflow-y-auto">
+
+          {/* subtle separating border */}
+          <div className="absolute left-0 top-[10%] bottom-[10%] w-[1px] bg-gradient-to-b from-transparent via-[#ECE5DD] to-transparent"></div>
+
+          <div className="w-full max-w-[420px] px-6">
+
+            {isForgotPassword ? (
+              <>
+                {/* Header */}
+                <div className="mb-8 text-center">
+                  <h2 className="text-[36px] font-bold text-[#1F2022] mb-2 tracking-tight">
+                    Reset Password
+                  </h2>
+                  <p className="text-[#6E6E6E] text-[15px]">
+                    Verify credentials to reset your account password.
+                  </p>
+                </div>
+
+                {forgotNonFieldErrors && (
+                  <div className="mb-6 p-4 rounded-[12px] bg-red-50 border border-red-200 text-red-600 text-[14px] flex items-start gap-3">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <span>{forgotNonFieldErrors}</span>
+                  </div>
+                )}
+
+                {forgotSuccess && (
+                  <div className="mb-6 p-4 rounded-[12px] bg-green-50 border border-green-200 text-green-700 text-[14px] flex items-start gap-3">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    <span>{forgotSuccess}</span>
+                  </div>
+                )}
+
+                <form className="space-y-4" onSubmit={handleForgotSubmit}>
+                  <div className="space-y-1.5">
+                    <label className="text-[13px] font-semibold text-[#1F2022]">Register Number</label>
+                    <input
+                      type="text"
+                      name="registerNumber"
+                      value={forgotFormData.registerNumber}
+                      onChange={handleForgotInputChange}
+                      disabled={forgotLoading}
+                      className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                      placeholder="e.g. 953623243090"
+                    />
+                    {forgotErrors.registerNumber && <span className="text-red-500 text-xs block mt-1">{forgotErrors.registerNumber}</span>}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[13px] font-semibold text-[#1F2022]">Email Address</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={forgotFormData.email}
+                      onChange={handleForgotInputChange}
+                      disabled={forgotLoading}
+                      className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                      placeholder="john@example.com"
+                    />
+                    {forgotErrors.email && <span className="text-red-500 text-xs block mt-1">{forgotErrors.email}</span>}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[13px] font-semibold text-[#1F2022]">Mobile Number</label>
+                    <input
+                      type="text"
+                      name="mobileNumber"
+                      value={forgotFormData.mobileNumber}
+                      onChange={handleForgotInputChange}
+                      disabled={forgotLoading}
+                      className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                      placeholder="e.g. 9123456789"
+                    />
+                    {forgotErrors.mobileNumber && <span className="text-red-500 text-xs block mt-1">{forgotErrors.mobileNumber}</span>}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[13px] font-semibold text-[#1F2022]">New Password</label>
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? "text" : "password"}
+                        name="newPassword"
+                        value={forgotFormData.newPassword}
+                        onChange={handleForgotInputChange}
+                        disabled={forgotLoading}
+                        className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] pl-4 pr-12 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                        placeholder="••••••••"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8BA1A0] hover:text-[#C89A63] transition-colors"
+                      >
+                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                    {forgotErrors.newPassword && <span className="text-red-500 text-xs block mt-1">{forgotErrors.newPassword}</span>}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[13px] font-semibold text-[#1F2022]">Confirm New Password</label>
+                    <div className="relative">
+                      <input
+                        type={showForgotConfirmPassword ? "text" : "password"}
+                        name="confirmPassword"
+                        value={forgotFormData.confirmPassword}
+                        onChange={handleForgotInputChange}
+                        disabled={forgotLoading}
+                        className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] pl-4 pr-12 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                        placeholder="••••••••"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowForgotConfirmPassword(!showForgotConfirmPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8BA1A0] hover:text-[#C89A63] transition-colors"
+                      >
+                        {showForgotConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                    {forgotErrors.confirmPassword && <span className="text-red-500 text-xs block mt-1">{forgotErrors.confirmPassword}</span>}
+                  </div>
+
+                  <div className="pt-2">
+                    <motion.button
+                      type="submit"
+                      disabled={forgotLoading}
+                      whileHover={!forgotLoading ? { y: -2, boxShadow: '0 8px 16px rgba(38, 40, 44, 0.2)' } : {}}
+                      whileTap={!forgotLoading ? { y: 0 } : {}}
+                      className={`w-full h-[54px] bg-[#26282C] text-white rounded-[14px] text-[15px] font-bold transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] flex items-center justify-center gap-2 ${forgotLoading ? 'opacity-80 cursor-not-allowed' : ''}`}
+                    >
+                      {forgotLoading ? 'Please wait...' : 'Reset Password →'}
+                    </motion.button>
+                  </div>
+                </form>
+
+                <div className="text-center mt-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsForgotPassword(false);
+                      setErrors({});
+                      setNonFieldErrors('');
+                    }}
+                    className="text-[#C89A63] font-bold hover:underline"
+                  >
+                    ← Back to Sign In
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Toggle Switcher */}
+                <div className="flex bg-[#FAFAFA] p-1 rounded-full mb-8 relative border border-[#ECE5DD]">
+                  <motion.div
+                    className="absolute top-1 bottom-1 w-[calc(50%-4px)] bg-white rounded-full shadow-sm"
+                    animate={{ left: isLogin ? "4px" : "calc(50% + 0px)" }}
+                    transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                  />
+                  <button
+                    type="button"
+                    className={`flex-1 py-2.5 text-sm font-semibold z-10 transition-colors ${isLogin ? 'text-[#1F2022]' : 'text-[#6E6E6E]'}`}
+                    onClick={() => setIsLogin(true)}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    className={`flex-1 py-2.5 text-sm font-semibold z-10 transition-colors ${!isLogin ? 'text-[#1F2022]' : 'text-[#6E6E6E]'}`}
+                    onClick={() => setIsLogin(false)}
+                  >
+                    Sign Up
+                  </button>
+                </div>
+
+                {/* Header */}
+                <div className="mb-8 text-center">
+                  <h2 className="text-[36px] font-bold text-[#1F2022] mb-2 tracking-tight">
+                    {isLogin ? 'Welcome Back' : 'Create Account'}
+                  </h2>
+                  <p className="text-[#6E6E6E] text-[16px]">
+                    {isLogin ? 'Sign in to continue your AI-powered journey.' : 'Start your AI-powered career readiness journey today.'}
+                  </p>
+                </div>
+
+                {nonFieldErrors && (
+                  <div className="mb-6 p-4 rounded-[12px] bg-red-50 border border-red-200 text-red-600 text-[14px] flex items-start gap-3">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <span>{nonFieldErrors}</span>
+                  </div>
+                )}
+
+                {/* Form */}
+                <form className="space-y-4" onSubmit={handleSubmit}>
+                  <AnimatePresence mode="wait">
+                    {!isLogin && (
+                      <motion.div
+                        key="register-fields"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-4 overflow-hidden"
+                      >
+                        <div className="flex gap-3">
+                          <div className="flex-1 space-y-1.5">
+                            <label className="text-[13px] font-semibold text-[#1F2022]">First Name</label>
+                            <input
+                              type="text"
+                              name="firstName"
+                              value={formData.firstName}
+                              onChange={handleInputChange}
+                              disabled={isLoading}
+                              className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                              placeholder="John"
+                            />
+                            {errors.firstName && <span className="text-red-500 text-xs block mt-1">{errors.firstName}</span>}
+                          </div>
+                          <div className="flex-1 space-y-1.5">
+                            <label className="text-[13px] font-semibold text-[#1F2022]">Last Name</label>
+                            <input
+                              type="text"
+                              name="lastName"
+                              value={formData.lastName}
+                              onChange={handleInputChange}
+                              disabled={isLoading}
+                              className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                              placeholder="Doe"
+                            />
+                            {errors.lastName && <span className="text-red-500 text-xs block mt-1">{errors.lastName}</span>}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#1F2022]">Email Address</label>
+                          <input
+                            type="email"
+                            name="email"
+                            value={formData.email}
+                            onChange={handleInputChange}
+                            disabled={isLoading}
+                            className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                            placeholder="john@example.com"
+                          />
+                          {errors.email && <span className="text-red-500 text-xs block mt-1">{errors.email}</span>}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[13px] font-semibold text-[#1F2022]">
+                      {isLogin ? 'Email or Register Number' : 'Register Number'}
+                    </label>
+                    <input
+                      type="text"
+                      name="registerNumber"
+                      value={formData.registerNumber}
+                      onChange={handleInputChange}
+                      disabled={isLoading}
+                      className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                      placeholder={isLogin ? "Enter your ID" : "e.g. 9536-23-243-090"}
+                    />
+                    {errors.registerNumber && <span className="text-red-500 text-xs block mt-1">{errors.registerNumber}</span>}
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    {!isLogin ? (
+                      <motion.div
+                        key="register-pass"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="flex gap-3 overflow-hidden"
+                      >
+                        <div className="flex-1 space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#1F2022]">Password</label>
+                          <div className="relative">
+                            <input
+                              type={showPassword ? "text" : "password"}
+                              name="password"
+                              value={formData.password}
+                              onChange={handleInputChange}
+                              disabled={isLoading}
+                              className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] pl-4 pr-12 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                              placeholder="••••••••"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8BA1A0] hover:text-[#C89A63] transition-colors"
+                            >
+                              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                          </div>
+                          {errors.password && <span className="text-red-500 text-xs block mt-1">{errors.password}</span>}
+                        </div>
+                        <div className="flex-1 space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#1F2022]">Confirm</label>
+                          <div className="relative">
+                            <input
+                              type={showConfirmPassword ? "text" : "password"}
+                              name="confirmPassword"
+                              value={formData.confirmPassword}
+                              onChange={handleInputChange}
+                              disabled={isLoading}
+                              className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] pl-4 pr-12 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                              placeholder="••••••••"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8BA1A0] hover:text-[#C89A63] transition-colors"
+                            >
+                              {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                          </div>
+                          {errors.confirmPassword && <span className="text-red-500 text-xs block mt-1">{errors.confirmPassword}</span>}
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="login-pass"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-1.5 overflow-hidden"
+                      >
+                        <div className="flex justify-between items-center">
+                          <label className="text-[13px] font-semibold text-[#1F2022]">Password</label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsForgotPassword(true);
+                              setForgotFormData({
+                                registerNumber: '',
+                                email: '',
+                                mobileNumber: '',
+                                newPassword: '',
+                                confirmPassword: '',
+                              });
+                              setForgotErrors({});
+                              setForgotNonFieldErrors('');
+                              setForgotSuccess('');
+                            }}
+                            className="text-[#C89A63] hover:underline bg-none border-none cursor-pointer text-[13px] font-medium"
+                          >
+                            Forgot password?
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            name="password"
+                            value={formData.password}
+                            onChange={handleInputChange}
+                            disabled={isLoading}
+                            className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] pl-4 pr-12 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                            placeholder="••••••••"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8BA1A0] hover:text-[#C89A63] transition-colors"
+                          >
+                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                          </button>
+                        </div>
+                        {errors.password && <span className="text-red-500 text-xs block mt-1">{errors.password}</span>}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Checkbox (Only for Sign Up) */}
+                  <AnimatePresence>
+                    {!isLogin && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="flex items-center gap-2 pt-2 pb-2 overflow-hidden"
+                      >
+                        <div className="relative flex items-center justify-center">
+                          <input
+                            type="checkbox"
+                            id="terms"
+                            disabled={isLoading}
+                            className="peer appearance-none w-4 h-4 border-2 border-[#ECE5DD] rounded-[4px] checked:bg-[#C89A63] checked:border-[#C89A63] transition-colors cursor-pointer disabled:opacity-50"
+                          />
+                          <Check className="absolute w-3 h-3 text-white opacity-0 peer-checked:opacity-100 pointer-events-none" strokeWidth={3} />
+                        </div>
+                        <label htmlFor="terms" className="text-[#6E6E6E] text-[13px] cursor-pointer">
+                          I agree to the <span className="text-[#1F2022] font-medium hover:text-[#C89A63] transition-colors">Terms</span> and <span className="text-[#1F2022] font-medium hover:text-[#C89A63] transition-colors">Privacy Policy</span>.
+                        </label>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Primary Button */}
+                  <div className="pt-2">
+                    <motion.button
+                      type="submit"
+                      disabled={isLoading}
+                      whileHover={!isLoading ? { y: -2, boxShadow: '0 8px 16px rgba(38, 40, 44, 0.2)' } : {}}
+                      whileTap={!isLoading ? { y: 0 } : {}}
+                      className={`w-full h-[54px] bg-[#26282C] text-white rounded-[14px] text-[15px] font-bold transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] flex items-center justify-center gap-2 ${isLoading ? 'opacity-80 cursor-not-allowed' : ''}`}
+                    >
+                      {isLoading ? (
+                        <>
+                          <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Please wait...
+                        </>
+                      ) : (
+                        isLogin ? 'Sign In →' : 'Create Account →'
+                      )}
+                    </motion.button>
+                  </div>
+                </form>
+
+                {/* Divider */}
+                <div className="flex items-center gap-3 my-6">
+                  <div className="flex-1 h-[1px] bg-[#ECE5DD]"></div>
+                  <span className="text-[#6E6E6E] text-[13px] font-medium">or continue with</span>
+                  <div className="flex-1 h-[1px] bg-[#ECE5DD]"></div>
+                </div>
+
+                {/* Social Buttons */}
+                <div className="flex">
+                  <motion.button
+                    type="button"
+                    onClick={handleGoogleLogin}
+                    whileHover={{ y: -2 }}
+                    className="w-full h-[50px] rounded-[14px] border-2 border-[#ECE5DD] flex items-center justify-center gap-2 hover:border-[#26282C] hover:bg-[#FAFAFA] transition-all text-[#1F2022] font-semibold text-[14px]"
+                  >
+                    <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" className="w-5 h-5" />
+                    Continue with Google
+                  </motion.button>
+                </div>
+
+                {/* Bottom Text */}
+                <p className="text-center mt-8 text-[#6E6E6E] text-[14px]">
+                  {isLogin ? "Don't have an account? " : "Already have an account? "}
+                  <button
+                    onClick={toggleMode}
+                    className="text-[#C89A63] font-bold hover:underline underline-offset-4 decoration-2"
+                  >
+                    {isLogin ? "Sign Up →" : "Sign In →"}
+                  </button>
+                </p>
+              </>
+            )}
+
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+

@@ -42,7 +42,7 @@ def get_model_for_task(task_type, provider="groq"):
             "chat_quality": "llama-3.3-70b-versatile",
             "reasoning_heavy": "llama-3.3-70b-versatile",
             "speech_fast": "whisper-large-v3-turbo",
-            "speech_best": "whisper-large-v3",
+            "speech_best": "whisper-large-v3-turbo",
             "multilingual": "qwen/qwen3-32b",
             "reasoning_experimental": "deepseek/deepseek-r2:free"
         }

@@ -23,6 +23,8 @@ class CommunicationAssessment(models.Model):
 
     recommendations = models.JSONField(default=list)
 
+    reasoning = models.TextField(blank=True, default='')
+
     assessment_type = models.CharField(default='general', max_length=50)
 
     assessment_date = models.DateTimeField(
@@ -57,6 +59,8 @@ class SpeakingSession(models.Model):
     score = models.FloatField()
 
     feedback = models.TextField()
+
+    reasoning = models.TextField(blank=True, default='')
 
     created_at = models.DateTimeField(
         auto_now_add=True

@@ -158,7 +158,7 @@ const Dashboard = ({
       {/* ── HIGH FIDELITY EMBEDDED STYLES (Apple + Notion + Linear inspired) ── */}
       <style>{`
         .premium-dashboard-root {
-          font-family: 'Inter', -apple-system, sans-serif;
+          font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
           background-color: #F8F3EA;
           color: #2F3E46;
           padding: 32px;
@@ -224,7 +224,7 @@ const Dashboard = ({
           box-shadow: 0 4px 15px rgba(46, 49, 53, 0.15);
         }
         .cta-btn-teal:hover {
-          background: #0D615B;
+          background: #3B4046;
           transform: translateY(-1px);
         }
 
@@ -273,7 +273,7 @@ const Dashboard = ({
         }
         .kpi-trend {
           font-size: 12px;
-          color: #14B8A6;
+          color: #C89B63;
           font-weight: 700;
           margin-top: 4px;
           display: flex;
@@ -291,7 +291,7 @@ const Dashboard = ({
         }
         .progress-ring-circle-fill {
           fill: none;
-          stroke: #14B8A6;
+          stroke: #C89B63;
           stroke-linecap: round;
           transition: stroke-dashoffset 0.35s;
         }
@@ -343,7 +343,7 @@ const Dashboard = ({
         }
         .agent-hub-bullets li::before {
           content: '•';
-          color: #14B8A6;
+          color: #C89B63;
           font-weight: 800;
         }
 
@@ -364,7 +364,7 @@ const Dashboard = ({
         }
         .heatmap-cell.level-0 { background-color: #F8F3EA; }
         .heatmap-cell.level-1 { background-color: #A3DFD9; }
-        .heatmap-cell.level-2 { background-color: #14B8A6; }
+        .heatmap-cell.level-2 { background-color: #C89B63; }
         .heatmap-cell.level-3 { background-color: #2E3135; }
         .heatmap-cell.level-4 { background-color: #052624; }
 
@@ -390,7 +390,7 @@ const Dashboard = ({
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #14B8A6;
+          background: #C89B63;
           margin-top: 5px;
           flex-shrink: 0;
         }
@@ -788,7 +788,7 @@ const Dashboard = ({
         <div className="premium-card-20">
           <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#2E3135', margin: '0 0 16px 0' }}>Daily Focus</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ background: '#FAF8F5', padding: '12px 14px', borderRadius: '10px', borderLeft: '3px solid #14B8A6' }}>
+            <div style={{ background: '#FAF8F5', padding: '12px 14px', borderRadius: '10px', borderLeft: '3px solid #C89B63' }}>
               <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '700', textTransform: 'uppercase' }}>Today's Challenge</span>
               <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: '700', color: '#2E3135' }}>"The Impact of AI on Future Jobs" Speak Challenge</p>
             </div>
@@ -830,7 +830,7 @@ const Dashboard = ({
             <div style={{ display: 'flex', gap: '2px' }}>
               <span style={{ width: '10px', height: '10px', background: '#F8F3EA', borderRadius: '1px' }}></span>
               <span style={{ width: '10px', height: '10px', background: '#A3DFD9', borderRadius: '1px' }}></span>
-              <span style={{ width: '10px', height: '10px', background: '#14B8A6', borderRadius: '1px' }}></span>
+              <span style={{ width: '10px', height: '10px', background: '#C89B63', borderRadius: '1px' }}></span>
               <span style={{ width: '10px', height: '10px', background: '#2E3135', borderRadius: '1px' }}></span>
               <span style={{ width: '10px', height: '10px', background: '#052624', borderRadius: '1px' }}></span>
             </div>
@@ -881,7 +881,7 @@ const Dashboard = ({
       <section className="dashboard-grid-3cols" style={{ gridTemplateColumns: '1.8fr 1.2fr' }}>
         {/* AI Mentor Advice */}
         <div className="premium-card-20 mentor-advice-card">
-          <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#14B8A6', margin: '0 0 12px 0' }}>🧙 AI Mentor Insight</h3>
+          <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#C89B63', margin: '0 0 12px 0' }}>🧙 AI Mentor Insight</h3>
           <p className="mentor-quote">
             "Good evening Harish. Your communication score increased by 8% this week. Recommended next step: Complete Technical Mock Interview."
           </p>
@@ -889,7 +889,7 @@ const Dashboard = ({
             <span style={{ fontSize: '12px', color: '#A3DFD9', fontWeight: '700' }}>Learn2Lead Advisor AI</span>
             <button
               className="cta-btn-teal"
-              style={{ background: '#14B8A6', color: '#052624', padding: '6px 12px', borderRadius: '8px', fontSize: '12.5px', boxShadow: 'none' }}
+              style={{ background: '#C89B63', color: '#052624', padding: '6px 12px', borderRadius: '8px', fontSize: '12.5px', boxShadow: 'none' }}
               onClick={() => setActiveTab('interviews')}
             >
               Start Technical Interview &rarr;

@@ -6,6 +6,7 @@ class InterviewSession(models.Model):
     interview_type = models.CharField(max_length=100)
     score = models.FloatField(blank=True, null=True)
     feedback = models.TextField(blank=True, null=True)
+    reasoning = models.TextField(blank=True, default='')
     is_completed = models.BooleanField(default=False)
     current_question_index = models.IntegerField(default=1)
     max_questions = models.IntegerField(default=5)
@@ -22,6 +23,7 @@ class InterviewHistory(models.Model):
     score = models.FloatField(blank=True, null=True)
     feedback = models.TextField(blank=True, null=True)
     model_answer = models.TextField(blank=True, default='')
+    reasoning = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

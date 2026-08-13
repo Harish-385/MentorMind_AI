@@ -320,7 +320,7 @@ const MockInterviews = ({ token, API_BASE, user }) => {
   };
 
   return (
-    <div className="dashboard-content-page" style={{ maxWidth: '1200px' }}>
+    <div className="dashboard-content-page" style={{ maxWidth: '1100px', margin: '0 auto' }}>
       <style>{`
         .premium-container {
           background: #FAF8F5; border-radius: 24px;
@@ -405,6 +405,9 @@ const MockInterviews = ({ token, API_BASE, user }) => {
                   <option value={3}>3 Questions</option>
                   <option value={5}>5 Questions</option>
                   <option value={7}>7 Questions</option>
+                  <option value={10}>10 Questions</option>
+                  <option value={15}>15 Questions</option>
+                  <option value={20}>20 Questions</option>
                 </select>
               </div>
               <button className="premium-btn" onClick={handleStartInterview} disabled={isStarting}>

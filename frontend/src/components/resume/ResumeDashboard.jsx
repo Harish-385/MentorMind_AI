@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import ResumeTreeAnalytics from './ResumeTreeAnalytics';
 import { 
   FileText, 
   CheckCircle2, 
@@ -9,7 +10,8 @@ import {
   UploadCloud, 
   Search, 
   Target,
-  Download
+  Download,
+  ArrowRight
 } from 'lucide-react';
 import { 
   LineChart, 
@@ -22,6 +24,7 @@ import {
 } from 'recharts';
 
 const ResumeDashboard = ({ setActiveTab, latestAnalysis, resumeHistory, user, notificationBell }) => {
+  const [showTreeModal, setShowTreeModal] = useState(false);
   const ats = latestAnalysis?.ats_score ?? null;
   const fmt = latestAnalysis?.resume_score ?? null;
   const jd = (latestAnalysis?.jd_match_score > 0) ? latestAnalysis.jd_match_score : null;
@@ -77,9 +80,9 @@ const ResumeDashboard = ({ setActiveTab, latestAnalysis, resumeHistory, user, no
   }));
 
   const quickActions = [
-    { label: 'ATS Analysis', desc: 'Upload & analyze your resume for ATS score & insights', tab: 'resume_analysis', icon: <Search className="w-5 h-5" /> },
-    { label: 'Resume Builder', desc: 'Build an ATS-optimized resume that stands out', tab: 'resume_builder', icon: <FileText className="w-5 h-5" /> },
-    { label: 'JD Matching', desc: 'Match your resume with job descriptions & find the best fit', tab: 'resume_analysis', icon: <Target className="w-5 h-5" /> },
+    { label: 'ATS Analysis', desc: 'Upload & analyze your resume for ATS score & insights', tab: 'resume_analysis', icon: <Search className="w-5 h-5" />, bg: 'bg-gradient-to-br from-[#FFFAEF] to-[#FEF0D8]', border: 'border-[#EAD2B2] hover:border-[#C89A63]', shadow: 'hover:shadow-[0_12px_30px_rgba(200,154,99,0.15)]', iconBg: 'bg-white shadow-sm', iconColor: 'text-[#C89A63]' },
+    { label: 'Resume Builder', desc: 'Build an ATS-optimized resume that stands out', tab: 'resume_builder', icon: <FileText className="w-5 h-5" />, bg: 'bg-gradient-to-br from-[#F5FAFF] to-[#E5F0FF]', border: 'border-[#B3D4FF] hover:border-[#4A90E2]', shadow: 'hover:shadow-[0_12px_30px_rgba(74,144,226,0.15)]', iconBg: 'bg-white shadow-sm', iconColor: 'text-[#4A90E2]' },
+    { label: 'JD Matching', desc: 'Match your resume with job descriptions & find the best fit', tab: 'resume_analysis', icon: <Target className="w-5 h-5" />, bg: 'bg-gradient-to-br from-[#F5FFF7] to-[#E9FCEF]', border: 'border-[#CDEBD4] hover:border-[#5E9C69]', shadow: 'hover:shadow-[0_12px_30px_rgba(94,156,105,0.15)]', iconBg: 'bg-white shadow-sm', iconColor: 'text-[#5E9C69]' },
   ];
 
   const scoreCards = [
@@ -115,8 +118,18 @@ const ResumeDashboard = ({ setActiveTab, latestAnalysis, resumeHistory, user, no
           <motion.button
             whileHover={{ scale: 1.02, y: -2 }}
             whileTap={{ scale: 0.98 }}
+            onClick={() => setShowTreeModal(true)}
+            className="flex items-center gap-2 bg-[#F7F3EC] text-[#2E2E2E] border border-[#E0D9CC] px-5 py-3 rounded-[14px] font-bold text-sm shadow-sm transition-all hover:bg-[#EAE4D9]"
+          >
+            <BarChart3 className="w-4 h-4 text-[#8A7963]" />
+            View Tree Breakdown
+          </motion.button>
+          
+          <motion.button
+            whileHover={{ scale: 1.02, y: -2 }}
+            whileTap={{ scale: 0.98 }}
             onClick={handleDownloadFullReport}
-            className="flex items-center gap-2 bg-premium-sidebar text-white px-5 py-3 rounded-btn font-medium text-sm shadow-soft transition-all"
+            className="flex items-center gap-2 bg-[#2E2E2E] text-white px-5 py-3 rounded-[14px] font-medium text-sm shadow-soft transition-all hover:bg-black"
           >
             <Download className="w-4 h-4" />
             View Full Report
@@ -158,37 +171,6 @@ const ResumeDashboard = ({ setActiveTab, latestAnalysis, resumeHistory, user, no
         {/* Left Column (Wider) */}
         <div className="lg:col-span-2 flex flex-col gap-6">
           
-          {/* Progress Chart */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.3 }}
-            className="bg-premium-card border border-premium-border rounded-card p-5 shadow-soft"
-          >
-            <h3 className="text-base font-semibold text-premium-primary mb-4">Score Progression</h3>
-            {chartData.length > 0 ? (
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData} margin={{ top: 5, right: 20, bottom: 5, left: -20 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ECE5DD" />
-                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#747474', fontSize: 12}} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#747474', fontSize: 12}} dy={10} />
-                    <Tooltip 
-                      contentStyle={{ backgroundColor: '#FCFBF9', borderRadius: '12px', border: '1px solid #ECE5DD', boxShadow: '0 8px 30px rgba(0,0,0,0.05)' }}
-                      itemStyle={{ color: '#1F2022' }}
-                    />
-                    <Line type="monotone" dataKey="ATS" stroke="#2E3135" strokeWidth={3} dot={{r: 4, fill: '#2E3135', strokeWidth: 2, stroke: '#FCFBF9'}} activeDot={{r: 6}} />
-                    <Line type="monotone" dataKey="Format" stroke="#B18B5E" strokeWidth={3} dot={{r: 4, fill: '#B18B5E', strokeWidth: 2, stroke: '#FCFBF9'}} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="h-64 w-full flex items-center justify-center text-premium-secondary bg-premium-bg rounded-xl">
-                Not enough data yet. Upload resumes to see progression.
-              </div>
-            )}
-          </motion.div>
-
           {/* Quick Actions */}
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
@@ -200,19 +182,28 @@ const ResumeDashboard = ({ setActiveTab, latestAnalysis, resumeHistory, user, no
               {quickActions.map((item, idx) => (
                 <motion.button
                   key={item.label}
-                  whileHover={{ scale: 1.02, y: -3 }}
-                  whileTap={{ scale: 0.98 }}
+                  whileHover={{ y: -4, scale: 1.01 }}
                   onClick={() => setActiveTab(item.tab)}
-                  className="bg-premium-card border border-premium-border rounded-card p-4 shadow-soft flex flex-col items-start text-left transition-colors hover:border-premium-accent/40"
+                  className="group relative flex flex-col items-start rounded-[26px] p-6 text-left transition-all duration-300 overflow-hidden shadow-lg hover:shadow-2xl h-[260px]"
+                  style={{ 
+                    backgroundColor: '#1F2022',
+                    backgroundImage: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0, rgba(255,255,255,0.03) 40px, transparent 40px, transparent 80px)'
+                  }}
                 >
-                  <div className="p-2 bg-premium-bg rounded-lg mb-3 text-premium-primary">
-                    {React.cloneElement(item.icon, { className: 'w-4 h-4 text-premium-primary' })}
+                  {/* Soft inner glow top left */}
+                  <div className="absolute -top-16 -left-16 w-32 h-32 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
+
+                  <div className="mb-auto p-3 rounded-2xl bg-[#EFE3D2] shadow-inner transition-transform duration-300 group-hover:scale-105">
+                    {React.cloneElement(item.icon, { className: 'w-6 h-6 text-[#1F2022]' })}
                   </div>
-                  <div className="text-sm font-semibold text-premium-primary mb-1.5">
-                    {item.label}
+                  
+                  <div className="w-[85%]">
+                    <h3 className="font-bold text-white text-[18px] mb-2 group-hover:text-[#EFE3D2] transition-colors">{item.label}</h3>
+                    <p className="text-[14px] text-[#ECE5DD]/70 font-medium leading-relaxed">{item.desc}</p>
                   </div>
-                  <div className="text-[11px] text-premium-secondary font-medium leading-relaxed">
-                    {item.desc}
+
+                  <div className="absolute bottom-6 right-6 w-10 h-10 rounded-full bg-[#EFE3D2] flex items-center justify-center transition-transform duration-300 group-hover:translate-x-1 group-hover:shadow-[0_0_15px_rgba(239,227,210,0.5)]">
+                    <ArrowRight className="w-5 h-5 text-[#1F2022]" />
                   </div>
                 </motion.button>
               ))}
@@ -315,6 +306,12 @@ const ResumeDashboard = ({ setActiveTab, latestAnalysis, resumeHistory, user, no
 
         </div>
       </div>
+      {showTreeModal && (
+        <ResumeTreeAnalytics 
+          latestAnalysis={latestAnalysis} 
+          onClose={() => setShowTreeModal(false)} 
+        />
+      )}
     </div>
   );
 };

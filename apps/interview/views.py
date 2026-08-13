@@ -179,6 +179,7 @@ def submit_answer(request):
         active_history.score = float(grade_results.get("score", 70.0))
         active_history.feedback = grade_results.get("feedback", "")
         active_history.model_answer = grade_results.get("model_answer", "")
+        active_history.reasoning = grade_results.get("reasoning", "")
         active_history.save()
     except Exception as e:
         logger.error(f"[InterviewAgent] Grading error: {e}")
@@ -203,6 +204,7 @@ def submit_answer(request):
                 "weaknesses": overall_results.get("weaknesses", []),
                 "recommendations": overall_results.get("recommendations", [])
             })
+            session.reasoning = overall_results.get("reasoning", "")
             session.is_completed = True
             session.save()
             
