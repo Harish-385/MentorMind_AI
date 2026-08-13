@@ -1,0 +1,39 @@
+name: Deploy on push to main
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, mentormind-ai]
+    steps:
+      - name: Pull latest main
+        working-directory: /home/administrator/production/MentorMind_AI
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git stash push --include-untracked -m "pre-deploy-$(date +%Y%m%d%H%M%S)"
+          fi
+          git fetch origin main
+          git merge --ff-only origin/main
+
+      - name: Install backend dependencies
+        working-directory: /home/administrator/production/MentorMind_AI
+        run: .venv/bin/pip install -r requirements.txt -q
+
+      - name: Migrate & collect static
+        working-directory: /home/administrator/production/MentorMind_AI
+        run: |
+          .venv/bin/python manage.py migrate --noinput
+          .venv/bin/python manage.py collectstatic --noinput
+
+      - name: Install & build frontend
+        working-directory: /home/administrator/production/MentorMind_AI/frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Restart apps
+        run: |
+          pm2 restart mentormind-backend
+          pm2 restart mentormind-frontend
