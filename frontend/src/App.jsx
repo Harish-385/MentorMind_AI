@@ -1038,7 +1038,7 @@ function App() {
             </div>
           </div>
           <Suspense fallback={<SuspenseFallback />}>
-            <AdminDashboard activeSection={activeTab} onNavigate={setActiveTab} onSwitchUser={handleSwitchUser} />
+            <AdminDashboard activeSection={activeTab} onNavigate={setActiveTab} onSwitchUser={handleSwitchUser} fetchWithAuth={fetchWithAuth} />
           </Suspense>
         </main>
         {renderNotificationModal()}
@@ -1107,6 +1107,7 @@ function App() {
         case 'resume_analysis':
         case 'resume_builder':
         case 'resume':
+        case 'latex_editor':
           return (
             <Resume
               token={token}
@@ -1117,13 +1118,13 @@ function App() {
               setLatestAnalysis={setLatestAnalysis}
               resumeHistory={resumeHistory}
               setResumeHistory={setResumeHistory}
-              initialSubView={activeTab === 'resume_builder' ? 'builder' : activeTab === 'resume_analysis' ? 'analysis' : 'menu'}
+              initialSubView={activeTab === 'resume_builder' ? 'builder' : activeTab === 'resume_analysis' ? 'analysis' : activeTab === 'latex_editor' ? 'latex_editor' : 'menu'}
             />
           );
         case 'interviews': {
           const f = moduleFlags['interviews'] || 'visible';
           if (f === 'maintenance') return <MaintenancePage label="Mock Interviews" />;
-          return (<MockInterviews token={token} API_BASE={API_BASE} user={user} />);
+          return (<MockInterviews token={token} API_BASE={API_BASE} user={user} fetchWithAuth={fetchWithAuth} />);
         }
         case 'coaching': {
           const f = moduleFlags['coaching'] || 'visible';
@@ -1142,11 +1143,12 @@ function App() {
         }
         case 'resume_analysis':
         case 'resume_builder':
-        case 'resume': {
-          const fKey = activeTab === 'resume_builder' ? 'resume_builder' : 'resume_analysis';
+        case 'resume':
+        case 'latex_editor': {
+          const fKey = activeTab === 'resume_builder' ? 'resume_builder' : activeTab === 'latex_editor' ? 'latex_editor' : 'resume_analysis';
           const f = moduleFlags[fKey] || 'visible';
-          if (f === 'maintenance') return <MaintenancePage label={activeTab === 'resume_builder' ? 'Resume Builder' : 'ATS Analysis'} />;
-          return (<Resume token={token} API_BASE={API_BASE} fetchWithAuth={fetchWithAuth} selectedRoles={selectedRoles} latestAnalysis={latestAnalysis} setLatestAnalysis={setLatestAnalysis} resumeHistory={resumeHistory} setResumeHistory={setResumeHistory} initialSubView={activeTab === 'resume_builder' ? 'builder' : activeTab === 'resume_analysis' ? 'analysis' : 'menu'} />);
+          if (f === 'maintenance') return <MaintenancePage label={activeTab === 'resume_builder' ? 'Resume Builder' : activeTab === 'latex_editor' ? 'LaTeX Editor' : 'ATS Analysis'} />;
+          return (<Resume token={token} API_BASE={API_BASE} fetchWithAuth={fetchWithAuth} selectedRoles={selectedRoles} latestAnalysis={latestAnalysis} setLatestAnalysis={setLatestAnalysis} resumeHistory={resumeHistory} setResumeHistory={setResumeHistory} initialSubView={activeTab === 'resume_builder' ? 'builder' : activeTab === 'resume_analysis' ? 'analysis' : activeTab === 'latex_editor' ? 'latex_editor' : 'menu'} />);
         }
         case 'roadmap':
           return (
@@ -1172,6 +1174,7 @@ function App() {
         case 'communication_dashboard': return 'Communication Hub Dashboard';
         case 'resume_analysis': return 'ATS Resume Analysis';
         case 'resume_builder': return 'AI Resume Builder';
+        case 'latex_editor': return 'LaTeX Resume Editor';
         case 'interviews': return 'Technical Mock Interviews';
         case 'coaching': return 'Speech Diagnostic Coach';
         case 'daily_challenge': return 'Daily Viva Challenge';
@@ -1208,7 +1211,7 @@ function App() {
 
       // Module key -> tab mapping for maintenance gate
       const moduleTabKeys = {
-        resume_dashboard: 'resume_dashboard', resume_analysis: 'resume_analysis', resume_builder: 'resume_builder',
+        resume_dashboard: 'resume_dashboard', resume_analysis: 'resume_analysis', resume_builder: 'resume_builder', latex_editor: 'latex_editor',
         communication_dashboard: 'communication_dashboard', daily_challenge: 'daily_challenge',
         coaching: 'coaching', conversation_partner: 'conversation_partner', interviews: 'interviews',
       };
@@ -1216,6 +1219,7 @@ function App() {
         { tab: 'resume_dashboard', icon: ICONS.home, label: 'Dashboard', key: 'resume_dashboard' },
         { tab: 'resume_analysis', icon: ICONS.search, label: 'ATS Analysis', key: 'resume_analysis' },
         { tab: 'resume_builder', icon: ICONS.edit, label: 'Resume Builder', key: 'resume_builder' },
+        { tab: 'latex_editor', icon: ICONS.edit, label: 'LaTeX Editor', key: 'latex_editor' },
       ];
       const commNavItemsBase = [
         { tab: 'communication_dashboard', icon: ICONS.home, label: 'Dashboard', key: 'communication_dashboard' },
@@ -1225,7 +1229,7 @@ function App() {
         { tab: 'interviews', icon: ICONS.video, label: 'Mock Interviews', key: 'interviews' },
       ];
       const allBase = isResume ? resumeNavItemsBase : commNavItemsBase;
-      const navItems = allBase.filter(item => (moduleFlags[item.key] || 'visible') !== 'hidden');
+      const navItems = allBase.filter(item => item.key === 'latex_editor' || (moduleFlags[item.key] || 'visible') !== 'hidden');
 
       const isTabActive = (tab) => activeTab === tab;
 
@@ -1871,7 +1875,7 @@ function App() {
   }
 
   // Group active checks for sidebar hover-reveal navigation
-  const isResumeActive = activeTab === 'resume_analysis' || activeTab === 'resume_builder' || activeTab === 'resume' || activeTab === 'resume_dashboard';
+  const isResumeActive = activeTab === 'resume_analysis' || activeTab === 'resume_builder' || activeTab === 'resume' || activeTab === 'resume_dashboard' || activeTab === 'latex_editor';
   const isCommActive = activeTab === 'coaching' || activeTab === 'daily_challenge' || activeTab === 'conversation_partner' || activeTab === 'communication_dashboard';
   const isCareerActive = activeTab === 'interviews' || activeTab === 'career_coach' || activeTab === 'roadmap';
 
@@ -1943,6 +1947,18 @@ function App() {
                   <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                 </svg>
                 <span>Resume Builder</span>
+              </button>
+
+              <button
+                type="button"
+                className={`nav-sub-item-btn ${activeTab === 'latex_editor' ? 'active' : ''}`}
+                onClick={() => setActiveTab('latex_editor')}
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <polyline points="16 18 22 12 16 6" />
+                  <polyline points="8 6 2 12 8 18" />
+                </svg>
+                <span>LaTeX Resume Editor</span>
               </button>
             </div>
           </div>
@@ -2091,11 +2107,12 @@ function App() {
               commAnalytics={commAnalytics}
               setActiveTab={setActiveTab}
               setActiveSkillTarget={setActiveSkillTarget}
+              fetchWithAuth={fetchWithAuth}
             />
           )}
 
           {/* TAB 2: RESUME INTELLIGENCE */}
-          {(activeTab === 'resume_analysis' || activeTab === 'resume_builder' || activeTab === 'resume') && (
+          {(activeTab === 'resume_analysis' || activeTab === 'resume_builder' || activeTab === 'resume' || activeTab === 'latex_editor') && (
             <Resume
               token={token}
               API_BASE={API_BASE}
@@ -2105,7 +2122,7 @@ function App() {
               setLatestAnalysis={setLatestAnalysis}
               resumeHistory={resumeHistory}
               setResumeHistory={setResumeHistory}
-              initialSubView={activeTab === 'resume_builder' ? 'builder' : activeTab === 'resume_analysis' ? 'analysis' : 'menu'}
+              initialSubView={activeTab === 'resume_builder' ? 'builder' : activeTab === 'resume_analysis' ? 'analysis' : activeTab === 'latex_editor' ? 'latex_editor' : 'menu'}
             />
           )}
 
@@ -2115,6 +2132,7 @@ function App() {
               token={token}
               API_BASE={API_BASE}
               user={user}
+              fetchWithAuth={fetchWithAuth}
             />
           )}
 

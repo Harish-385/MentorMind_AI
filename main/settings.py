@@ -16,6 +16,9 @@ DEBUG = os.environ.get("DEBUG", "False") == "True"
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
 if not ALLOWED_HOSTS:
     ALLOWED_HOSTS = ["*"]
+for domain in ["api.learn2lead.ramcoad.com", "learn2lead.ramcoad.com"]:
+    if domain not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(domain)
 railway_domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN")
 if railway_domain and railway_domain not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(railway_domain)
@@ -144,11 +147,16 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:5173",
     "http://localhost:5174",
     "http://127.0.0.1:5174",
+    "https://learn2lead.ramcoad.com",
+    "https://api.learn2lead.ramcoad.com",
 ] + [o.strip() for o in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
 CORS_ALLOW_CREDENTIALS = True
 
 # CSRF-protected views (e.g. /admin/) need to trust the deployed frontend's origin(s).
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+CSRF_TRUSTED_ORIGINS = [
+    "https://learn2lead.ramcoad.com",
+    "https://api.learn2lead.ramcoad.com",
+] + [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 if railway_domain:
     CSRF_TRUSTED_ORIGINS.append(f"https://{railway_domain}")
 
@@ -166,24 +174,138 @@ CORS_ALLOW_HEADERS = [
 ]
 
 # ── LLM & ASR Model Configuration ─────────────────────────────────────────────
+#
+# Model registry for the Learn2Lead AI platform.
+# Each task key maps to: { "primary": ..., "fallback": ..., "notes": ... }
+# Providers:
+#   groq       → Fast LLM inference (Llama 4 Scout, Whisper)
+#   openrouter → Heavy/reasoning LLMs (Llama 4 Maverick, DeepSeek, Qwen)
+#   sarvam     → Indian-language ASR (Saaras)
+#   self_hosted→ Locally deployed models (BGE-M3, GLiNER, LayoutLMv3 etc.)
+#
+
 LLM_CONFIG = {
+    # ── Groq: fast inference ───────────────────────────────────────────────────
     "groq": {
         "base_url": "https://api.groq.com/openai/v1",
         "api_key": os.environ.get("GROQ_API_KEY"),
         "models": {
-            "classifier": "openai/gpt-oss-20b",
-            "chat_quality": "llama-3.3-70b-versatile",
-            "reasoning_heavy": "llama-3.3-70b-versatile",
-            "speech_fast": "whisper-large-v3-turbo",
-            "speech_best": "whisper-large-v3",
-            "multilingual": "qwen/qwen3-32b",
+            # Load balancing tiers
+            "fast_tasks":            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "heavy_reasoning":       "meta-llama/llama-4-maverick-17b-128e-instruct",
+
+            # Resume Intelligence
+            "resume_skill_extract":         "meta-llama/llama-4-scout-17b-16e-instruct",
+            "resume_missing_skills":        "meta-llama/llama-4-scout-17b-16e-instruct",
+            "resume_suggestions":           "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "resume_bullet_rewrite":        "meta-llama/llama-4-scout-17b-16e-instruct",
+
+            # Communication Coach — LLM tasks
+            "comm_grammar_eval":            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "comm_vocab_eval":              "meta-llama/llama-4-scout-17b-16e-instruct",
+            "comm_speech_feedback":         "meta-llama/llama-4-scout-17b-16e-instruct",
+            "comm_reading_gen":             "meta-llama/llama-4-scout-17b-16e-instruct",
+            "comm_topic_gen":               "meta-llama/llama-4-scout-17b-16e-instruct",
+            "comm_daily_challenge_gen":     "meta-llama/llama-4-scout-17b-16e-instruct",
+
+            # Communication Coach — ASR (Groq Whisper endpoint)
+            "speech_fast":                  "whisper-large-v3-turbo",
+            "speech_best":                  "whisper-large-v3",
+
+            # Mock Interviews
+            "interview_technical_q":        "meta-llama/llama-4-scout-17b-16e-instruct",
+            "interview_complex_q":          "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "interview_hr_q":               "meta-llama/llama-4-scout-17b-16e-instruct",
+            "interview_role_q":             "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "interview_company_q":          "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "interview_followup_q":         "meta-llama/llama-4-scout-17b-16e-instruct",
+            "interview_tech_eval":          "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "interview_hr_eval":            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "interview_rt_feedback":        "meta-llama/llama-4-scout-17b-16e-instruct",
+            "interview_final_report":       "meta-llama/llama-4-maverick-17b-128e-instruct",
+
+            # Career Roadmap
+            "career_skill_extract":         "meta-llama/llama-4-scout-17b-16e-instruct",
+            "career_gap_analysis":          "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "career_roadmap_gen":           "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "career_project_rec":           "meta-llama/llama-4-scout-17b-16e-instruct",
+            "career_task_rec":              "meta-llama/llama-4-scout-17b-16e-instruct",
+            "career_progress_adapt":        "meta-llama/llama-4-scout-17b-16e-instruct",
+
+            # Multilingual fallback
+            "multilingual":                 "qwen/qwen3-32b",
         },
     },
+
+    # ── OpenRouter: heavy/reasoning/long-context models ───────────────────────
     "openrouter": {
         "base_url": "https://openrouter.ai/api/v1",
         "api_key": os.environ.get("OPENROUTER_API_KEY"),
         "models": {
-            "reasoning_experimental": "deepseek/deepseek-r2:free",
+            # Fallbacks for heavy tasks
+            "resume_suggestions_fb":        "qwen/qwen3-235b-a22b",
+            "resume_missing_skills_fb":     "qwen/qwen3-235b-a22b",
+            "resume_bullet_rewrite_fb":     "mistralai/mistral-small-3.2-24b-instruct",
+
+            "comm_grammar_eval_fb":         "qwen/qwen3-235b-a22b",
+            "comm_vocab_eval_fb":           "mistralai/mistral-small-3.2-24b-instruct",
+            "comm_speech_feedback_fb":      "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "comm_reading_gen_fb":          "qwen/qwen3-235b-a22b",
+            "comm_topic_gen_fb":            "mistralai/mistral-small-3.2-24b-instruct",
+            "comm_daily_challenge_gen_fb":  "qwen/qwen3-235b-a22b",
+
+            "interview_complex_q_fb":       "deepseek/deepseek-r1",
+            "interview_company_q_fb":       "google/gemini-2.0-flash-001",
+            "interview_tech_eval_fb":       "qwen/qwen3-235b-a22b",
+            "interview_hr_eval_fb":         "anthropic/claude-sonnet-4-5",
+            "interview_final_report_fb":    "anthropic/claude-sonnet-4-5",
+            "interview_coding_eval":        "deepseek/deepseek-coder-v2-instruct",
+
+            "career_gap_analysis_fb":       "qwen/qwen3-235b-a22b",
+            "career_roadmap_gen_fb":        "qwen/qwen3-235b-a22b",
+            "career_project_rec_fb":        "qwen/qwen3-235b-a22b",
+            "career_task_rec_fb":           "mistralai/mistral-small-3.2-24b-instruct",
+
+            "reasoning_experimental":       "deepseek/deepseek-r1",
+        },
+    },
+
+    # ── Sarvam AI: Indian-language ASR ────────────────────────────────────────
+    "sarvam": {
+        "base_url": "https://api.sarvam.ai",
+        "api_key": os.environ.get("SARVAM_API_KEY"),
+        "models": {
+            "asr_indian_english":           "saaras:v2",          # Primary for Indian English / code-switching
+            "asr_indic":                    "saaras:v2",          # Tamil / Hindi / regional
+        },
+    },
+
+    # ── Self-hosted / local pipeline components ────────────────────────────────
+    "self_hosted": {
+        "models": {
+            # Resume extraction & structure
+            "resume_extraction":            "docling+pymupdf",    # Primary; fallback: unstructured+tika
+            "resume_layout":                "LayoutLMv3",          # Section detection; fallback: Donut
+            "resume_entity_extract":        "GLiNER",             # NER; fallback: spaCy
+            "resume_ocr":                   "PaddleOCR",          # Scanned resumes
+
+            # Embeddings & retrieval (BGE-M3 via sentence-transformers or FlagEmbedding)
+            "embedding_primary":            "BAAI/bge-m3",
+            "embedding_fallback":           "intfloat/multilingual-e5-large",
+            "reranker_primary":             "BAAI/bge-reranker-v2-m3",
+            "reranker_fallback":            "jinaai/jina-reranker-v2-base-multilingual",
+
+            # Audio pipeline
+            "vad":                          "silero-vad",          # Voice activity detection
+            "noise_reduction":              "DeepFilterNet",
+            "word_timestamps":              "WhisperX",
+            "pronunciation_eval":           "wav2vec2-xls-r-300m", # + phoneme alignment
+            "fluency_scoring":              "silero-vad+librosa",  # WPM, pauses, fillers
+
+            # Ranking / adaptive difficulty (lightweight ML)
+            "difficulty_adapt":             "LightGBM",
+            "learning_path_order":          "knowledge-graph-rules",
+            "load_balancer_router":         "RouteLLM",
         },
     },
 }

@@ -9,7 +9,9 @@ const ResumeBuilderView = ({
   resumeFormData,
   setResumeFormData,
   handlePrintResume,
-  handleDownloadDocx
+  handleDownloadDocx,
+  latestAnalysis,
+  jdMatchResults
 }) => {
   // Local state for editor collapse toggles and preview controls
   const [activeSection, setActiveSection] = useState('personal');
@@ -18,6 +20,315 @@ const ResumeBuilderView = ({
   const [previewingTemplate, setPreviewingTemplate] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState('minimal');
+  const [aiAssistantTab, setAiAssistantTab] = useState('general');
+  const [isCompiling, setIsCompiling] = useState(false);
+  const [latexCode, setLatexCode] = useState(`\\documentclass[a4paper,10pt]{article}
+\\usepackage[left=0.7in,right=0.7in,top=0.7in,bottom=0.7in]{geometry}
+\\usepackage{titlesec}
+\\usepackage{enumitem}
+\\usepackage{hyperref}
+
+\\titleformat{\\section}{\\large\\bfseries}{}{0em}{}[\\titlerule]
+
+\\begin{document}
+
+\\begin{center}
+{\\LARGE \\textbf{Harish S}}\\\\
+Sattur, Tamil Nadu \\\\
+Phone: 8015206937 \\\\
+Email: \\href{mailto:harish9123456@gmail.com}{harish9123456@gmail.com}
+
+LinkedIn: \\textbf{www.linkedin.com/in/harish385}
+\\end{center}
+
+\\vspace{0.2cm}
+
+\\section*{Summary}
+Enthusiastic and detail-oriented AI \\& Data Science student skilled in Python, Machine Learning, and full-stack web development. Looking for opportunities to apply AI, data analysis, and web technologies to solve real-world problems.
+
+\\section*{Experience}
+
+\\textbf{RIT Academic System | Rajapalayam} \\\\
+\\textit{Full-Stack Django Project} \\hfill 01/2025 -- 01/2026
+
+\\begin{itemize}[noitemsep]
+\\item AI \\& Data Science student skilled in Python, Machine Learning, and Full-Stack Development (Django, Flask), with experience building scalable web applications and intelligent automation systems.
+\\item Developed a full-stack Academic ERP with role-based dashboards, multi-step academic workflows, AI-powered chatbot integration, and automated SMTP email notification systems.
+\\item Experienced in REST API development, database architecture (MySQL, PostgreSQL, SQLite), and machine learning solutions including XGBoost-based predictive systems for industrial data analysis.
+\\end{itemize}
+
+\\textbf{Mill Residue Prediction System - Ramco Cements} \\\\
+\\textit{AI Project (XGBoost)}
+
+\\begin{itemize}[noitemsep]
+\\item Developing a machine learning system to predict mill residue levels using XGBoost.
+\\item Working on predictive control suggestions for industrial mill parameters.
+\\end{itemize}
+
+\\section*{ Projects}
+Small-scale full-stack and AI-driven web applications demonstrating experience in secure systems, financial analytics, and real-time data handling.
+
+\\textbf{Cloud Voting Web Application} \\\\
+\\textit{Full Stack Developer (Flask + Firebase)} \\hfill 10/2025
+
+\\begin{itemize}[noitemsep]
+\\item Built a secure online voting platform with user authentication and an admin dashboard.
+\\item Integrated Firebase Realtime Database for vote storage and live result updates.
+\\item Enforced one-vote-per-user policy with configurable voting controls and real-time election result publishing.
+\\item Real-time calculation and analysis of the polling results using chart visualizations.
+\\end{itemize}
+
+\\textbf{Financial AI Expense Tracker} \\\\
+\\textit{Full Stack Developer (Django)} \\hfill 08/2025
+
+\\begin{itemize}[noitemsep]
+\\item Developed a Django-based financial management application to track expenses, savings, and personal budgeting.
+\\item Implemented AI-driven recommendations for mutual funds and stock investments with risk analysis.
+\\item Built automated alerts for overspending while ensuring data accuracy, security, and system reliability.
+\\end{itemize}
+
+\\section*{Skills}
+
+\\textbf{Programming:} Python, JavaScript \\\\
+\\textbf{Web Development:} HTML, CSS, Django, Bootstrap, REST APIs \\\\
+\\textbf{Databases:} MySQL, SQLite, PostgreSQL, PhpMyAdmin \\\\
+\\textbf{Tools:} Git, VS Code \\\\
+\\textbf{Soft Skills:} Communication, Fast Learner, Time Management, Team Leadership, Critical Thinking
+
+\\section*{Education}
+
+\\textbf{Ramco Institute of Technology | Rajapalayam} \\\\
+B.Tech Artificial Intelligence \\& Data Science \\hfill Expected May 2027
+
+\\textbf{Lalitha Lal Bahadur Shastri School} \\\\
+Higher Secondary \\hfill 12/2023
+
+\\end{document}`);
+
+  const parseLatexToHtml = (latex) => {
+    let clean = latex || '';
+    clean = clean.replace(/%.*$/gm, ''); // strip comments
+    
+    let name = 'Harish S';
+    let contactLines = [];
+    const centerMatch = clean.match(/\\begin\{center\}([\s\S]+?)\\end\{center\}/);
+    if (centerMatch) {
+      const centerContent = centerMatch[1];
+      const nameMatch = centerContent.match(/\\LARGE\s+\\textbf\{([^}]+)\}/) || centerContent.match(/\\LARGE\s+([^}\n\\#]+)/);
+      if (nameMatch) name = nameMatch[1].trim();
+      
+      const lines = centerContent.replace(/\\LARGE\s+\\textbf\{[^}]+\}/, '').replace(/\\LARGE\s+[^}\n\\#]+/, '').split('\\\\');
+      for (let l of lines) {
+        let text = l.trim();
+        if (!text) continue;
+        text = text.replace(/\\href\{[^}]+\}\{([^}]+)\}/g, '$1');
+        text = text.replace(/\\textbf\{([^}]+)\}/g, '$1');
+        contactLines.push(text);
+      }
+    }
+
+    let bodyHtml = '';
+    const docBodyMatch = clean.match(/\\begin\{document\}([\s\S]+)\\end\{document\}/);
+    if (docBodyMatch) {
+      let bodyText = docBodyMatch[1];
+      bodyText = bodyText.replace(/\\begin\{center\}[\s\S]+?\\end\{center\}/g, '');
+      
+      const lines = bodyText.split('\n');
+      let openSection = false;
+      let openBullets = false;
+      let processedLines = [];
+
+      for (let line of lines) {
+        let trimmed = line.trim();
+        if (!trimmed) continue;
+
+        if (trimmed.startsWith('\\documentclass') || trimmed.startsWith('\\usepackage') || trimmed.startsWith('\\titleformat') || trimmed.startsWith('\\vspace')) {
+          continue;
+        }
+
+        if (trimmed.startsWith('\\section*{') || trimmed.startsWith('\\section{')) {
+          if (openBullets) { processedLines.push('</ul>'); openBullets = false; }
+          if (openSection) { processedLines.push('</div>'); }
+          
+          const match = trimmed.match(/\\section\*?\{([^}]+)\}/);
+          processedLines.push(`<div class="latex-section"><div class="latex-section-title">${match[1]}</div>`);
+          openSection = true;
+          continue;
+        }
+
+        if (trimmed.startsWith('\\begin{itemize}')) {
+          processedLines.push('<ul class="latex-bullets">');
+          openBullets = true;
+          continue;
+        }
+        if (trimmed.startsWith('\\end{itemize}')) {
+          processedLines.push('</ul>');
+          openBullets = false;
+          continue;
+        }
+        if (trimmed.startsWith('\\item')) {
+          let itemText = trimmed.replace(/^\\item\s*(\[[^\]]*\])?/, '');
+          itemText = itemText.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
+          itemText = itemText.replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>');
+          itemText = itemText.replace(/\\&/g, '&');
+          processedLines.push(`<li>${itemText}</li>`);
+          continue;
+        }
+
+        if (trimmed.startsWith('\\textbf{') && (trimmed.endsWith('\\\\') || trimmed.includes('|'))) {
+          let text = trimmed.replace(/\\\\$/, '').trim();
+          text = text.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
+          processedLines.push(`<div class="latex-entry-title">${text}</div>`);
+          continue;
+        }
+
+        if (trimmed.includes('\\hfill')) {
+          const parts = trimmed.split('\\hfill');
+          let left = parts[0].trim();
+          let right = parts[1].trim();
+          left = left.replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>');
+          left = left.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
+          left = left.replace(/\\\\$/, '');
+          right = right.replace(/\\\\$/, '');
+          processedLines.push(`<div class="latex-entry-subtitle"><span>${left}</span><span class="latex-date">${right}</span></div>`);
+          continue;
+        }
+
+        let formatted = trimmed;
+        formatted = formatted.replace(/\\\\$/, '<br/>');
+        formatted = formatted.replace(/\\&/g, '&');
+        formatted = formatted.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
+        formatted = formatted.replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>');
+        formatted = formatted.replace(/\\href\{[^}]+\}\{([^}]+)\}/g, '<u>$1</u>');
+
+        processedLines.push(`<p class="latex-p">${formatted}</p>`);
+      }
+
+      if (openBullets) processedLines.push('</ul>');
+      if (openSection) processedLines.push('</div>');
+
+      bodyHtml = processedLines.join('\n');
+    }
+    
+    return `
+      <style>
+        .latex-paper {
+          font-family: "Times New Roman", Times, serif;
+          color: #000000;
+          font-size: 11.5px;
+          line-height: 1.45;
+          padding: 45px 50px;
+          background: #ffffff;
+        }
+        .latex-header {
+          text-align: center;
+          margin-bottom: 15px;
+        }
+        .latex-header .name {
+          font-size: 22px;
+          font-weight: bold;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          margin-bottom: 4px;
+        }
+        .latex-header .contacts {
+          font-size: 11px;
+          color: #111111;
+          line-height: 1.5;
+        }
+        .latex-section {
+          margin-bottom: 12px;
+        }
+        .latex-section-title {
+          font-size: 12.5px;
+          font-weight: bold;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          border-bottom: 1px solid #000000;
+          padding-bottom: 2px;
+          margin-bottom: 8px;
+          margin-top: 14px;
+        }
+        .latex-entry-title {
+          font-size: 11.5px;
+          font-weight: bold;
+          margin-top: 6px;
+        }
+        .latex-entry-subtitle {
+          display: flex;
+          justify-content: space-between;
+          font-size: 11px;
+          margin-bottom: 4px;
+        }
+        .latex-date {
+          font-weight: bold;
+        }
+        .latex-bullets {
+          margin: 4px 0 6px 18px;
+          padding: 0;
+          list-style-type: disc;
+        }
+        .latex-bullets li {
+          margin-bottom: 3px;
+          font-size: 11.5px;
+        }
+        .latex-p {
+          margin: 0 0 6px 0;
+          font-size: 11.5px;
+          text-align: justify;
+        }
+      </style>
+      <div class="latex-paper">
+        <div class="latex-header">
+          <div class="name">${name}</div>
+          <div class="contacts">${contactLines.join(' &bull; ')}</div>
+        </div>
+        ${bodyHtml}
+      </div>
+    `;
+  };
+
+  const handlePrintLatexResume = async () => {
+    try {
+      const loadHtml2Pdf = () => {
+        return new Promise((resolve, reject) => {
+          if (window.html2pdf) {
+            resolve(window.html2pdf);
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+          script.onload = () => resolve(window.html2pdf);
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      };
+      const html2pdf = await loadHtml2Pdf();
+      const element = document.createElement('div');
+      element.innerHTML = parseLatexToHtml(latexCode);
+      const opt = {
+        margin: 10,
+        filename: `${(resumeFormData.fullName || 'Latex_Resume').replace(/\s+/g, '_')}_Latex_Resume.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    } catch (err) {
+      console.error('LaTeX PDF download error:', err);
+      alert('Error printing LaTeX PDF. Please try again.');
+    }
+  };
+
+  const handleDownloadTexFile = () => {
+    const element = document.createElement("a");
+    const file = new Blob([latexCode], { type: 'text/plain' });
+    element.href = URL.createObjectURL(file);
+    element.download = `${(resumeFormData.fullName || 'latex_resume').toLowerCase().replace(/\s+/g, '_')}.tex`;
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+  };
 
   // Ensure lists exist
   const edList = resumeFormData.education || [];
@@ -766,9 +1077,10 @@ const ResumeBuilderView = ({
             ✨ <strong>AI Recommended Template: Modern Indigo</strong> &bull; Based on your target AI/ML SDE aspirations.
           </div>
 
-          {/* Popular Template Styles Category Section */}
           <div style={{ background: '#FFFFFF', border: '1px solid rgba(46, 49, 53, 0.08)', borderRadius: '20px', padding: '24px', marginBottom: '24px' }}>
-            <h4 style={{ color: '#2E3135', fontWeight: 800, margin: '0 0 6px 0', fontSize: '16px' }}>Popular Template Styles</h4>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '12px' }}>
+              <h4 style={{ color: '#2E3135', fontWeight: 800, margin: 0, fontSize: '16px' }}>Popular Template Styles</h4>
+            </div>
             <p style={{ color: '#5C6E6D', margin: '0 0 20px 0', fontSize: '13px' }}>Browse templates by style to find your perfect match.</p>
 
             <div className="style-cards-grid">
@@ -1168,33 +1480,247 @@ const ResumeBuilderView = ({
             </div>
           </div>
 
-          {/* AI Assistant Panel brought to the bottom of the page */}
+          {/* AI Assistant Panel linked to Analysis & JD Matcher */}
           <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(46, 49, 53, 0.08)', padding: '28px', marginTop: '32px', boxShadow: '0 4px 30px rgba(46, 49, 53, 0.03)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', borderBottom: '1px solid rgba(46, 49, 53, 0.08)', paddingBottom: '16px', marginBottom: '20px' }}>
               <div>
-                <h4 style={{ color: '#2E3135', fontWeight: 800, margin: '0 0 4px 0', fontSize: '16px' }}>AI Assistant Panel</h4>
-                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Resume Suggestions</span>
+                <h4 style={{ color: '#2E3135', fontWeight: 800, margin: '0 0 4px 0', fontSize: '16px' }}>AI Analysis Assistant</h4>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Incorporate findings from your ATS & JD matching runs</span>
               </div>
-              <button
-                className="btn-premium-primary"
-                style={{ padding: '12px 28px', fontSize: '13.5px' }}
-                onClick={handleSmartRewrite}
-              >
-                ✨ Smart Rewrite
-              </button>
+              
+              {/* Tab Selector */}
+              <div style={{ display: 'flex', gap: '8px', background: 'rgba(46, 49, 53, 0.03)', padding: '4px', borderRadius: '8px' }}>
+                <button
+                  onClick={() => setAiAssistantTab('general')}
+                  style={{
+                    padding: '6px 12px',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    border: 'none',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    background: aiAssistantTab === 'general' ? '#2E3135' : 'transparent',
+                    color: aiAssistantTab === 'general' ? '#FAF8F5' : '#5C6E6D'
+                  }}
+                >
+                  General Analysis Suggestions
+                </button>
+                <button
+                  onClick={() => setAiAssistantTab('jd')}
+                  style={{
+                    padding: '6px 12px',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    border: 'none',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    background: aiAssistantTab === 'jd' ? '#2E3135' : 'transparent',
+                    color: aiAssistantTab === 'jd' ? '#FAF8F5' : '#5C6E6D'
+                  }}
+                >
+                  JD Match Recommendations
+                </button>
+              </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginTop: '20px' }}>
-              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
-                <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Quantify achievements
+            {aiAssistantTab === 'general' ? (
+              <div>
+                {latestAnalysis ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {/* Missing Skills Section */}
+                    {latestAnalysis.skill_gap?.missing_skills && latestAnalysis.skill_gap.missing_skills.length > 0 && (
+                      <div>
+                        <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#8BA1A0', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Missing Skills (Click to add directly)</span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                          {latestAnalysis.skill_gap.missing_skills.map((skill, index) => (
+                            <button
+                              key={`missing-skill-${index}`}
+                              onClick={() => {
+                                const currentSkills = resumeFormData.skills || '';
+                                const skillList = currentSkills.split(',').map(s => s.trim()).filter(Boolean);
+                                if (!skillList.some(s => s.toLowerCase() === skill.toLowerCase())) {
+                                  skillList.push(skill);
+                                  handleInputChange('skills', skillList.join(', '));
+                                  alert(`"${skill}" added to Skills section!`);
+                                }
+                              }}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                background: 'rgba(239, 68, 68, 0.05)',
+                                color: '#EF4444',
+                                border: '1px dashed rgba(239, 68, 68, 0.25)',
+                                padding: '6px 12px',
+                                borderRadius: '20px',
+                                fontSize: '12px',
+                                fontWeight: '700',
+                                cursor: 'pointer',
+                                transition: 'all 0.15s'
+                              }}
+                              onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; }}
+                              onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.05)'; }}
+                            >
+                              <span>+</span> {skill}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* General Recommendations Section */}
+                    <div>
+                      <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#8BA1A0', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>ATS Advice & Action Steps</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {latestAnalysis.recommendations && latestAnalysis.recommendations.length > 0 ? (
+                          latestAnalysis.recommendations.map((rec, index) => (
+                            <div key={`rec-${index}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.04)', borderRadius: '12px', padding: '12px 16px', gap: '16px' }}>
+                              <p style={{ margin: '0', fontSize: '13px', color: '#2F3E46', lineHeight: '1.5' }}>💡 {rec}</p>
+                              <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                                <button
+                                  onClick={() => {
+                                    const projTitle = rec.toLowerCase().includes('project') ? 'New AI/ML Project' : 'New Project';
+                                    const currentProjects = resumeFormData.projects || [];
+                                    setResumeFormData({
+                                      ...resumeFormData,
+                                      projects: [...currentProjects, {
+                                        title: projTitle,
+                                        tech: 'Python, AWS, React',
+                                        bullets: '• Designed and optimized key project deliverables.\n• Automated deployment workflows and measured outcome metrics.'
+                                      }]
+                                    });
+                                    setActiveSection('projects');
+                                    alert('Added a blank project stub to help resolve this. Expand the "Projects" section to complete it!');
+                                  }}
+                                  style={{ padding: '5px 10px', fontSize: '11px', background: '#FFFFFF', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '6px', cursor: 'pointer', fontWeight: '700' }}
+                                >
+                                  + Project
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    const currentExp = resumeFormData.experience || [];
+                                    setResumeFormData({
+                                      ...resumeFormData,
+                                      experience: [...currentExp, {
+                                        company: 'Tech Solutions',
+                                        role: 'Software Engineer',
+                                        year: '2025 - Present',
+                                        bullets: '• Led backend development and system integration work.\n• Built and documented scalable APIs with performance tracking.'
+                                      }]
+                                    });
+                                    setActiveSection('experience');
+                                    alert('Added a blank experience entry stub. Expand the "Experience" section to details!');
+                                  }}
+                                  style={{ padding: '5px 10px', fontSize: '11px', background: '#FFFFFF', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '6px', cursor: 'pointer', fontWeight: '700' }}
+                                >
+                                  + Job
+                                </button>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div style={{ fontSize: '13px', color: '#8BA1A0', fontStyle: 'italic' }}>No general analysis recommendations available. Check your resume score first!</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '24px', color: '#8BA1A0', fontStyle: 'italic', fontSize: '13.5px' }}>
+                    No general analysis found. Go to the Resume Analyzer page and run an ATS analysis to receive automatic suggestions here.
+                  </div>
+                )}
               </div>
-              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
-                <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Add internship outcomes
+            ) : (
+              <div>
+                {jdMatchResults ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {/* Missing Keywords Section */}
+                    {jdMatchResults.missing_keywords && jdMatchResults.missing_keywords.length > 0 && (
+                      <div>
+                        <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#8BA1A0', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Missing JD Keywords (Click to add directly)</span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                          {jdMatchResults.missing_keywords.map((kw, index) => (
+                            <button
+                              key={`missing-kw-${index}`}
+                              onClick={() => {
+                                const currentSkills = resumeFormData.skills || '';
+                                const skillList = currentSkills.split(',').map(s => s.trim()).filter(Boolean);
+                                if (!skillList.some(s => s.toLowerCase() === kw.toLowerCase())) {
+                                  skillList.push(kw);
+                                  handleInputChange('skills', skillList.join(', '));
+                                  alert(`"${kw}" added to Skills section!`);
+                                }
+                              }}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                background: 'rgba(245, 158, 11, 0.05)',
+                                color: '#D97706',
+                                border: '1px dashed rgba(245, 158, 11, 0.25)',
+                                padding: '6px 12px',
+                                borderRadius: '20px',
+                                fontSize: '12px',
+                                fontWeight: '700',
+                                cursor: 'pointer',
+                                transition: 'all 0.15s'
+                              }}
+                              onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(245, 158, 11, 0.1)'; }}
+                              onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(245, 158, 11, 0.05)'; }}
+                            >
+                              <span>+</span> {kw}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Prioritized Gaps & Recommendations */}
+                    <div>
+                      <span style={{ fontSize: '11.5px', fontWeight: '800', color: '#8BA1A0', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Prioritized JD Alignment Action Items</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        {[
+                          ...(jdMatchResults.recommendations_prioritized?.high?.map(rec => ({ text: rec, priority: 'High', color: '#EF4444', bg: 'rgba(239, 68, 68, 0.03)' })) || []),
+                          ...(jdMatchResults.recommendations_prioritized?.medium?.map(rec => ({ text: rec, priority: 'Medium', color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.03)' })) || []),
+                          ...(jdMatchResults.recommendations_prioritized?.low?.map(rec => ({ text: rec, priority: 'Low', color: '#10B981', bg: 'rgba(16, 185, 129, 0.03)' })) || [])
+                        ].map((rec, index) => (
+                          <div key={`jd-rec-${index}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: rec.bg, border: `1px solid ${rec.color}15`, borderRadius: '12px', padding: '12px 16px', gap: '16px' }}>
+                            <p style={{ margin: '0', fontSize: '13px', color: '#2F3E46', lineHeight: '1.5' }}>
+                              <strong style={{ color: rec.color, marginRight: '6px' }}>[{rec.priority}]</strong>
+                              {rec.text}
+                            </p>
+                            <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                              <button
+                                onClick={() => {
+                                  const currentProjects = resumeFormData.projects || [];
+                                  setResumeFormData({
+                                    ...resumeFormData,
+                                    projects: [...currentProjects, {
+                                      title: 'Role-Specific Project',
+                                      tech: 'Python, SQL, React',
+                                      bullets: '• Engineered a solution directly addressing target job requirements.\n• Deployed containerized applications and measured metrics.'
+                                    }]
+                                  });
+                                  setActiveSection('projects');
+                                  alert('Added a role-specific project stub to help satisfy the JD requirement. Expand "Projects" to customize!');
+                                }}
+                                style={{ padding: '5px 10px', fontSize: '11px', background: '#FFFFFF', border: '1px solid rgba(46, 49, 53, 0.15)', borderRadius: '6px', cursor: 'pointer', fontWeight: '700' }}
+                              >
+                                + Project
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '24px', color: '#8BA1A0', fontStyle: 'italic', fontSize: '13.5px' }}>
+                    No JD matching analysis found. Paste a job description in the Resume Analyzer page first to view custom keyword and requirement recommendations here.
+                  </div>
+                )}
               </div>
-              <div style={{ display: 'flex', gap: '10px', fontSize: '13.5px', color: '#2F3E46', fontWeight: '700', background: '#FAF8F5', padding: '14px 18px', borderRadius: '12px', border: '1px solid rgba(46, 49, 53, 0.05)' }}>
-                <span style={{ color: '#14B8A6', fontWeight: '800' }}>✓</span> Include missing keywords
-              </div>
-            </div>
+            )}
           </div>
         </div>
       )}
@@ -1312,6 +1838,205 @@ const ResumeBuilderView = ({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* STEP: LATEX RESUME CODE EDITOR */}
+      {builderStep === 'latex_editor' && (
+        <div style={{ background: '#111213', borderRadius: 0, overflow: 'hidden', border: 'none', animation: 'fadeIn 0.3s', height: 'calc(100vh - 56px)', display: 'flex', flexDirection: 'column' }}>
+          
+          {/* Top IDE Header Bar */}
+          <div style={{ background: '#1B1C1D', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ width: '28px', height: '28px', background: '#14B8A6', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: '#FFFFFF', fontSize: '14px' }}>L</div>
+              <div>
+                <span style={{ fontSize: '13.5px', fontWeight: '700', color: '#E2E8F0' }}>Modern Simple ATS Friendly LaTeX CV</span>
+                <span style={{ fontSize: '11px', color: '#8BA1A0', display: 'block', marginTop: '1px' }}>main.tex — Harish S</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button
+                className="btn-premium-secondary"
+                style={{ padding: '6px 12px', fontSize: '12px', background: '#2E3135', border: 'none', color: '#E2E8F0', cursor: 'pointer' }}
+                onClick={handleDownloadTexFile}
+              >
+                💾 Download .tex
+              </button>
+              <button
+                className="btn-premium-primary"
+                style={{ padding: '6px 16px', fontSize: '12px', background: '#14B8A6', border: 'none', cursor: 'pointer' }}
+                onClick={handlePrintLatexResume}
+              >
+                Download PDF
+              </button>
+              <button
+                className="btn-premium-secondary"
+                style={{ padding: '6px 12px', fontSize: '12px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: '#8BA1A0', cursor: 'pointer' }}
+                onClick={() => setBuilderStep('templates')}
+              >
+                &larr; Exit Editor
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flex: 1, minHeight: '720px' }}>
+            
+            {/* COLUMN 1: LEFT SIDEBAR STRIP & FILE TREE / OUTLINE */}
+            <div style={{ display: 'flex', width: '250px', background: '#1B1C1D', borderRight: '1px solid rgba(255,255,255,0.08)' }}>
+              {/* Left Stripe Icons */}
+              <div style={{ width: '48px', background: '#111213', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', paddingTop: '16px', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ color: '#14B8A6', cursor: 'pointer' }} title="File Tree">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" /></svg>
+                </div>
+                <div style={{ color: '#8BA1A0', cursor: 'pointer' }} title="Search">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                </div>
+                <div style={{ color: '#8BA1A0', cursor: 'pointer' }} title="Outline">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
+                </div>
+                <div style={{ color: '#8BA1A0', cursor: 'pointer', marginTop: 'auto', marginBottom: '16px' }} title="Settings">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+                </div>
+              </div>
+
+              {/* Document Outline Panel */}
+              <div style={{ flex: 1, padding: '16px', display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: '11px', fontWeight: '800', color: '#5C6E6D', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '14px', display: 'block' }}>File Outline</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ fontSize: '12.5px', color: '#E2E8F0', padding: '6px 10px', background: 'rgba(255,255,255,0.04)', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+                    Summary
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#A3B1B0', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onMouseOver={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.02)'} onMouseOut={(e)=>e.currentTarget.style.background='transparent'}>
+                    Experience
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#A3B1B0', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onMouseOver={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.02)'} onMouseOut={(e)=>e.currentTarget.style.background='transparent'}>
+                    Projects
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#A3B1B0', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onMouseOver={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.02)'} onMouseOut={(e)=>e.currentTarget.style.background='transparent'}>
+                    Skills
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#A3B1B0', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onMouseOver={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.02)'} onMouseOut={(e)=>e.currentTarget.style.background='transparent'}>
+                    Education
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* COLUMN 2: CODE EDITOR */}
+            <div style={{ flex: 1, background: '#1E1E1E', display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.08)' }}>
+              {/* Tab Bar */}
+              <div style={{ background: '#181A1B', display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.05)', height: '36px' }}>
+                <div style={{ background: '#1E1E1E', color: '#E2E8F0', padding: '0 16px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', fontWeight: '700', borderRight: '1px solid rgba(255,255,255,0.05)', borderTop: '2px solid #14B8A6' }}>
+                  <span>📄 main.tex</span>
+                  <span style={{ cursor: 'pointer', color: '#8BA1A0' }}>×</span>
+                </div>
+              </div>
+
+              {/* Workspace with Line Numbers */}
+              <div style={{ display: 'flex', flex: 1, padding: '16px 0' }}>
+                {/* Dynamically Generated Line Numbers */}
+                <div style={{ width: '40px', textAlign: 'right', paddingRight: '12px', borderRight: '1px solid rgba(255,255,255,0.05)', color: '#5A5A5A', fontFamily: 'Courier New, Courier, monospace', fontSize: '13px', lineHeight: '1.6', userSelect: 'none' }}>
+                  {Array.from({ length: Math.max(40, latexCode.split('\n').length) }, (_, i) => (
+                    <div key={`line-${i + 1}`}>{i + 1}</div>
+                  ))}
+                </div>
+
+                {/* Editor Textarea */}
+                <textarea
+                  value={latexCode}
+                  onChange={(e) => setLatexCode(e.target.value)}
+                  style={{
+                    flex: 1,
+                    background: 'transparent',
+                    border: 'none',
+                    outline: 'none',
+                    color: '#F8F3EA',
+                    fontFamily: 'Courier New, Courier, monospace',
+                    fontSize: '13px',
+                    lineHeight: '1.6',
+                    resize: 'none',
+                    padding: '0 16px',
+                    height: '100%',
+                    whiteSpace: 'pre',
+                    tabSize: 2
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* COLUMN 3: PDF PREVIEW */}
+            <div style={{ flex: 1, background: '#E4E4E7', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              {/* PDF Preview Top Action Bar */}
+              <div style={{ background: '#F4F4F5', borderBottom: '1px solid #E2E8F0', padding: '8px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '36px' }}>
+                <button
+                  className="btn-premium-primary"
+                  style={{
+                    padding: '4px 14px',
+                    fontSize: '11.5px',
+                    background: '#10B981',
+                    border: 'none',
+                    fontWeight: '800',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    borderRadius: '4px'
+                  }}
+                  onClick={() => {
+                    setIsCompiling(true);
+                    setTimeout(() => setIsCompiling(false), 600);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" style={{ animation: isCompiling ? 'spin 1s linear infinite' : 'none' }}>
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                  </svg>
+                  Recompile
+                </button>
+
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '11px', color: '#52525B', fontWeight: 'bold' }}>
+                  <span>1 / 1</span>
+                  <div style={{ width: '1px', height: '14px', background: '#D4D4D8', margin: '0 4px' }}></div>
+                  <button style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 'bold' }} onClick={() => setZoomScale(prev => Math.max(0.5, prev - 0.1))}>−</button>
+                  <span>{Math.round(zoomScale * 100)}%</span>
+                  <button style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 'bold' }} onClick={() => setZoomScale(prev => Math.min(1.5, prev + 0.1))}>+</button>
+                </div>
+              </div>
+
+              {/* PDF Preview Sheet Container */}
+              <div style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', position: 'relative' }}>
+                {isCompiling ? (
+                  /* Compiling Spinner Screen */
+                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(255,255,255,0.7)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
+                    <div className="spinner-loader" style={{ border: '3px solid #E2E8F0', borderTop: '3px solid #14B8A6', borderRadius: '50%', width: '40px', height: '40px', animation: 'spin 1s linear infinite' }}></div>
+                    <span style={{ marginTop: '12px', fontSize: '12.5px', fontWeight: '700', color: '#2E3135' }}>Compiling PDF...</span>
+                  </div>
+                ) : null}
+
+                {/* Compiled Document Render Pane */}
+                <div
+                  className="a4-paper-sheet"
+                  style={{
+                    width: '100%',
+                    maxWidth: '800px',
+                    border: '1px solid #D4D4D8',
+                    borderRadius: '2px',
+                    background: '#FFFFFF',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                    boxSizing: 'border-box',
+                    minHeight: '842px',
+                    textAlign: 'left',
+                    overflow: 'hidden',
+                    transform: `scale(${zoomScale})`,
+                    transformOrigin: 'top center',
+                    transition: 'transform 0.15s'
+                  }}
+                  dangerouslySetInnerHTML={{ __html: parseLatexToHtml(latexCode) }}
+                />
+              </div>
+            </div>
+
+          </div>
         </div>
       )}
 

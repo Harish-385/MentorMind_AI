@@ -442,7 +442,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
     const dayItem = activityHistory.find(a => a.date === formattedStr);
 
     if (dayItem && dayItem.has_completed_challenge) {
-      const dateVideo = challengeVideos[formattedStr] || "https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-typing-on-a-computer-keyboard-40612-large.mp4";
+      const dateVideo = challengeVideos[formattedStr] || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
       setActiveSessionDetail({
         topic: 'Daily Communication Challenge',
         date: formattedStr,
@@ -900,7 +900,7 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
               <p className="text-[15px] text-[#747474] font-medium mb-6">Recorded on {activeSessionDetail.date}</p>
 
               <div className="w-full aspect-video bg-[#26282C] rounded-[16px] overflow-hidden shadow-inner mb-8">
-                <video src={activeSessionDetail.videoUrl} controls className="w-full h-full object-cover" />
+                <video src={activeSessionDetail.videoUrl} controls playsInline preload="auto" className="w-full h-full object-cover" />
               </div>
 
               <div className="flex flex-col gap-4 text-[15px]">

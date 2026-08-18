@@ -136,27 +136,57 @@ class ResumeAgent:
         return validated
 
     def _validate_jd_match_data(self, data):
-        """Enforces schema validation and type safety on JD match output."""
+        """Enforces schema validation and type safety on the new JD match output."""
         if not isinstance(data, dict):
             return None
             
         validated = {}
         
-        # Validate score
-        score_key = "jd_match_score"
-        val = data.get(score_key, 0)
+        # 1. Match score
         try:
-            val = int(float(val))
-            val = max(0, min(100, val))
+            val = int(float(data.get("jd_match_score", 0)))
+            validated["jd_match_score"] = max(0, min(100, val))
         except (ValueError, TypeError):
-            val = 50
-        validated[score_key] = val
-        
-        # Validate list of strings fields
-        list_fields = [
-            "matching_keywords", "missing_keywords", 
-            "strengths", "weaknesses", "recommendations"
-        ]
+            validated["jd_match_score"] = 50
+
+        # 2. Text fields
+        validated["match_level"] = str(data.get("match_level", "Good Match")).strip()
+        validated["role_inferred"] = str(data.get("role_inferred", "AI/ML Engineer")).strip()
+        validated["summary"] = str(data.get("summary", "Your resume has been analyzed.")).strip()
+
+        # 3. Requirement Lists (Core, Preferred, Bonus)
+        for list_key in ["core_requirements", "preferred_skills", "bonus_skills"]:
+            raw_list = data.get(list_key, [])
+            validated_list = []
+            if isinstance(raw_list, list):
+                for item in raw_list:
+                    if isinstance(item, dict):
+                        validated_list.append({
+                            "skill": str(item.get("skill", "")).strip(),
+                            "status": str(item.get("status", "missing")).strip(),
+                            "matched_with": str(item.get("matched_with", "")) if item.get("matched_with") else None,
+                            "evidence": str(item.get("evidence", "None")).strip()
+                        })
+            validated[list_key] = validated_list
+
+        # 4. Coverage
+        cov = data.get("skill_coverage", {})
+        validated["skill_coverage"] = {
+            "core": max(0, min(100, int(float(cov.get("core", 0))))) if isinstance(cov, dict) else 0,
+            "preferred": max(0, min(100, int(float(cov.get("preferred", 0))))) if isinstance(cov, dict) else 0,
+            "bonus": max(0, min(100, int(float(cov.get("bonus", 0))))) if isinstance(cov, dict) else 0
+        }
+
+        # 5. Prioritized recommendations
+        rec_p = data.get("recommendations_prioritized", {})
+        validated["recommendations_prioritized"] = {
+            "high": [str(x).strip() for x in rec_p.get("high", [])] if isinstance(rec_p, dict) and isinstance(rec_p.get("high"), list) else [],
+            "medium": [str(x).strip() for x in rec_p.get("medium", [])] if isinstance(rec_p, dict) and isinstance(rec_p.get("medium"), list) else [],
+            "low": [str(x).strip() for x in rec_p.get("low", [])] if isinstance(rec_p, dict) and isinstance(rec_p.get("low"), list) else []
+        }
+
+        # 6. Legacy compatibility lists
+        list_fields = ["matching_keywords", "missing_keywords", "strengths", "weaknesses", "recommendations"]
         for list_key in list_fields:
             raw_list = data.get(list_key, [])
             if not isinstance(raw_list, list):
@@ -164,7 +194,7 @@ class ResumeAgent:
             else:
                 raw_list = [str(item).strip() for item in raw_list if item is not None]
             validated[list_key] = raw_list
-            
+
         return validated
 
     def _load_kb_context(self, query="resume ATS guidelines resume tips"):
@@ -244,55 +274,31 @@ class ResumeAgent:
     def compare_with_jd(self, resume_text, job_description, detected_skills=None):
         """
         Compares resume text against a specific job description to compute a matching index
-        using intelligent semantic skill recognition, alias normalization, and graph relationship check.
+        using dynamic classification, weighted scoring, and evidence location mapping.
         """
-        from apps.resume_engine.services.semantic_matcher import (
-            extract_skills_from_jd,
-            extract_skills_from_resume_text,
-            match_skills_pipeline
+        prompt = resume_prompts.JD_CLASSIFICATION_AND_MATCH_USER_PROMPT.format(
+            resume_text=resume_text,
+            job_description=job_description
         )
-        
-        # 1. Extract required skills from the job description
-        required_skills = extract_skills_from_jd(job_description)
-        
-        # 2. Get student's skills
-        if not detected_skills:
-            detected_skills = extract_skills_from_resume_text(resume_text)
-            
-        # 3. Match skills using our semantic matcher pipeline
-        match_results = match_skills_pipeline(required_skills, detected_skills)
-        
-        # 4. Map output to be compatible with both Phase 6 requirements and existing frontend layout keys
-        compatibility_score = match_results["compatibility_score"]
-        
-        # Build matching and missing keywords list for frontend compatibility
-        matching_keywords = []
-        for s in match_results["matched_skills"]:
-            # extract original skill name from display: "Python (Matched exactly)" -> "Python"
-            name = s.split(" (")[0]
-            matching_keywords.append(name)
-        for s in match_results["semantic_matches"]:
-            name = s.split(" (")[0]
-            matching_keywords.append(name)
-            
-        missing_keywords = match_results["missing_skills"]
-        
-        # Prepare response
-        return {
-            "jd_match_score": compatibility_score,
-            "compatibility_score": compatibility_score,
-            "insufficient_data": match_results.get("insufficient_data", False),
-            "matching_keywords": matching_keywords,
-            "missing_keywords": missing_keywords,
-            "matched_skills": match_results["matched_skills"],
-            "semantic_matches": match_results["semantic_matches"],
-            "partially_matched_skills": match_results["partially_matched_skills"],
-            "missing_skills": match_results["missing_skills"],
-            "scores_breakdown": match_results["scores_breakdown"],
-            "strengths": [f"Good alignment on required skill: {kw}" for kw in matching_keywords[:3]] or ["Matches base resume structure."],
-            "weaknesses": [f"Lacks key job requirement: {kw}" for kw in missing_keywords[:3]] or ["Aligned on core required keywords."],
-            "recommendations": [f"Acquire skills in {kw} to close active gaps." for kw in missing_keywords[:2]]
-        }
+        system_prompt = resume_prompts.JD_CLASSIFICATION_AND_MATCH_SYSTEM_PROMPT
+
+        # Try generating LLM completion in JSON mode
+        response = groq_client.generate_completion(
+            prompt=prompt,
+            system_prompt=system_prompt,
+            response_format={"type": "json_object"},
+            model=groq_client.get_model_for_task("reasoning_heavy")
+        )
+
+        if response:
+            parsed = self._clean_and_parse_json(response)
+            if parsed:
+                validated = self._validate_jd_match_data(parsed)
+                if validated:
+                    return validated
+
+        # Fallback to heuristics in development / if key is missing or invalid
+        return self._fallback_jd_match(resume_text, job_description)
 
     def generate_recommendations(self, resume_text, target_role=None, job_description=None):
         """
@@ -380,50 +386,176 @@ class ResumeAgent:
         }
 
     def _fallback_jd_match(self, resume_text, job_description):
-        """Heuristics-based JD matching fallback."""
+        """
+        Heuristic-based JD matching fallback that outputs the exact new structured format 
+        if LLM is unavailable, analyzing dynamic keywords and evidence in the text.
+        """
         resume_lower = resume_text.lower()
         jd_lower = job_description.lower()
 
-        core_terms = [
-            "react", "python", "django", "javascript", "typescript", "docker", "aws", 
-            "kubernetes", "sql", "git", "rest api", "testing", "agile", "nosql", "css"
-        ]
+        # Simple keywords dictionary representing job families
+        families = {
+            "AI/ML Engineer": ["python", "machine learning", "scikit-learn", "tensorflow", "pytorch", "data processing", "generative ai", "llm", "rag", "docker", "git", "aws", "kubernetes"],
+            "Backend Developer": ["python", "django", "postgresql", "rest api", "sql", "git", "docker", "aws", "redis", "celery", "mysql"],
+            "Full Stack Developer": ["javascript", "react", "html", "css", "nodejs", "git", "sql", "python", "django", "typescript"],
+            "DevOps Engineer": ["aws", "docker", "kubernetes", "git", "ci/cd", "linux", "terraform", "bash", "nginx"]
+        }
 
-        jd_keywords = [term for term in core_terms if term in jd_lower]
-        matching = [m for m in jd_keywords if m in resume_lower]
-        missing = [m for m in jd_keywords if m not in resume_lower]
+        # Infer job family based on keyword overlap
+        inferred_role = "Software Engineer"
+        max_overlap = -1
+        for role, keywords in families.items():
+            overlap = sum(1 for kw in keywords if kw in jd_lower)
+            if overlap > max_overlap:
+                max_overlap = overlap
+                inferred_role = role
 
-        if not jd_keywords:
-            match_score = 45
-        else:
-            match_score = int((len(matching) / len(jd_keywords)) * 100)
-            if missing:
-                penalty = len(missing) * 4
-                match_score = max(0, match_score - penalty)
-            if missing and match_score > 85:
-                match_score = 85
+        # Get list of keywords for this inferred role
+        role_keywords = families.get(inferred_role, ["python", "git", "sql"])
+        
+        # Classify them into Core, Preferred, Bonus dynamically
+        core_list = role_keywords[:5]
+        preferred_list = role_keywords[5:9]
+        bonus_list = role_keywords[9:]
 
-        strengths = []
-        if matching:
-            strengths.append(f"Good keyword alignment for: {', '.join([m.capitalize() for m in matching[:3]])}.")
-        else:
-            strengths.append("Matches base resume structure but overlaps zero direct technical descriptors.")
+        def evaluate_skill(skill):
+            skill_lower = skill.lower()
+            if skill_lower not in resume_lower:
+                return "missing", "None", None
 
-        weaknesses = []
-        if missing:
-            weaknesses.append(f"Missing core job requirements: {', '.join([m.capitalize() for m in missing[:3]])}.")
-        else:
-            weaknesses.append("High alignment on all core keywords parsed from the job description.")
+            # Determine evidence level by looking for projects / experience contexts
+            evidence = "Skills section"
+            # Very simple heuristics to check if the skill is near words like "experience" or "projects"
+            experience_keywords = ["experience", "work", "developer at", "engineer at", "internship", "employment"]
+            project_keywords = ["project", "developed", "built", "implemented", "designed"]
+            
+            # Find index of skill
+            idx = resume_lower.find(skill_lower)
+            # Take a small window around it to see context
+            window = resume_lower[max(0, idx - 100):min(len(resume_lower), idx + 100)]
+            
+            if any(w in window for w in experience_keywords):
+                evidence = "Work Experience"
+            elif any(w in window for w in project_keywords):
+                evidence = "Projects"
+            elif "certif" in window or "license" in window:
+                evidence = "Certifications"
 
-        recommendations = []
-        for m in missing[:2]:
-            recommendations.append(f"Update your projects descriptions to highlight any academic or self-study projects involving {m.capitalize()}.")
+            # Check if semantic match (just checking for short version vs long version)
+            status = "exact"
+            if skill_lower == "generative ai" and "genai" in resume_lower:
+                status = "semantic"
+            elif skill_lower == "rag" and "retrieval augmented" in resume_lower:
+                status = "semantic"
+            elif skill_lower == "tensorflow" and "pytorch" in resume_lower:
+                status = "related"
+            elif skill_lower == "postgresql" and "mysql" in resume_lower:
+                status = "related"
+
+            return status, evidence, skill
+
+        # Match skills in each category
+        core_requirements = []
+        core_matched = 0
+        for skill in core_list:
+            status, evidence, matched_with = evaluate_skill(skill)
+            if status != "missing":
+                core_matched += 1
+            core_requirements.append({
+                "skill": skill.capitalize(),
+                "status": status,
+                "matched_with": matched_with.capitalize() if matched_with else None,
+                "evidence": evidence
+            })
+
+        preferred_skills = []
+        pref_matched = 0
+        for skill in preferred_list:
+            status, evidence, matched_with = evaluate_skill(skill)
+            if status != "missing":
+                pref_matched += 1
+            preferred_skills.append({
+                "skill": skill.capitalize(),
+                "status": status,
+                "matched_with": matched_with.capitalize() if matched_with else None,
+                "evidence": evidence
+            })
+
+        bonus_skills = []
+        bonus_matched = 0
+        for skill in bonus_list:
+            status, evidence, matched_with = evaluate_skill(skill)
+            if status != "missing":
+                bonus_matched += 1
+            bonus_skills.append({
+                "skill": skill.capitalize(),
+                "status": status,
+                "matched_with": matched_with.capitalize() if matched_with else None,
+                "evidence": evidence
+            })
+
+        # Calculate weighted scoring
+        core_pct = int((core_matched / len(core_list)) * 100) if core_list else 0
+        pref_pct = int((pref_matched / len(preferred_list)) * 100) if preferred_list else 0
+        bonus_pct = int((bonus_matched / len(bonus_list)) * 100) if bonus_list else 0
+
+        # Weighted match score
+        jd_match_score = int((core_pct * 0.65) + (pref_pct * 0.25) + (bonus_pct * 0.10))
+
+        match_level = "Action Required"
+        if jd_match_score >= 80:
+            match_level = "Excellent Match"
+        elif jd_match_score >= 60:
+            match_level = "Good Match"
+        elif jd_match_score >= 40:
+            match_level = "Fair Match"
+
+        # Prioritized recommendations
+        high_recs = []
+        med_recs = []
+        low_recs = []
+        for req in core_requirements:
+            if req["status"] == "missing":
+                high_recs.append(f"Strengthen evidence of {req['skill']} by adding a project showing algorithm and evaluation metrics.")
+        for req in preferred_skills:
+            if req["status"] == "missing":
+                med_recs.append(f"Add {req['skill']} experience if you have used it in software applications.")
+        for req in bonus_skills:
+            if req["status"] == "missing":
+                low_recs.append(f"Consider exploring {req['skill']} to expand your profile for advanced roles.")
+
+        if not high_recs:
+            high_recs.append("Quantify your project results by adding clear business metrics (e.g. latency, cost).")
+
+        summary = f"Your resume shows a {match_level} for the inferred {inferred_role} role. You have matched {core_matched} of {len(core_list)} core requirements. Main areas of improvement are in: {', '.join([r['skill'] for r in core_requirements if r['status'] == 'missing'])}."
+
+        # Compile flat recommendations
+        flat_recs = high_recs[:2] + med_recs[:1] + low_recs[:1]
+
+        matching_keywords = [r["skill"] for r in core_requirements + preferred_skills + bonus_skills if r["status"] != "missing"]
+        missing_keywords = [r["skill"] for r in core_requirements + preferred_skills + bonus_skills if r["status"] == "missing"]
 
         return {
-            "jd_match_score": match_score,
-            "matching_keywords": [m.capitalize() for m in matching],
-            "missing_keywords": [m.capitalize() for m in missing],
-            "strengths": strengths,
-            "weaknesses": weaknesses,
-            "recommendations": recommendations
+            "jd_match_score": jd_match_score,
+            "match_level": match_level,
+            "role_inferred": inferred_role,
+            "core_requirements": core_requirements,
+            "preferred_skills": preferred_skills,
+            "bonus_skills": bonus_skills,
+            "skill_coverage": {
+                "core": core_pct,
+                "preferred": pref_pct,
+                "bonus": bonus_pct
+            },
+            "summary": summary,
+            "recommendations_prioritized": {
+                "high": high_recs,
+                "medium": med_recs,
+                "low": low_recs
+            },
+            "matching_keywords": matching_keywords,
+            "missing_keywords": missing_keywords,
+            "strengths": [f"Demonstrated core proficiency in {s}" for s in matching_keywords[:3]],
+            "weaknesses": [f"Lacks requirement for {s}" for s in missing_keywords[:3]],
+            "recommendations": flat_recs
         }

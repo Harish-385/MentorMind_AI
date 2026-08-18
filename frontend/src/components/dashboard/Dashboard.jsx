@@ -8,7 +8,8 @@ const Dashboard = ({
   latestAnalysis,
   commAnalytics,
   setActiveTab,
-  setActiveSkillTarget
+  setActiveSkillTarget,
+  fetchWithAuth
 }) => {
   // Local states
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -34,12 +35,8 @@ const Dashboard = ({
     setLoadBalancerResult(null);
 
     try {
-      const response = await fetch(`${API_BASE}/api/load-balancer/route/`, {
+      const response = await fetchWithAuth(`${API_BASE}/api/load-balancer/route/`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({ query: balancerQuery }),
       });
       const data = await response.json();
@@ -119,12 +116,8 @@ const Dashboard = ({
     };
 
     try {
-      const response = await fetch(`${API_BASE}/api/auth/profile/`, {
+      const response = await fetchWithAuth(`${API_BASE}/api/auth/profile/`, {
         method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify(payload),
       });
 

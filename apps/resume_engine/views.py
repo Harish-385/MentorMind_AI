@@ -10,6 +10,26 @@ from core.rag.retriever import RAGRetriever
 
 logger = logging.getLogger(__name__)
 
+def get_active_resume(user):
+    """
+    Retrieves the active resume version for the user.
+    Defaults to the highest-scoring resume analysis.
+    If no analyses exist, falls back to the latest uploaded.
+    """
+    # 1. Look for explicitly active version
+    active = Resume.objects.filter(user=user, is_active=True).first()
+    if active:
+        return active
+        
+    # 2. Look for the highest scoring version
+    analyses = ResumeAnalysis.objects.filter(resume__user=user)
+    if analyses.exists():
+        highest = max(analyses, key=lambda a: a.ats_score)
+        return highest.resume
+        
+    # 3. Fallback to latest uploaded
+    return Resume.objects.filter(user=user).order_by("-uploaded_at").first()
+
 # Instantiate the service agent
 agent = ResumeAgent()
 
@@ -33,12 +53,13 @@ def upload_resume(request):
     if not (name.endswith(".pdf") or name.endswith(".docx") or name.endswith(".txt")):
         return Response({"detail": "Unsupported file format. Please upload PDF, DOCX, or TXT."}, status=status.HTTP_400_BAD_REQUEST)
 
-    # Delete existing resumes for this user (acting as a replacement/OneToOne behavior)
-    Resume.objects.filter(user=request.user).delete()
+    # Set previous resumes to is_active=False
+    Resume.objects.filter(user=request.user).update(is_active=False)
 
     resume = Resume.objects.create(
         user=request.user,
-        file=file_obj
+        file=file_obj,
+        is_active=True
     )
 
     # Extract and cache resume text on upload
@@ -71,7 +92,9 @@ def analyze_resume(request):
     """
     try:
         try:
-            resume = Resume.objects.filter(user=request.user).latest("uploaded_at")
+            resume = get_active_resume(request.user)
+            if not resume:
+                raise Resume.DoesNotExist()
         except Resume.DoesNotExist:
             return Response({"detail": "No resume found. Please upload a resume first."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
@@ -156,7 +179,9 @@ def jd_match(request):
         )
 
     try:
-        resume = Resume.objects.filter(user=request.user).latest("uploaded_at")
+        resume = get_active_resume(request.user)
+        if not resume:
+            raise Resume.DoesNotExist()
     except Resume.DoesNotExist:
         return Response({"detail": "Please upload a resume first."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
@@ -209,7 +234,9 @@ def get_analytics(request):
     if not resumes.exists():
         return Response({"latest_analysis": None, "history": []}, status=status.HTTP_200_OK)
 
-    latest_resume = resumes.first()
+    latest_resume = get_active_resume(request.user)
+    if not latest_resume:
+        return Response({"latest_analysis": None, "history": []}, status=status.HTTP_200_OK)
     
     # 1. Fetch latest analysis details
     latest_data = None
@@ -219,17 +246,49 @@ def get_analytics(request):
         latest_data = latest_serializer.data
     except ResumeAnalysis.DoesNotExist:
         pass
-
+ 
     # 2. Compile scoring history trends over time
     history = []
     analyses = ResumeAnalysis.objects.filter(resume__user=request.user).order_by("created_at")
+    
+    highest_analysis = None
+    if analyses.exists():
+        highest_analysis = max(analyses, key=lambda a: a.ats_score)
+        
     for item in analyses:
         serializer = ResumeAnalysisSerializer(item)
         data = serializer.data
         data["date"] = item.created_at.strftime("%Y-%m-%d")
+        data["is_active"] = item.resume.is_active
+        data["resume_id"] = item.resume.id
+        data["filename"] = item.resume.file.name.split("/")[-1]
+        data["is_highest"] = (highest_analysis is not None and item.id == highest_analysis.id)
         history.append(data)
-
+ 
     return Response({
         "latest_analysis": latest_data,
         "history": history
     }, status=status.HTTP_200_OK)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def activate_version(request):
+    """
+    POST /api/resume/activate-version/
+    Marks a specific resume version as active.
+    """
+    resume_id = request.data.get("resume_id")
+    if not resume_id:
+        return Response({"detail": "resume_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+    
+    try:
+        resume = Resume.objects.get(id=resume_id, user=request.user)
+    except Resume.DoesNotExist:
+        return Response({"detail": "Resume version not found."}, status=status.HTTP_404_NOT_FOUND)
+        
+    # Deactivate all others, activate this one
+    Resume.objects.filter(user=request.user).update(is_active=False)
+    resume.is_active = True
+    resume.save()
+    
+    return Response({"detail": f"Resume version {resume_id} is now active."}, status=status.HTTP_200_OK)

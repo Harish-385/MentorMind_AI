@@ -418,6 +418,94 @@ export const ResumeMenuView = ({
   );
 };
 
+// Helper component to render a single requirement matching row
+const RequirementRow = ({ item, type }) => {
+  const getStatusStyle = (status) => {
+    switch (status) {
+      case 'exact':
+        return { icon: '✓', color: '#10B981', label: 'Exact Match' };
+      case 'semantic':
+        return { icon: '✓', color: '#10B981', label: 'Semantic Match' };
+      case 'related':
+        return { icon: '✓', color: '#10B981', label: 'Related Skill' };
+      case 'missing':
+      default:
+        return type === 'preferred' 
+          ? { icon: '⚠', color: '#D97706', label: 'Missing Preferred' }
+          : type === 'bonus'
+          ? { icon: '✕', color: '#8BA1A0', label: 'Missing Bonus' }
+          : { icon: '✕', color: '#EF4444', label: 'Missing Core' };
+    }
+  };
+
+  const getEvidenceStyle = (evidence) => {
+    switch (evidence) {
+      case 'Work Experience':
+        return { background: '#2E3135', color: '#FFFFFF' };
+      case 'Projects':
+        return { background: 'rgba(16, 185, 129, 0.08)', color: '#047857' };
+      case 'Certifications':
+        return { background: 'rgba(99, 102, 241, 0.08)', color: '#4F46E5' };
+      case 'Skills section':
+        return { background: 'rgba(245, 158, 11, 0.08)', color: '#D97706' };
+      default:
+        return { background: 'transparent', color: 'transparent' };
+    }
+  };
+
+  const statusInfo = getStatusStyle(item.status);
+  const evidenceStyle = getEvidenceStyle(item.evidence);
+
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.04)', borderRadius: '10px', fontSize: '13px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <span style={{ color: statusInfo.color, fontWeight: '900', fontSize: '14.5px' }}>{statusInfo.icon}</span>
+        <strong style={{ color: '#2E3135', fontWeight: '700' }}>{item.skill}</strong>
+        {item.matched_with && item.matched_with.toLowerCase() !== item.skill.toLowerCase() && (
+          <span style={{ fontSize: '11.5px', color: '#8BA1A0', fontStyle: 'italic' }}>
+            (Matched with {item.matched_with})
+          </span>
+        )}
+      </div>
+      {item.status !== 'missing' && item.evidence && item.evidence !== 'None' && (
+        <span style={{ fontSize: '11px', fontWeight: '800', padding: '3px 8px', borderRadius: '6px', ...evidenceStyle }}>
+          {item.evidence}
+        </span>
+      )}
+    </div>
+  );
+};
+
+// Helper component to render a prioritized recommendation card
+const RecommendationCard = ({ priority, text }) => {
+  const getPriorityStyle = (pri) => {
+    switch (pri) {
+      case 'High':
+        return { border: 'rgba(239, 68, 68, 0.4)', bg: 'rgba(239, 68, 68, 0.02)', tagBg: '#EF4444', textColor: '#EF4444' };
+      case 'Medium':
+        return { border: 'rgba(245, 158, 11, 0.4)', bg: 'rgba(245, 158, 11, 0.02)', tagBg: '#F59E0B', textColor: '#D97706' };
+      case 'Low':
+      default:
+        return { border: 'rgba(20, 184, 166, 0.4)', bg: 'rgba(20, 184, 166, 0.02)', tagBg: '#14B8A6', textColor: '#0F766E' };
+    }
+  };
+
+  const style = getPriorityStyle(priority);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '14px 16px', background: style.bg, border: `1px solid ${style.border}`, borderLeft: `4px solid ${style.tagBg}`, borderRadius: '0 10px 10px 0', fontSize: '13px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: '10.5px', fontWeight: '800', color: style.textColor, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          {priority} Priority Gap
+        </span>
+      </div>
+      <p style={{ margin: '0', color: '#2F3E46', lineHeight: '1.45', fontWeight: '600' }}>
+        {text}
+      </p>
+    </div>
+  );
+};
+
 // ── SUB-COMPONENT 2: RESUME ANALYSIS VIEW ─────────────────────────
 export const ResumeAnalysisView = ({
   setResumeSubView,
@@ -431,12 +519,54 @@ export const ResumeAnalysisView = ({
   setJobDescriptionInput,
   isMatchingJd,
   jdMatchResults,
-  handleJdMatch
+  handleJdMatch,
+  setJdMatchResults,
+  refreshAnalytics,
+  API_BASE,
+  fetchWithAuth
 }) => {
   const [showFullReport, setShowFullReport] = useState(false);
   const [selectedRunForReport, setSelectedRunForReport] = useState(null);
   const [dragActive, setDragActive] = useState(false);
+  const [activeJdTab, setActiveJdTab] = useState('core');
   const fileInputRef = React.useRef(null);
+
+  const handleActivateVersion = async (resumeId) => {
+    try {
+      const response = await fetchWithAuth(`${API_BASE}/api/resume/activate-version/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ resume_id: resumeId }),
+      });
+      
+      let data = {};
+      if (response && response.headers && response.headers.get('content-type')?.includes('application/json')) {
+        try {
+          data = await response.json();
+        } catch (e) {
+          console.error("Failed to parse response JSON:", e);
+        }
+      } else if (response) {
+        try {
+          data = await response.json();
+        } catch (e) {}
+      }
+
+      if (response && response.ok) {
+        alert('Resume version activated successfully!');
+        if (refreshAnalytics) {
+          await refreshAnalytics();
+        }
+      } else {
+        alert((data && data.detail) || `Failed to activate resume version (Status: ${response ? response.status : 'Unknown'}).`);
+      }
+    } catch (err) {
+      console.error('Activate version error details:', err);
+      alert(`Network error when activating version: ${err.message || err}`);
+    }
+  };
 
   const handlePrintReport = (activeReport) => {
     const reportWindow = window.open('', '_blank');
@@ -969,124 +1099,283 @@ export const ResumeAnalysisView = ({
 
       {/* JOB DESCRIPTION MATCHING SECTION */}
       <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px', marginTop: '32px' }}>Job Description Matcher</h3>
-      <section className="analysis-card" style={{ padding: '24px', marginBottom: '32px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
-          <div>
-            <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Target Job Description</h4>
-            <p style={{ fontSize: '13px', color: '#5C6E6D', marginBottom: '16px', lineHeight: '1.4' }}>
-              Paste a specific job description to calculate your compatibility score and identify missing keywords.
-            </p>
-            <textarea
-              style={{
-                width: '100%',
-                height: '140px',
-                borderRadius: '12px',
-                border: '1px solid rgba(46, 49, 53, 0.15)',
-                padding: '12px',
-                fontSize: '13px',
-                color: '#2F3E46',
-                background: '#FAF8F5',
-                resize: 'none',
-                outline: 'none',
-                fontFamily: 'inherit',
-                boxSizing: 'border-box',
-                marginBottom: '16px'
-              }}
-              placeholder="Paste job description details here..."
-              value={jobDescriptionInput}
-              onChange={(e) => setJobDescriptionInput(e.target.value)}
-              disabled={isMatchingJd}
-            />
-            <button
-              className="btn-premium-primary"
-              style={{ width: '100%', padding: '10px 0' }}
-              onClick={handleJdMatch}
-              disabled={isMatchingJd || !jobDescriptionInput.trim()}
-            >
-              {isMatchingJd ? 'Calculating Match...' : 'Compare Resume & JD'}
-            </button>
-          </div>
+      <section className="analysis-card" style={{ padding: '28px', marginBottom: '32px', minHeight: 'auto' }}>
+        {!jdMatchResults ? (
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '32px' }}>
+            <div>
+              <h4 style={{ margin: '0 0 12px 0', fontSize: '14.5px', color: '#2E3135', fontWeight: '800' }}>Target Job Description</h4>
+              <p style={{ fontSize: '13px', color: '#5C6E6D', marginBottom: '16px', lineHeight: '1.4' }}>
+                Paste a specific job description to calculate your compatibility score and identify missing keywords.
+              </p>
+              <textarea
+                style={{
+                  width: '100%',
+                  height: '160px',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(46, 49, 53, 0.15)',
+                  padding: '12px',
+                  fontSize: '13px',
+                  color: '#2F3E46',
+                  background: '#FAF8F5',
+                  resize: 'none',
+                  outline: 'none',
+                  fontFamily: 'inherit',
+                  boxSizing: 'box-sizing',
+                  marginBottom: '16px'
+                }}
+                placeholder="Paste job description details here..."
+                value={jobDescriptionInput}
+                onChange={(e) => setJobDescriptionInput(e.target.value)}
+                disabled={isMatchingJd}
+              />
+              <button
+                className="btn-premium-primary"
+                style={{ width: '100%', padding: '10px 0' }}
+                onClick={handleJdMatch}
+                disabled={isMatchingJd || !jobDescriptionInput.trim()}
+              >
+                {isMatchingJd ? 'Calculating Match...' : 'Compare Resume & JD'}
+              </button>
+            </div>
 
-          <div style={{ borderLeft: '1px solid rgba(46, 49, 53, 0.08)', paddingLeft: '32px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            {jdMatchResults && jdMatchResults.insufficient_data ? (
-              <div style={{ textAlign: 'center', color: '#92400E', fontSize: '13.5px', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '12px', padding: '18px' }}>
-                <span style={{ fontSize: '32px', display: 'block', marginBottom: '10px' }}>⚠</span>
-                Couldn't detect any concrete skills or requirements in that job description. Paste the full posting (responsibilities/requirements section), not just a job title.
-              </div>
-            ) : jdMatchResults ? (
+            <div style={{ borderLeft: '1px solid rgba(46, 49, 53, 0.08)', paddingLeft: '32px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
+              <span style={{ fontSize: '40px', display: 'block', marginBottom: '12px' }}>📊</span>
+              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', color: '#2E3135', fontWeight: '800' }}>ATS Suitability Index</h4>
+              <p style={{ fontSize: '13px', color: '#8BA1A0', margin: '0 20px', lineHeight: '1.5' }}>
+                Compare your resume with a JD to see the keyword match index, dynamic requirement tiers, evidence validation, and critical gaps.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {/* Header row */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(46, 49, 53, 0.08)', paddingBottom: '12px', flexWrap: 'wrap', gap: '12px' }}>
               <div>
-                <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>JD Match Index</span>
-                  <div style={{ fontSize: '56px', fontWeight: '800', color: '#2E3135', margin: '8px 0 4px 0', lineHeight: '1' }}>
-                    {jdMatchResults.jd_match_score}%
+                <h4 style={{ margin: '0 0 4px 0', fontSize: '16.5px', color: '#2E3135', fontWeight: '800' }}>JD Match Analysis Results</h4>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#5C6E6D' }}>
+                  <span>Inferred Role Family:</span>
+                  <strong style={{ color: '#14B8A6', background: 'rgba(20, 184, 166, 0.08)', padding: '2px 8px', borderRadius: '6px' }}>
+                    {jdMatchResults.role_inferred || 'Software Engineer'}
+                  </strong>
+                </div>
+              </div>
+              <button
+                className="outline-btn"
+                style={{ padding: '8px 16px', fontSize: '12.5px', height: 'auto' }}
+                onClick={() => {
+                  setJdMatchResults(null);
+                  setJobDescriptionInput('');
+                }}
+              >
+                Clear & Paste New JD
+              </button>
+            </div>
+
+            {/* Top Row: Score + Summary + Coverage */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+              {/* Score tile */}
+              <div style={{ background: '#FAF8F5', border: '1px solid rgba(46, 49, 53, 0.06)', borderRadius: '16px', padding: '20px', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>JD Match Index</span>
+                <div style={{ fontSize: '48px', fontWeight: '850', color: '#2E3135', margin: '4px 0', lineHeight: '1' }}>
+                  {jdMatchResults.jd_match_score}%
+                </div>
+                <span
+                  style={{
+                    fontSize: '11.5px',
+                    fontWeight: '800',
+                    padding: '3px 10px',
+                    borderRadius: '20px',
+                    display: 'inline-block',
+                    background:
+                      jdMatchResults.jd_match_score >= 80
+                        ? 'rgba(16, 185, 129, 0.08)'
+                        : jdMatchResults.jd_match_score >= 60
+                        ? 'rgba(245, 158, 11, 0.08)'
+                        : 'rgba(239, 68, 68, 0.08)',
+                    color:
+                      jdMatchResults.jd_match_score >= 80
+                        ? '#10B981'
+                        : jdMatchResults.jd_match_score >= 60
+                        ? '#D97706'
+                        : '#EF4444'
+                  }}
+                >
+                  {jdMatchResults.match_level || (jdMatchResults.jd_match_score >= 80 ? 'Excellent Match' : 'Good Match')}
+                </span>
+              </div>
+
+              {/* Summary Card */}
+              <div style={{ background: 'rgba(20, 184, 166, 0.03)', borderLeft: '4px solid #14B8A6', borderRadius: '0 16px 16px 0', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <h5 style={{ margin: '0', fontSize: '12.5px', color: '#0F766E', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Match Summary</h5>
+                <div style={{ fontSize: '13px', color: '#2F3E46', lineHeight: '1.5', maxHeight: '110px', overflowY: 'auto', paddingRight: '4px' }}>
+                  {jdMatchResults.summary || 'Your resume matches the core requirements.'}
+                </div>
+              </div>
+
+              {/* Skill Coverage */}
+              <div style={{ background: '#FFFFFF', border: '1px solid rgba(46, 49, 53, 0.08)', borderRadius: '16px', padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '10px' }}>
+                <h5 style={{ margin: '0', fontSize: '12px', color: '#2E3135', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Coverage Details</h5>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: '4px', fontWeight: '700' }}>
+                      <span>Core Skills</span>
+                      <span>{jdMatchResults.skill_coverage?.core || 0}%</span>
+                    </div>
+                    <div style={{ height: '5px', background: 'rgba(46, 49, 53, 0.06)', borderRadius: '2.5px', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', background: '#10B981', width: `${jdMatchResults.skill_coverage?.core || 0}%`, borderRadius: '2.5px' }}></div>
+                    </div>
                   </div>
-                  <div style={{ fontSize: '12.5px', fontWeight: '700', color: jdMatchResults.jd_match_score >= 80 ? '#10B981' : '#F59E0B' }}>
-                    {jdMatchResults.jd_match_score >= 80 ? '✓ Excellent Alignment' : '⚠ Action Required'}
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: '4px', fontWeight: '700' }}>
+                      <span>Preferred Skills</span>
+                      <span>{jdMatchResults.skill_coverage?.preferred || 0}%</span>
+                    </div>
+                    <div style={{ height: '5px', background: 'rgba(46, 49, 53, 0.06)', borderRadius: '2.5px', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', background: '#F59E0B', width: `${jdMatchResults.skill_coverage?.preferred || 0}%`, borderRadius: '2.5px' }}></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: '4px', fontWeight: '700' }}>
+                      <span>Advanced / Bonus</span>
+                      <span>{jdMatchResults.skill_coverage?.bonus || 0}%</span>
+                    </div>
+                    <div style={{ height: '5px', background: 'rgba(46, 49, 53, 0.06)', borderRadius: '2.5px', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', background: '#14B8A6', width: `${jdMatchResults.skill_coverage?.bonus || 0}%`, borderRadius: '2.5px' }}></div>
+                    </div>
                   </div>
                 </div>
+              </div>
+            </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                  <div>
-                    <h5 style={{ margin: '0 0 8px 0', fontSize: '12.5px', color: '#2E3135', fontWeight: '800' }}>✓ Matching Keywords</h5>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                      {jdMatchResults.matching_keywords && jdMatchResults.matching_keywords.length > 0 ? (
-                        jdMatchResults.matching_keywords.slice(0, 6).map(kw => (
-                          <span key={kw} style={{ fontSize: '10.5px', padding: '2px 6px', background: 'rgba(46, 49, 53, 0.08)', color: '#2E3135', borderRadius: '4px', fontWeight: '700' }}>{kw}</span>
-                        ))
-                      ) : (
-                        <span style={{ fontSize: '12px', color: '#8BA1A0' }}>None</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <h5 style={{ margin: '0 0 8px 0', fontSize: '12.5px', color: '#B91C1C', fontWeight: '800' }}>✗ Missing Keywords</h5>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                      {jdMatchResults.missing_keywords && jdMatchResults.missing_keywords.length > 0 ? (
-                        jdMatchResults.missing_keywords.slice(0, 6).map(kw => (
-                          <span key={kw} style={{ fontSize: '10.5px', padding: '2px 6px', background: 'rgba(239, 68, 68, 0.06)', color: '#B91C1C', borderRadius: '4px', fontWeight: '700' }}>{kw}</span>
-                        ))
-                      ) : (
-                        <span style={{ fontSize: '12px', color: '#8BA1A0' }}>None</span>
-                      )}
-                    </div>
-                  </div>
+            {/* Bottom Row: Tabbed Requirements + Action Items */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginTop: '4px' }}>
+              {/* Left Column: Requirements list (Tabbed) */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h5 style={{ margin: '0', fontSize: '13.5px', color: '#2E3135', fontWeight: '800' }}>Requirement Alignment</h5>
+                </div>
+                
+                {/* Tab selectors */}
+                <div style={{ display: 'flex', gap: '6px', background: 'rgba(46, 49, 53, 0.03)', padding: '4px', borderRadius: '10px' }}>
+                  <button
+                    onClick={() => setActiveJdTab('core')}
+                    style={{
+                      flex: 1,
+                      padding: '6px 8px',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s',
+                      background: activeJdTab === 'core' ? '#2E3135' : 'transparent',
+                      color: activeJdTab === 'core' ? '#FAF8F5' : '#5C6E6D'
+                    }}
+                  >
+                    Core ({jdMatchResults.core_requirements?.length || 0})
+                  </button>
+                  <button
+                    onClick={() => setActiveJdTab('preferred')}
+                    style={{
+                      flex: 1,
+                      padding: '6px 8px',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s',
+                      background: activeJdTab === 'preferred' ? '#2E3135' : 'transparent',
+                      color: activeJdTab === 'preferred' ? '#FAF8F5' : '#5C6E6D'
+                    }}
+                  >
+                    Preferred ({jdMatchResults.preferred_skills?.length || 0})
+                  </button>
+                  <button
+                    onClick={() => setActiveJdTab('bonus')}
+                    style={{
+                      flex: 1,
+                      padding: '6px 8px',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s',
+                      background: activeJdTab === 'bonus' ? '#2E3135' : 'transparent',
+                      color: activeJdTab === 'bonus' ? '#FAF8F5' : '#5C6E6D'
+                    }}
+                  >
+                    Bonus ({jdMatchResults.bonus_skills?.length || 0})
+                  </button>
                 </div>
 
-                {jdMatchResults.semantic_matches && jdMatchResults.semantic_matches.length > 0 && (
-                  <div style={{ marginTop: '16px' }}>
-                    <h5 style={{ margin: '0 0 6px 0', fontSize: '12.5px', color: '#2E3135', fontWeight: '800' }}>✨ Semantic Matches</h5>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {jdMatchResults.semantic_matches.map((item, idx) => (
-                        <div key={idx} style={{ fontSize: '11px', color: '#2F3E46', background: '#F0FDFA', border: '1px solid rgba(46, 49, 53, 0.1)', padding: '6px 10px', borderRadius: '6px', fontWeight: '600' }}>
-                          💡 {item}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                {/* Tab content area */}
+                <div style={{ maxHeight: '220px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px', paddingRight: '4px' }}>
+                  {activeJdTab === 'core' && (
+                    jdMatchResults.core_requirements && jdMatchResults.core_requirements.length > 0 ? (
+                      jdMatchResults.core_requirements.map((item, idx) => (
+                        <RequirementRow key={idx} item={item} type="core" />
+                      ))
+                    ) : (
+                      <div style={{ fontSize: '12.5px', color: '#8BA1A0', fontStyle: 'italic', textAlign: 'center', padding: '20px' }}>No core requirements detected.</div>
+                    )
+                  )}
 
-                {jdMatchResults.partially_matched_skills && jdMatchResults.partially_matched_skills.length > 0 && (
-                  <div style={{ marginTop: '16px' }}>
-                    <h5 style={{ margin: '0 0 6px 0', fontSize: '12.5px', color: '#D97706', fontWeight: '800' }}>⚡ Partially Matched Skills</h5>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {jdMatchResults.partially_matched_skills.map((item, idx) => (
-                        <div key={idx} style={{ fontSize: '11px', color: '#2F3E46', background: '#FFFBEB', border: '1px solid rgba(217, 119, 6, 0.1)', padding: '6px 10px', borderRadius: '6px', fontWeight: '600' }}>
-                          ⛓ {item}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                  {activeJdTab === 'preferred' && (
+                    jdMatchResults.preferred_skills && jdMatchResults.preferred_skills.length > 0 ? (
+                      jdMatchResults.preferred_skills.map((item, idx) => (
+                        <RequirementRow key={idx} item={item} type="preferred" />
+                      ))
+                    ) : (
+                      <div style={{ fontSize: '12.5px', color: '#8BA1A0', fontStyle: 'italic', textAlign: 'center', padding: '20px' }}>No preferred requirements detected.</div>
+                    )
+                  )}
+
+                  {activeJdTab === 'bonus' && (
+                    jdMatchResults.bonus_skills && jdMatchResults.bonus_skills.length > 0 ? (
+                      jdMatchResults.bonus_skills.map((item, idx) => (
+                        <RequirementRow key={idx} item={item} type="bonus" />
+                      ))
+                    ) : (
+                      <div style={{ fontSize: '12.5px', color: '#8BA1A0', fontStyle: 'italic', textAlign: 'center', padding: '20px' }}>No bonus requirements detected.</div>
+                    )
+                  )}
+                </div>
               </div>
-            ) : (
-              <div style={{ textAlign: 'center', color: '#8BA1A0', fontSize: '13.5px' }}>
-                <span style={{ fontSize: '32px', display: 'block', marginBottom: '12px' }}>📊</span>
-                Compare your resume with a JD to see the keyword match index and critical gaps.
+
+              {/* Right Column: Recommendations */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <h5 style={{ margin: '0', fontSize: '13.5px', color: '#2E3135', fontWeight: '800' }}>Prioritized AI Action Items</h5>
+                <div style={{ maxHeight: '272px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingRight: '4px' }}>
+                  {/* High Priority */}
+                  {jdMatchResults.recommendations_prioritized?.high?.map((rec, idx) => (
+                    <RecommendationCard key={`high-${idx}`} priority="High" text={rec} />
+                  ))}
+
+                  {/* Medium Priority */}
+                  {jdMatchResults.recommendations_prioritized?.medium?.map((rec, idx) => (
+                    <RecommendationCard key={`med-${idx}`} priority="Medium" text={rec} />
+                  ))}
+
+                  {/* Low Priority */}
+                  {jdMatchResults.recommendations_prioritized?.low?.map((rec, idx) => (
+                    <RecommendationCard key={`low-${idx}`} priority="Low" text={rec} />
+                  ))}
+
+                  {(!jdMatchResults.recommendations_prioritized || 
+                    (!jdMatchResults.recommendations_prioritized.high?.length && 
+                     !jdMatchResults.recommendations_prioritized.medium?.length && 
+                     !jdMatchResults.recommendations_prioritized.low?.length)) && (
+                    <div style={{ fontSize: '12.5px', color: '#8BA1A0', fontStyle: 'italic', textAlign: 'center', padding: '20px' }}>No actionable recommendations.</div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* SKILL GAP SECTION */}
@@ -1151,21 +1440,44 @@ export const ResumeAnalysisView = ({
       <section className="recent-versions-grid">
         {resumeHistory && resumeHistory.length > 0 ? (
           resumeHistory.slice().reverse().map((run, idx) => (
-            <div key={run.id} className="version-card">
+            <div key={run.id} className="version-card" style={{ border: run.is_active ? '1px solid #14B8A6' : '1px solid rgba(46, 49, 53, 0.08)', background: run.is_active ? '#F0FDFA' : '#FFFFFF' }}>
               <div className="version-text">
-                <h4>Version {resumeHistory.length - idx}</h4>
+                <h4 style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  Version {resumeHistory.length - idx}
+                  {run.is_highest && (
+                    <span style={{ background: '#FEF3C7', color: '#D97706', padding: '2px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: 'bold' }}>
+                      ⭐ Best Score
+                    </span>
+                  )}
+                  {run.is_active && (
+                    <span style={{ background: '#14B8A6', color: '#FFFFFF', padding: '2px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: 'bold' }}>
+                      Active
+                    </span>
+                  )}
+                </h4>
                 <span>{run.date} &bull; ATS Score: {run.ats_score}% &bull; JD Match: {run.jd_match_score > 0 ? `${run.jd_match_score}%` : 'N/A'}</span>
               </div>
-              <button
-                className="btn-premium-secondary"
-                style={{ padding: '8px 14px', fontSize: '12.5px' }}
-                onClick={() => {
-                  setSelectedRunForReport(run);
-                  setShowFullReport(true);
-                }}
-              >
-                View Report
-              </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {!run.is_active && (
+                  <button
+                    className="btn-premium-primary"
+                    style={{ padding: '8px 14px', fontSize: '12.5px', background: '#14B8A6', border: 'none', cursor: 'pointer' }}
+                    onClick={() => handleActivateVersion(run.resume_id)}
+                  >
+                    Activate
+                  </button>
+                )}
+                <button
+                  className="btn-premium-secondary"
+                  style={{ padding: '8px 14px', fontSize: '12.5px', cursor: 'pointer' }}
+                  onClick={() => {
+                    setSelectedRunForReport(run);
+                    setShowFullReport(true);
+                  }}
+                >
+                  View Report
+                </button>
+              </div>
             </div>
           ))
         ) : (

@@ -15,16 +15,25 @@ const Resume = ({
   initialSubView
 }) => {
   // Local resume states
-  const [resumeSubView, setResumeSubView] = useState(initialSubView || 'menu'); // 'menu', 'analysis', 'builder'
+  const [resumeSubView, setResumeSubView] = useState(
+    initialSubView === 'latex_editor' ? 'builder' : (initialSubView || 'menu')
+  ); // 'menu', 'analysis', 'builder'
   const [selectedTemplate, setSelectedTemplate] = useState('teal');
-  const [builderStep, setBuilderStep] = useState('templates'); // 'templates', 'editor'
+  const [builderStep, setBuilderStep] = useState(
+    initialSubView === 'latex_editor' ? 'latex_editor' : 'templates'
+  ); // 'templates', 'editor'
 
   // Sync sub-view state when navigation prop changes
   useEffect(() => {
     if (initialSubView) {
-      setResumeSubView(initialSubView);
-      if (initialSubView === 'builder') {
-        setBuilderStep('templates');
+      if (initialSubView === 'latex_editor') {
+        setResumeSubView('builder');
+        setBuilderStep('latex_editor');
+      } else {
+        setResumeSubView(initialSubView);
+        if (initialSubView === 'builder') {
+          setBuilderStep('templates');
+        }
       }
     }
   }, [initialSubView]);
@@ -211,6 +220,16 @@ const Resume = ({
     };
     const { primary: primaryColor, secondary: secondaryColor, accent: accentColor } = themes[selectedTemplate] || themes.teal;
 
+    const layoutStyles = {
+      teal: 'twocolumn', indigo: 'twocolumn', crimson: 'banner', charcoal: 'sidebar', slate: 'minimal',
+      mono: 'sidebar', emerald: 'twocolumn', stone: 'sidebar', olive: 'twocolumn', mint: 'twocolumn',
+      lavender: 'banner', cyan: 'twocolumn', silver: 'twocolumn', copper: 'minimal', amber: 'minimal',
+      cobalt: 'sidebar', bronze: 'sidebar', navy: 'sidebar', gold: 'banner', teal_dark: 'sidebar',
+      platinum: 'sidebar', sand: 'minimal', sky: 'twocolumn', violet: 'banner', ruby: 'banner',
+      plum: 'banner', peach: 'minimal', rust: 'minimal', forest: 'minimal', rose: 'banner', sunset: 'banner',
+    };
+    const currentLayout = layoutStyles[selectedTemplate] || 'minimal';
+
     const esc = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
     const educationHtml = (resumeFormData.education || []).map(edu => `
@@ -257,6 +276,268 @@ const Resume = ({
       .split(',').map(s => s.trim()).filter(Boolean)
       .map(s => `<span class="skill-chip">${esc(s)}</span>`).join('');
 
+    let layoutStylesCss = '';
+    let layoutHtmlBody = '';
+
+    if (currentLayout === 'sidebar') {
+      layoutStylesCss = `
+        .resume-wrap { display: flex; max-width: 800px; min-height: 297mm; }
+        .sidebar { width: 34%; background: ${primaryColor}; color: #ffffff; padding: 25px 18px; box-sizing: border-box; }
+        .sidebar .section-title { color: #ffffff; border-bottom: 1px solid rgba(255,255,255,0.25); margin-bottom: 12px; }
+        .sidebar .entry { margin-bottom: 12px; }
+        .sidebar .entry-header { color: #ffffff; font-size: 12px; }
+        .sidebar .entry-sub, .sidebar .date { color: rgba(255,255,255,0.85); font-size: 11px; }
+        .sidebar .skill-chip { background: rgba(255,255,255,0.18); color: #ffffff; margin-bottom: 4px; display: inline-block; font-size: 10.5px; }
+        .main-content { width: 66%; padding: 25px 22px; box-sizing: border-box; }
+      `;
+      layoutHtmlBody = `
+        <div class="resume-wrap">
+          <div class="sidebar">
+            <div class="name" style="color: #ffffff; font-size: 20px; font-weight: 800; text-transform: uppercase; margin-bottom: 8px;">${esc(resumeFormData.fullName)}</div>
+            <div style="font-size: 11px; opacity: 0.9; margin-bottom: 20px; line-height: 1.5;">
+              ${resumeFormData.email ? `<div style="margin-bottom: 4px;">✉ ${esc(resumeFormData.email)}</div>` : ''}
+              ${resumeFormData.phone ? `<div style="margin-bottom: 4px;">📞 ${esc(resumeFormData.phone)}</div>` : ''}
+              ${resumeFormData.linkedin ? `<div style="margin-bottom: 4px;">🔗 ${esc(resumeFormData.linkedin)}</div>` : ''}
+            </div>
+            
+            ${resumeFormData.skills ? `
+            <div class="section">
+              <div class="section-title">Technical Skills</div>
+              <div class="skills-grid">${skillsFormatted}</div>
+            </div>` : ''}
+
+            ${(resumeFormData.education || []).length ? `
+            <div class="section">
+              <div class="section-title">Education</div>
+              ${educationHtml}
+            </div>` : ''}
+          </div>
+          <div class="main-content">
+            ${resumeFormData.summary ? `
+            <div class="section">
+              <div class="section-title">Professional Summary</div>
+              <div class="summary-text">${esc(resumeFormData.summary)}</div>
+            </div>` : ''}
+
+            ${(resumeFormData.experience || []).length ? `
+            <div class="section">
+              <div class="section-title">Work Experience</div>
+              ${experienceHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.projects || []).length ? `
+            <div class="section">
+              <div class="section-title">Projects</div>
+              ${projectsHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.certifications || []).length ? `
+            <div class="section">
+              <div class="section-title">Certifications</div>
+              ${certificationsHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.achievements || []).length ? `
+            <div class="section">
+              <div class="section-title">Achievements</div>
+              <div class="bullets">${achievementsHtml}</div>
+            </div>` : ''}
+          </div>
+        </div>
+      `;
+    } else if (currentLayout === 'twocolumn') {
+      layoutStylesCss = `
+        .resume-wrap { display: flex; max-width: 800px; min-height: 297mm; }
+        .main-content { width: 66%; padding: 25px 22px; box-sizing: border-box; }
+        .sidebar { width: 34%; background: ${secondaryColor}; padding: 25px 18px; box-sizing: border-box; }
+        .sidebar .section-title { border-bottom: 1px solid rgba(0,0,0,0.08); margin-bottom: 12px; }
+        .sidebar .skill-chip { background: rgba(0,0,0,0.04); color: ${primaryColor}; margin-bottom: 4px; display: inline-block; font-size: 10.5px; }
+        .sidebar .entry-header { color: #111827; }
+        .sidebar .entry-sub, .sidebar .date { color: #6B7280; font-size: 11px; }
+      `;
+      layoutHtmlBody = `
+        <div class="resume-wrap">
+          <div class="main-content">
+            <div class="resume-header" style="border-bottom: 2.5px solid ${primaryColor}; padding-bottom: 10px; margin-bottom: 15px;">
+              <div class="name">${esc(resumeFormData.fullName)}</div>
+              <div class="contact-row" style="font-size: 11px; color: #6B7280; display: flex; gap: 14px;">
+                ${resumeFormData.email ? `<span>${esc(resumeFormData.email)}</span>` : ''}
+                ${resumeFormData.phone ? `<span>${esc(resumeFormData.phone)}</span>` : ''}
+                ${resumeFormData.linkedin ? `<span>${esc(resumeFormData.linkedin)}</span>` : ''}
+              </div>
+            </div>
+
+            ${resumeFormData.summary ? `
+            <div class="section">
+              <div class="section-title">Professional Summary</div>
+              <div class="summary-text">${esc(resumeFormData.summary)}</div>
+            </div>` : ''}
+
+            ${(resumeFormData.experience || []).length ? `
+            <div class="section">
+              <div class="section-title">Work Experience</div>
+              ${experienceHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.projects || []).length ? `
+            <div class="section">
+              <div class="section-title">Projects</div>
+              ${projectsHtml}
+            </div>` : ''}
+          </div>
+          <div class="sidebar">
+            ${resumeFormData.skills ? `
+            <div class="section">
+              <div class="section-title">Skills</div>
+              <div class="skills-grid">${skillsFormatted}</div>
+            </div>` : ''}
+
+            ${(resumeFormData.education || []).length ? `
+            <div class="section">
+              <div class="section-title">Education</div>
+              ${educationHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.certifications || []).length ? `
+            <div class="section">
+              <div class="section-title">Certifications</div>
+              ${certificationsHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.achievements || []).length ? `
+            <div class="section">
+              <div class="section-title">Achievements</div>
+              <div class="bullets">${achievementsHtml}</div>
+            </div>` : ''}
+          </div>
+        </div>
+      `;
+    } else if (currentLayout === 'banner') {
+      layoutStylesCss = `
+        .resume-wrap { max-width: 800px; }
+        .banner { background: ${primaryColor}; color: #ffffff; padding: 25px 30px; margin-bottom: 20px; }
+        .banner .name { color: #ffffff; margin-bottom: 5px; font-size: 22px; font-weight: 800; text-transform: uppercase; }
+        .banner .contact-row { color: rgba(255,255,255,0.95); display: flex; gap: 14px; font-size: 11.5px; }
+        .banner .contact-row span::before { content: "• "; color: rgba(255,255,255,0.6); }
+        .banner .contact-row span:first-child::before { content: ""; }
+        .content-body { padding: 0 30px; }
+      `;
+      layoutHtmlBody = `
+        <div class="resume-wrap">
+          <div class="banner">
+            <div class="name">${esc(resumeFormData.fullName)}</div>
+            <div class="contact-row">
+              ${resumeFormData.email ? `<span>${esc(resumeFormData.email)}</span>` : ''}
+              ${resumeFormData.phone ? `<span>${esc(resumeFormData.phone)}</span>` : ''}
+              ${resumeFormData.linkedin ? `<span>${esc(resumeFormData.linkedin)}</span>` : ''}
+            </div>
+          </div>
+          <div class="content-body">
+            ${resumeFormData.summary ? `
+            <div class="section">
+              <div class="section-title">Professional Summary</div>
+              <div class="summary-text">${esc(resumeFormData.summary)}</div>
+            </div>` : ''}
+
+            ${(resumeFormData.education || []).length ? `
+            <div class="section">
+              <div class="section-title">Education</div>
+              ${educationHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.experience || []).length ? `
+            <div class="section">
+              <div class="section-title">Work Experience</div>
+              ${experienceHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.projects || []).length ? `
+            <div class="section">
+              <div class="section-title">Projects</div>
+              ${projectsHtml}
+            </div>` : ''}
+
+            ${resumeFormData.skills ? `
+            <div class="section">
+              <div class="section-title">Technical Skills</div>
+              <div class="skills-grid">${skillsFormatted}</div>
+            </div>` : ''}
+
+            ${(resumeFormData.certifications || []).length ? `
+            <div class="section">
+              <div class="section-title">Certifications</div>
+              ${certificationsHtml}
+            </div>` : ''}
+
+            ${(resumeFormData.achievements || []).length ? `
+            <div class="section">
+              <div class="section-title">Achievements</div>
+              <div class="bullets">${achievementsHtml}</div>
+            </div>` : ''}
+          </div>
+        </div>
+      `;
+    } else {
+      // minimal layout
+      layoutStylesCss = `
+        .resume-wrap { max-width: 800px; padding: 25px 30px; }
+      `;
+      layoutHtmlBody = `
+        <div class="resume-wrap">
+          <div class="resume-header">
+            <div class="name">${esc(resumeFormData.fullName)}</div>
+            <div class="contact-row">
+              ${resumeFormData.email ? `<span>${esc(resumeFormData.email)}</span>` : ''}
+              ${resumeFormData.phone ? `<span>${esc(resumeFormData.phone)}</span>` : ''}
+              ${resumeFormData.linkedin ? `<span>${esc(resumeFormData.linkedin)}</span>` : ''}
+            </div>
+          </div>
+
+          ${resumeFormData.summary ? `
+          <div class="section">
+            <div class="section-title">Professional Summary</div>
+            <div class="summary-text">${esc(resumeFormData.summary)}</div>
+          </div>` : ''}
+
+          ${(resumeFormData.education || []).length ? `
+          <div class="section">
+            <div class="section-title">Education</div>
+            ${educationHtml}
+          </div>` : ''}
+
+          ${(resumeFormData.experience || []).length ? `
+          <div class="section">
+            <div class="section-title">Work Experience</div>
+            ${experienceHtml}
+          </div>` : ''}
+
+          ${(resumeFormData.projects || []).length ? `
+          <div class="section">
+            <div class="section-title">Projects</div>
+            ${projectsHtml}
+          </div>` : ''}
+
+          ${resumeFormData.skills ? `
+          <div class="section">
+            <div class="section-title">Technical Skills</div>
+            <div class="skills-grid">${skillsFormatted}</div>
+          </div>` : ''}
+
+          ${(resumeFormData.certifications || []).length ? `
+          <div class="section">
+            <div class="section-title">Certifications</div>
+            ${certificationsHtml}
+          </div>` : ''}
+
+          ${(resumeFormData.achievements || []).length ? `
+          <div class="section">
+            <div class="section-title">Achievements</div>
+            <div class="bullets">${achievementsHtml}</div>
+          </div>` : ''}
+        </div>
+      `;
+    }
+
     const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -265,21 +546,15 @@ const Resume = ({
   <title>${esc(resumeFormData.fullName)} — Resume</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    @page { size: A4; margin: 18mm 20mm; }
+    @page { size: A4; margin: 15mm 15mm; }
     body {
       font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       color: #1F2937;
-      font-size: 12.5px;
-      line-height: 1.55;
+      font-size: 12px;
+      line-height: 1.5;
       background: #fff;
     }
-    .resume-wrap { max-width: 780px; margin: 0 auto; }
-    /* Header */
-    .resume-header {
-      border-bottom: 2.5px solid ${primaryColor};
-      padding-bottom: 14px;
-      margin-bottom: 20px;
-    }
+    /* Common Elements */
     .name {
       font-size: 24px;
       font-weight: 800;
@@ -292,109 +567,57 @@ const Resume = ({
       display: flex;
       flex-wrap: wrap;
       gap: 6px 16px;
-      font-size: 11.5px;
+      font-size: 11px;
       color: #6B7280;
     }
     .contact-row span::before { content: "• "; color: ${accentColor}; }
     .contact-row span:first-child::before { content: ""; }
     /* Section */
-    .section { margin-bottom: 17px; }
+    .section { margin-bottom: 15px; }
     .section-title {
       font-size: 11px;
       font-weight: 800;
       color: ${primaryColor};
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       border-bottom: 1px solid #E5E7EB;
       padding-bottom: 4px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     /* Entry */
-    .entry { margin-bottom: 11px; }
+    .entry { margin-bottom: 9px; }
     .entry-header {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       font-weight: 700;
       color: #111827;
-      font-size: 12.5px;
+      font-size: 12px;
       margin-bottom: 2px;
     }
-    .entry-sub { font-size: 11.5px; color: #6B7280; font-style: italic; margin-bottom: 3px; }
+    .entry-sub { font-size: 11px; color: #6B7280; font-style: italic; margin-bottom: 2px; }
     .date { font-size: 11px; font-weight: 600; color: #9CA3AF; white-space: nowrap; margin-left: 8px; }
-    .tech-badge { font-size: 10px; font-weight: 600; color: ${primaryColor}; background: ${secondaryColor}; padding: 1px 7px; border-radius: 4px; margin-left: 8px; }
+    .tech-badge { font-size: 10px; font-weight: 600; color: ${primaryColor}; background: ${secondaryColor}; padding: 1px 6px; border-radius: 4px; margin-left: 8px; }
     /* Bullets */
-    .bullets { margin-top: 3px; }
-    .bullet-line { font-size: 12px; color: #374151; padding-left: 6px; margin-bottom: 2px; }
+    .bullets { margin-top: 2px; }
+    .bullet-line { font-size: 11.5px; color: #374151; padding-left: 4px; margin-bottom: 2px; line-height: 1.45; }
     /* Skills */
-    .skills-grid { display: flex; flex-wrap: wrap; gap: 5px; }
-    .skill-chip { background: ${secondaryColor}; color: ${primaryColor}; padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .skills-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+    .skill-chip { background: ${secondaryColor}; color: ${primaryColor}; padding: 2.5px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 700; }
     /* Summary */
-    .summary-text { font-size: 12.5px; color: #374151; line-height: 1.65; text-align: justify; }
+    .summary-text { font-size: 11.5px; color: #374151; line-height: 1.5; text-align: justify; }
     @media print {
       body { background: #fff; }
       .resume-wrap { margin: 0; }
       a { color: inherit; text-decoration: none; }
     }
+    ${layoutStylesCss}
   </style>
 </head>
 <body>
-<div class="resume-wrap">
-  <div class="resume-header">
-    <div class="name">${esc(resumeFormData.fullName)}</div>
-    <div class="contact-row">
-      ${resumeFormData.email ? `<span>${esc(resumeFormData.email)}</span>` : ''}
-      ${resumeFormData.phone ? `<span>${esc(resumeFormData.phone)}</span>` : ''}
-      ${resumeFormData.linkedin ? `<span>${esc(resumeFormData.linkedin)}</span>` : ''}
-    </div>
-  </div>
-
-  ${resumeFormData.summary ? `
-  <div class="section">
-    <div class="section-title">Professional Summary</div>
-    <div class="summary-text">${esc(resumeFormData.summary)}</div>
-  </div>` : ''}
-
-  ${(resumeFormData.education || []).length ? `
-  <div class="section">
-    <div class="section-title">Education</div>
-    ${educationHtml}
-  </div>` : ''}
-
-  ${(resumeFormData.experience || []).length ? `
-  <div class="section">
-    <div class="section-title">Work Experience</div>
-    ${experienceHtml}
-  </div>` : ''}
-
-  ${(resumeFormData.projects || []).length ? `
-  <div class="section">
-    <div class="section-title">Projects</div>
-    ${projectsHtml}
-  </div>` : ''}
-
-  ${resumeFormData.skills ? `
-  <div class="section">
-    <div class="section-title">Technical Skills</div>
-    <div class="skills-grid">${skillsFormatted}</div>
-  </div>` : ''}
-
-  ${(resumeFormData.certifications || []).length ? `
-  <div class="section">
-    <div class="section-title">Certifications</div>
-    ${certificationsHtml}
-  </div>` : ''}
-
-  ${(resumeFormData.achievements || []).length ? `
-  <div class="section">
-    <div class="section-title">Achievements</div>
-    <div class="bullets">${achievementsHtml}</div>
-  </div>` : ''}
-</div>
+  ${layoutHtmlBody}
 </body>
-</html>`;
-
-    try {
+</html>`;    try {
       const loadHtml2Pdf = () => {
         return new Promise((resolve, reject) => {
           if (window.html2pdf) {
@@ -648,8 +871,35 @@ const Resume = ({
     URL.revokeObjectURL(url);
   };
 
+  const refreshAnalytics = async () => {
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/api/resume/analytics/`);
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (e) { }
+      if (res.ok) {
+        if (data.latest_analysis) setLatestAnalysis(data.latest_analysis);
+        if (data.history) setResumeHistory(data.history);
+      }
+    } catch (err) {
+      console.error('Error refreshing analytics:', err);
+    }
+  };
+
   return (
-    <div className="dashboard-content-page">
+    <div className={initialSubView === 'latex_editor' ? "dashboard-content-page latex-full-page" : "dashboard-content-page"}>
+      <style>{`
+        .latex-full-page {
+          padding: 0 !important;
+          margin: 0 !important;
+          max-width: 100% !important;
+          width: 100% !important;
+          height: 100% !important;
+          min-height: calc(100vh - 20px) !important;
+          background: #111213 !important;
+        }
+      `}</style>
       {/* SUB-VIEW 1: MENU SCREEN */}
       {resumeSubView === 'menu' && (
         <ResumeMenuView
@@ -675,6 +925,10 @@ const Resume = ({
           isMatchingJd={isMatchingJd}
           jdMatchResults={jdMatchResults}
           handleJdMatch={handleJdMatch}
+          setJdMatchResults={setJdMatchResults}
+          refreshAnalytics={refreshAnalytics}
+          API_BASE={API_BASE}
+          fetchWithAuth={fetchWithAuth}
         />
       )}
 
@@ -690,6 +944,8 @@ const Resume = ({
           setResumeFormData={setResumeFormData}
           handlePrintResume={handlePrintResume}
           handleDownloadDocx={handleDownloadDocx}
+          latestAnalysis={latestAnalysis}
+          jdMatchResults={jdMatchResults}
         />
       )}
     </div>

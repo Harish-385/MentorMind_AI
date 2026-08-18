@@ -37,21 +37,17 @@ const API_BASE = (typeof process !== 'undefined' && process.env && process.env.R
   || (import.meta && import.meta.env && import.meta.env.VITE_API_BASE)
   || 'http://localhost:8000';
 
-const DeletionRequestsPanel = () => {
+const DeletionRequestsPanel = ({ fetchWithAuth }) => {
   const [requests, setRequests] = useState([]);
   const [statusFilter, setStatusFilter] = useState('pending');
   const [selected, setSelected] = useState([]);
   const [loading, setLoading] = useState(false);
   const [actionNote, setActionNote] = useState('');
 
-  const token = localStorage.getItem('access') || localStorage.getItem('access_token');
-
   const fetchRequests = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/deletion-requests/?status=${statusFilter}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetchWithAuth(`${API_BASE}/api/admin/deletion-requests/?status=${statusFilter}`);
       const data = await res.json();
       setRequests(Array.isArray(data) ? data : (data.requests || []));
     } catch (e) {
@@ -70,15 +66,13 @@ const DeletionRequestsPanel = () => {
     if (!ids.length) return;
     try {
       if (ids.length === 1) {
-        await fetch(`${API_BASE}/api/admin/deletion-requests/${ids[0]}/${action}/`, {
+        await fetchWithAuth(`${API_BASE}/api/admin/deletion-requests/${ids[0]}/${action}/`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ admin_note: actionNote }),
         });
       } else {
-        await fetch(`${API_BASE}/api/admin/deletion-requests/bulk-action/`, {
+        await fetchWithAuth(`${API_BASE}/api/admin/deletion-requests/bulk-action/`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ ids, action, admin_note: actionNote }),
         });
       }
@@ -212,13 +206,12 @@ const DeletionRequestsPanel = () => {
   );
 };
 
-const BulkStudentUploadPanel = ({ onUploadSuccess }) => {
+const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
   const [file, setFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const token = localStorage.getItem('access') || localStorage.getItem('access_token');
 
   const handleFile = (f) => {
     if (!f) return;
@@ -254,9 +247,10 @@ const BulkStudentUploadPanel = ({ onUploadSuccess }) => {
     formData.append('excel_file', file);
     formData.append('upload_id', uploadId);
 
+    const currentToken = localStorage.getItem('access') || localStorage.getItem('access_token');
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE}/api/admin/students/bulk-upload/`);
-    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('Authorization', `Bearer ${currentToken}`);
 
     let pollInterval = null;
 
@@ -264,9 +258,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess }) => {
       if (pollInterval) return;
       pollInterval = setInterval(async () => {
         try {
-          const res = await fetch(`${API_BASE}/api/admin/students/bulk-upload-progress/?upload_id=${uploadId}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
+          const res = await fetchWithAuth(`${API_BASE}/api/admin/students/bulk-upload-progress/?upload_id=${uploadId}`);
           if (res.ok) {
             const progressData = await res.json();
             if (progressData.total > 0) {
@@ -656,7 +648,7 @@ const ModuleControlPanel = ({ moduleFlags, setModuleFlags }) => {
 };
 
 
-const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser }) => {
+const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth }) => {
   const token = localStorage.getItem('access') || localStorage.getItem('access_token');
   // Current active section (falls back to overview)
   const currentTab = activeSection || 'overview';
@@ -769,8 +761,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser }) => {
   // Fetch Students from backend
   const fetchStudents = async () => {
     try {
-      const headers = { Authorization: `Bearer ${token}` };
-      const resStudents = await fetch(`${API_BASE}/api/admin/students/`, { headers });
+      const resStudents = await fetchWithAuth(`${API_BASE}/api/admin/students/`);
       if (resStudents.ok) {
         const data = await resStudents.json();
         const mappedStudents = data.map(s => {
@@ -814,13 +805,11 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser }) => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const headers = { Authorization: `Bearer ${token}` };
-
         // 1. Fetch Students
         await fetchStudents();
 
         // 2. Fetch Interview Questions
-        const resQuestions = await fetch(`${API_BASE}/api/admin/interview-questions/`, { headers });
+        const resQuestions = await fetchWithAuth(`${API_BASE}/api/admin/interview-questions/`);
         if (resQuestions.ok) {
           const data = await resQuestions.json();
           const mappedQuestions = data.map(q => ({
@@ -835,7 +824,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser }) => {
         }
 
         // 3. Fetch Daily Challenges
-        const resChallenges = await fetch(`${API_BASE}/api/admin/daily-challenges/`, { headers });
+        const resChallenges = await fetchWithAuth(`${API_BASE}/api/admin/daily-challenges/`);
         if (resChallenges.ok) {
           const data = await resChallenges.json();
           const mappedChallenges = data.map(c => ({
@@ -848,7 +837,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser }) => {
         }
 
         // 4. Fetch Reading Passages
-        const resPassages = await fetch(`${API_BASE}/api/admin/reading-passages/`, { headers });
+        const resPassages = await fetchWithAuth(`${API_BASE}/api/admin/reading-passages/`);
         if (resPassages.ok) {
           const data = await resPassages.json();
           const mappedPassages = data.map(p => ({
@@ -2859,12 +2848,12 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser }) => {
       )}
       {/* ── DELETION REQUESTS ── */}
       {currentTab === 'deletion_requests' && (
-        <DeletionRequestsPanel />
+        <DeletionRequestsPanel fetchWithAuth={fetchWithAuth} />
       )}
 
       {/* ── BULK STUDENT UPLOAD ── */}
       {currentTab === 'bulk_upload' && (
-        <BulkStudentUploadPanel onUploadSuccess={onUploadSuccess} />
+        <BulkStudentUploadPanel onUploadSuccess={onUploadSuccess} fetchWithAuth={fetchWithAuth} />
       )}
 
       {/* ── MODULE CONTROL ── */}

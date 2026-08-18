@@ -87,7 +87,7 @@ const ScoreBar = ({ label, value }) => (
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-const MockInterviews = ({ token, API_BASE, user }) => {
+const MockInterviews = ({ token, API_BASE, user, fetchWithAuth }) => {
   const [session, setSession]                         = useState(null);
   const [interviewType, setInterviewType]             = useState('technical');
   const [jobDescription, setJobDescription]           = useState('AI/ML Engineer - Proficiency in Python, Deep Learning, and system design.');
@@ -109,9 +109,8 @@ const MockInterviews = ({ token, API_BASE, user }) => {
     if (!token) return;
     setDeletionRequests(prev => ({ ...prev, [sessionId]: 'loading' }));
     try {
-      const res = await fetch(`${API_BASE}/api/interview/sessions/${sessionId}/request-deletion/`, {
+      const res = await fetchWithAuth(`${API_BASE}/api/interview/sessions/${sessionId}/request-deletion/`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
       });
       const data = await res.json();
       if (res.ok) {
@@ -135,9 +134,7 @@ const MockInterviews = ({ token, API_BASE, user }) => {
 
   const fetchHistory = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/interview/sessions/`, {
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-      });
+      const res = await fetchWithAuth(`${API_BASE}/api/interview/sessions/`);
       const data = await res.json();
       if (res.ok) setPrevSessions(data);
     } catch (err) {
@@ -150,9 +147,8 @@ const MockInterviews = ({ token, API_BASE, user }) => {
     setDifficultyLevel('medium');
     setLastEval(null);
     try {
-      const res = await fetch(`${API_BASE}/api/interview/start/`, {
+      const res = await fetchWithAuth(`${API_BASE}/api/interview/start/`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ interview_type: interviewType, job_description: jobDescription, max_questions: maxQuestions })
       });
       const data = await res.json();
@@ -194,9 +190,8 @@ const MockInterviews = ({ token, API_BASE, user }) => {
     setLastEval(null);
 
     try {
-      const res = await fetch(`${API_BASE}/api/interview/submit_answer/`, {
+      const res = await fetchWithAuth(`${API_BASE}/api/interview/submit_answer/`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: session.id, answer: answerText, difficulty: difficultyLevel })
       });
       const data = await res.json();
