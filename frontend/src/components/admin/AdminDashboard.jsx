@@ -220,7 +220,7 @@ const DEPT_COLORS = {
 };
 const deptStyle = (d) => DEPT_COLORS[d] || DEPT_COLORS['Unknown'];
 
-const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
+const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }) => {
   const [uploadType, setUploadType] = useState('student'); // 'student' or 'staff'
   const [file, setFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
@@ -633,6 +633,29 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
             🗑 Delete All Students
           </button>
         )}
+      </div>
+
+      {/* Quick Demo Login Switcher */}
+      <div style={{ ...box, marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: 'var(--mm-ink)' }}>
+          Quick Demo Login (Optional)
+        </h3>
+        <select
+          className="admin-input"
+          style={{ width: '100%', maxWidth: '320px', cursor: 'pointer' }}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val && onSwitchUser) {
+              onSwitchUser(val);
+            }
+          }}
+          defaultValue=""
+        >
+          <option value="">-- Choose Demo Account --</option>
+          <option value="953623243090">Demo Student (Reg: 953623243090)</option>
+          <option value="1000">Demo Junior Assistant (Emp ID: 1000)</option>
+          <option value="0000">System Administrator (Emp ID: 0000)</option>
+        </select>
       </div>
 
       {/* Button toggle to switch between student and staff upload */}
@@ -3883,7 +3906,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
 
       {/* ── BULK STUDENT UPLOAD ── */}
       {currentTab === 'bulk_upload' && (
-        <BulkStudentUploadPanel onUploadSuccess={onUploadSuccess} fetchWithAuth={fetchWithAuth} />
+        <BulkStudentUploadPanel onUploadSuccess={onUploadSuccess} fetchWithAuth={fetchWithAuth} onSwitchUser={onSwitchUser} />
       )}
 
       {/* ── MODULE CONTROL ── */}

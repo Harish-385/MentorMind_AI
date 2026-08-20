@@ -589,37 +589,6 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                     )}
                   </AnimatePresence>
 
-                  <div className="space-y-1.5 mb-4">
-                    <label className="text-[13px] font-semibold text-[#1F2022]">Quick Demo Login (Optional)</label>
-                    <select
-                      key={loginRole}
-                      className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none bg-[#FAFAFA] hover:bg-white cursor-pointer"
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === 'admin') {
-                          setFormData(prev => ({ ...prev, registerNumber: '0000', password: 'Harish&123' }));
-                        } else if (val === 'student_demo') {
-                          setFormData(prev => ({ ...prev, registerNumber: '953623243090', password: '123' }));
-                        } else if (val === 'staff_demo') {
-                          setFormData(prev => ({ ...prev, registerNumber: '1000', password: '123' }));
-                        } else {
-                          setFormData(prev => ({ ...prev, registerNumber: '', password: '' }));
-                        }
-                      }}
-                    >
-                      <option value="">-- Choose Demo Account --</option>
-                      {loginRole === 'student' ? (
-                        <>
-                          <option value="student_demo">Demo Student (Reg: 953623243090)</option>
-                        </>
-                      ) : (
-                        <>
-                          <option value="staff_demo">Demo Junior Assistant (Emp ID: 1000)</option>
-                          <option value="admin">System Administrator (Emp ID: 0000)</option>
-                        </>
-                      )}
-                    </select>
-                  </div>
 
                   <div className="space-y-1.5">
                     <label className="text-[13px] font-semibold text-[#1F2022]">
