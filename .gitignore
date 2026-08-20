@@ -27,3 +27,6 @@ media/
 
 # VS Code (optional)
 .vscode/
+
+# Architecture Guide
+mentormind_architecture_guide.md
