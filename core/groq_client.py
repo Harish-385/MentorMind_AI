@@ -97,7 +97,7 @@ def get_model_for_task(task_type, provider="groq"):
         }
         return fallback_models.get(task_type, FAST)
 
-def generate_completion(prompt, system_prompt=None, response_format=None, model="openai/gpt-oss-20b", provider="groq"):
+def generate_completion(prompt, system_prompt=None, response_format=None, model="openai/gpt-oss-20b", provider="groq", temperature=0.0):
     """
     Sends a chat completion request to Groq or OpenRouter and returns the text response.
     """
@@ -115,7 +115,7 @@ def generate_completion(prompt, system_prompt=None, response_format=None, model=
         kwargs = {
             "model": model,
             "messages": messages,
-            "temperature": 0.2,
+            "temperature": temperature,
         }
 
         if response_format:
@@ -156,7 +156,7 @@ def generate_completion(prompt, system_prompt=None, response_format=None, model=
         payload = {
             "model": model,
             "messages": messages,
-            "temperature": 0.2
+            "temperature": temperature
         }
 
         if response_format:
