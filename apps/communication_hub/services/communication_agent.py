@@ -301,6 +301,9 @@ class CommunicationAgent:
         """
         if not chat_history:
             chat_history = []
+        else:
+            # Token optimization: keep only the last 4 turns of context
+            chat_history = chat_history[-4:]
 
         # CoE Expert 1: Grammar, Phrasing & Corrections
         expert1_sys = (

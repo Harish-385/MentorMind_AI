@@ -7,6 +7,7 @@ const API_BASE = (import.meta.env && import.meta.env.VITE_API_BASE) || 'http://l
 
 export default function PremiumSignUp({ onAuthSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
+  const [loginRole, setLoginRole] = useState('student'); // 'student' or 'staff'
   const [isForgotPassword, setIsForgotPassword] = useState(false);
 
   // Form states
@@ -62,7 +63,9 @@ export default function PremiumSignUp({ onAuthSuccess }) {
   const validateForm = () => {
     const newErrors = {};
     if (isLogin) {
-      if (!formData.registerNumber.trim()) newErrors.registerNumber = 'Register number is required';
+      if (!formData.registerNumber.trim()) {
+        newErrors.registerNumber = loginRole === 'student' ? 'Register number is required' : 'Employee ID is required';
+      }
       if (!formData.password) newErrors.password = 'Password is required';
     } else {
       if (!formData.firstName.trim()) newErrors.firstName = 'First name is required';
@@ -474,36 +477,36 @@ export default function PremiumSignUp({ onAuthSuccess }) {
               </>
             ) : (
               <>
-                {/* Toggle Switcher */}
+                {/* Role Toggle Switcher */}
                 <div className="flex bg-[#FAFAFA] p-1 rounded-full mb-8 relative border border-[#ECE5DD]">
                   <motion.div
-                    className="absolute top-1 bottom-1 w-[calc(50%-4px)] bg-white rounded-full shadow-sm"
-                    animate={{ left: isLogin ? "4px" : "calc(50% + 0px)" }}
+                    className="absolute top-1 bottom-1 w-[calc(50%-4px)] bg-[#26282C] rounded-full shadow-sm"
+                    animate={{ left: loginRole === 'student' ? "4px" : "calc(50% + 0px)" }}
                     transition={{ type: "spring", stiffness: 300, damping: 25 }}
                   />
                   <button
                     type="button"
-                    className={`flex-1 py-2.5 text-sm font-semibold z-10 transition-colors ${isLogin ? 'text-[#1F2022]' : 'text-[#6E6E6E]'}`}
-                    onClick={() => setIsLogin(true)}
+                    className={`flex-1 py-2.5 text-sm font-semibold z-10 transition-colors ${loginRole === 'student' ? 'text-white font-bold' : 'text-[#6E6E6E]'}`}
+                    onClick={() => { setLoginRole('student'); setErrors({}); setNonFieldErrors(''); }}
                   >
-                    Sign In
+                    Student Login
                   </button>
                   <button
                     type="button"
-                    className={`flex-1 py-2.5 text-sm font-semibold z-10 transition-colors ${!isLogin ? 'text-[#1F2022]' : 'text-[#6E6E6E]'}`}
-                    onClick={() => setIsLogin(false)}
+                    className={`flex-1 py-2.5 text-sm font-semibold z-10 transition-colors ${loginRole === 'staff' ? 'text-white font-bold' : 'text-[#6E6E6E]'}`}
+                    onClick={() => { setLoginRole('staff'); setErrors({}); setNonFieldErrors(''); }}
                   >
-                    Sign Up
+                    Staff Login
                   </button>
                 </div>
 
                 {/* Header */}
                 <div className="mb-8 text-center">
                   <h2 className="text-[36px] font-bold text-[#1F2022] mb-2 tracking-tight">
-                    {isLogin ? 'Welcome Back' : 'Create Account'}
+                    Welcome Back
                   </h2>
                   <p className="text-[#6E6E6E] text-[16px]">
-                    {isLogin ? 'Sign in to continue your AI-powered journey.' : 'Start your AI-powered career readiness journey today.'}
+                    Sign in to continue to the {loginRole === 'student' ? 'Student' : 'Staff'} Portal.
                   </p>
                 </div>
 
@@ -576,9 +579,41 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                     )}
                   </AnimatePresence>
 
+                  <div className="space-y-1.5 mb-4">
+                    <label className="text-[13px] font-semibold text-[#1F2022]">Quick Demo Login (Optional)</label>
+                    <select
+                      className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none bg-[#FAFAFA] hover:bg-white cursor-pointer"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === 'admin') {
+                          setFormData(prev => ({ ...prev, registerNumber: '0000', password: 'Harish&123' }));
+                        } else if (val === 'student_demo') {
+                          setFormData(prev => ({ ...prev, registerNumber: '953623243090', password: '123' }));
+                        } else if (val === 'staff_demo') {
+                          setFormData(prev => ({ ...prev, registerNumber: '1000', password: '123' }));
+                        } else {
+                          setFormData(prev => ({ ...prev, registerNumber: '', password: '' }));
+                        }
+                      }}
+                    >
+                      <option value="">-- Choose Demo Account --</option>
+                      {loginRole === 'student' ? (
+                        <>
+                          <option value="student_demo">Demo Student (Reg: 953623243090)</option>
+                          <option value="admin">System Administrator (Reg: 0000)</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="staff_demo">Demo Junior Assistant (Emp ID: 1000)</option>
+                          <option value="admin">System Administrator (Emp ID: 0000)</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+
                   <div className="space-y-1.5">
                     <label className="text-[13px] font-semibold text-[#1F2022]">
-                      {isLogin ? 'Email or Register Number' : 'Register Number'}
+                      {loginRole === 'student' ? 'Register Number' : 'Employee ID'}
                     </label>
                     <input
                       type="text"
@@ -587,7 +622,7 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                       onChange={handleInputChange}
                       disabled={isLoading}
                       className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
-                      placeholder={isLogin ? "Enter your ID" : "e.g. 9536-23-243-090"}
+                      placeholder={loginRole === 'student' ? "e.g. 953623243090" : "Enter your Employee ID"}
                     />
                     {errors.registerNumber && <span className="text-red-500 text-xs block mt-1">{errors.registerNumber}</span>}
                   </div>
@@ -750,36 +785,6 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                   </div>
                 </form>
 
-                {/* Divider */}
-                <div className="flex items-center gap-3 my-6">
-                  <div className="flex-1 h-[1px] bg-[#ECE5DD]"></div>
-                  <span className="text-[#6E6E6E] text-[13px] font-medium">or continue with</span>
-                  <div className="flex-1 h-[1px] bg-[#ECE5DD]"></div>
-                </div>
-
-                {/* Social Buttons */}
-                <div className="flex">
-                  <motion.button
-                    type="button"
-                    onClick={handleGoogleLogin}
-                    whileHover={{ y: -2 }}
-                    className="w-full h-[50px] rounded-[14px] border-2 border-[#ECE5DD] flex items-center justify-center gap-2 hover:border-[#26282C] hover:bg-[#FAFAFA] transition-all text-[#1F2022] font-semibold text-[14px]"
-                  >
-                    <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" className="w-5 h-5" />
-                    Continue with Google
-                  </motion.button>
-                </div>
-
-                {/* Bottom Text */}
-                <p className="text-center mt-8 text-[#6E6E6E] text-[14px]">
-                  {isLogin ? "Don't have an account? " : "Already have an account? "}
-                  <button
-                    onClick={toggleMode}
-                    className="text-[#C89A63] font-bold hover:underline underline-offset-4 decoration-2"
-                  >
-                    {isLogin ? "Sign Up →" : "Sign In →"}
-                  </button>
-                </p>
               </>
             )}
 

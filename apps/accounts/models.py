@@ -67,3 +67,30 @@ class Notification(models.Model):
     class Meta:
         ordering = ['-created_at']
 
+
+class StaffProfile(models.Model):
+    """Profile for faculty and administrative staff (HOD, Junior Assistant)."""
+    ROLE_CHOICES = [
+        ('HOD', 'Head of Department'),
+        ('JA', 'Junior Assistant'),
+    ]
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="staff_profile",
+    )
+    role_type = models.CharField(max_length=10, choices=ROLE_CHOICES)
+    department = models.CharField(max_length=50) # e.g. "CSE", "IT"
+    must_change_password = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.username} — {self.get_role_type_display()} ({self.department})"
+
+    class Meta:
+        verbose_name = "Staff Profile"
+        verbose_name_plural = "Staff Profiles"
+
+

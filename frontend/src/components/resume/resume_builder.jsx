@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 
 const ResumeBuilderView = ({
   setResumeSubView,
@@ -14,6 +14,7 @@ const ResumeBuilderView = ({
   jdMatchResults
 }) => {
   // Local state for editor collapse toggles and preview controls
+  const lineNumbersRef = useRef(null);
   const [activeSection, setActiveSection] = useState('personal');
   const [zoomScale, setZoomScale] = useState(1);
   const [previewDevice, setPreviewDevice] = useState('a4'); // 'desktop', 'mobile', 'a4'
@@ -1880,51 +1881,12 @@ Higher Secondary \\hfill 12/2023
             </div>
           </div>
 
-          <div style={{ display: 'flex', flex: 1, minHeight: '720px' }}>
+          <div style={{ display: 'flex', flex: 1, height: 'calc(100% - 60px)', overflow: 'hidden', minHeight: 0 }}>
             
-            {/* COLUMN 1: LEFT SIDEBAR STRIP & FILE TREE / OUTLINE */}
-            <div style={{ display: 'flex', width: '250px', background: '#1B1C1D', borderRight: '1px solid rgba(255,255,255,0.08)' }}>
-              {/* Left Stripe Icons */}
-              <div style={{ width: '48px', background: '#111213', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', paddingTop: '16px', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
-                <div style={{ color: '#14B8A6', cursor: 'pointer' }} title="File Tree">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" /></svg>
-                </div>
-                <div style={{ color: '#8BA1A0', cursor: 'pointer' }} title="Search">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-                </div>
-                <div style={{ color: '#8BA1A0', cursor: 'pointer' }} title="Outline">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
-                </div>
-                <div style={{ color: '#8BA1A0', cursor: 'pointer', marginTop: 'auto', marginBottom: '16px' }} title="Settings">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
-                </div>
-              </div>
 
-              {/* Document Outline Panel */}
-              <div style={{ flex: 1, padding: '16px', display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '11px', fontWeight: '800', color: '#5C6E6D', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '14px', display: 'block' }}>File Outline</span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ fontSize: '12.5px', color: '#E2E8F0', padding: '6px 10px', background: 'rgba(255,255,255,0.04)', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-                    Summary
-                  </div>
-                  <div style={{ fontSize: '12.5px', color: '#A3B1B0', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onMouseOver={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.02)'} onMouseOut={(e)=>e.currentTarget.style.background='transparent'}>
-                    Experience
-                  </div>
-                  <div style={{ fontSize: '12.5px', color: '#A3B1B0', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onMouseOver={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.02)'} onMouseOut={(e)=>e.currentTarget.style.background='transparent'}>
-                    Projects
-                  </div>
-                  <div style={{ fontSize: '12.5px', color: '#A3B1B0', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onMouseOver={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.02)'} onMouseOut={(e)=>e.currentTarget.style.background='transparent'}>
-                    Skills
-                  </div>
-                  <div style={{ fontSize: '12.5px', color: '#A3B1B0', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onMouseOver={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.02)'} onMouseOut={(e)=>e.currentTarget.style.background='transparent'}>
-                    Education
-                  </div>
-                </div>
-              </div>
-            </div>
 
             {/* COLUMN 2: CODE EDITOR */}
-            <div style={{ flex: 1, background: '#1E1E1E', display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ flex: 1, background: '#1E1E1E', display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.08)', minHeight: 0, overflow: 'hidden' }}>
               {/* Tab Bar */}
               <div style={{ background: '#181A1B', display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.05)', height: '36px' }}>
                 <div style={{ background: '#1E1E1E', color: '#E2E8F0', padding: '0 16px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', fontWeight: '700', borderRight: '1px solid rgba(255,255,255,0.05)', borderTop: '2px solid #14B8A6' }}>
@@ -1934,9 +1896,9 @@ Higher Secondary \\hfill 12/2023
               </div>
 
               {/* Workspace with Line Numbers */}
-              <div style={{ display: 'flex', flex: 1, padding: '16px 0' }}>
+              <div style={{ display: 'flex', flex: 1, padding: '16px 0', minHeight: 0, overflow: 'hidden' }}>
                 {/* Dynamically Generated Line Numbers */}
-                <div style={{ width: '40px', textAlign: 'right', paddingRight: '12px', borderRight: '1px solid rgba(255,255,255,0.05)', color: '#5A5A5A', fontFamily: 'Courier New, Courier, monospace', fontSize: '13px', lineHeight: '1.6', userSelect: 'none' }}>
+                <div ref={lineNumbersRef} style={{ width: '40px', textAlign: 'right', paddingRight: '12px', borderRight: '1px solid rgba(255,255,255,0.05)', color: '#5A5A5A', fontFamily: 'Courier New, Courier, monospace', fontSize: '13px', lineHeight: '1.6', userSelect: 'none', overflowY: 'hidden', height: '100%' }}>
                   {Array.from({ length: Math.max(40, latexCode.split('\n').length) }, (_, i) => (
                     <div key={`line-${i + 1}`}>{i + 1}</div>
                   ))}
@@ -1946,6 +1908,11 @@ Higher Secondary \\hfill 12/2023
                 <textarea
                   value={latexCode}
                   onChange={(e) => setLatexCode(e.target.value)}
+                  onScroll={(e) => {
+                    if (lineNumbersRef.current) {
+                      lineNumbersRef.current.scrollTop = e.currentTarget.scrollTop;
+                    }
+                  }}
                   style={{
                     flex: 1,
                     background: 'transparent',
@@ -1959,14 +1926,15 @@ Higher Secondary \\hfill 12/2023
                     padding: '0 16px',
                     height: '100%',
                     whiteSpace: 'pre',
-                    tabSize: 2
+                    tabSize: 2,
+                    overflowY: 'auto'
                   }}
                 />
               </div>
             </div>
 
             {/* COLUMN 3: PDF PREVIEW */}
-            <div style={{ flex: 1, background: '#E4E4E7', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ flex: 1.2, background: '#E4E4E7', display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
               {/* PDF Preview Top Action Bar */}
               <div style={{ background: '#F4F4F5', borderBottom: '1px solid #E2E8F0', padding: '8px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '36px' }}>
                 <button

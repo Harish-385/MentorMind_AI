@@ -14,6 +14,7 @@ from apps.interview.models import InterviewSession
 from apps.communication_hub.models import SpeakingSession, CommunicationAssessment
 from .models import LearningPlan, LearningTask
 from core.groq_client import generate_completion, get_model_for_task
+from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
@@ -97,11 +98,14 @@ def _validate_milestones(milestones, expected_count):
 
 def generate_validated_milestones(system_prompt, prompt, model, expected_count, max_repairs=1):
     """
-    Generate -> validate against schema -> self-repair loop. Instead of silently falling back
-    to hardcoded content the moment the LLM returns malformed JSON, this feeds the failure back
-    to the model and asks it to fix its own output, retrying up to max_repairs times.
-    Returns (milestones_or_None, ai_generated_bool).
+    Generate -> validate against schema -> self-repair loop.
+    Added Cache: Checks if this exact prompt was already generated and validated.
     """
+    cache_key = "milestones_" + hashlib.md5((system_prompt + prompt).encode()).hexdigest()
+    cached_milestones = cache.get(cache_key)
+    if cached_milestones:
+        return cached_milestones, True
+
     response = generate_completion(
         prompt=prompt, system_prompt=system_prompt,
         response_format={"type": "json_object"}, model=model,
@@ -113,6 +117,7 @@ def generate_validated_milestones(system_prompt, prompt, model, expected_count, 
                 data = json.loads(_strip_code_fence(response))
                 milestones = data.get("milestones")
                 if _validate_milestones(milestones, expected_count):
+                    cache.set(cache_key, milestones, timeout=604800)  # Cache for 7 days
                     return milestones, True
                 logger.warning(f"[Advisor] Milestone schema validation failed on attempt {attempts}")
             except Exception as e:
@@ -182,6 +187,11 @@ def llm_analyse_profile(student_profile, resume_analysis, scores, target_role, t
         f"{framing}"
     )
 
+    cache_key = "profile_analysis_" + hashlib.md5(prompt.encode()).hexdigest()
+    cached_analysis = cache.get(cache_key)
+    if cached_analysis:
+        return cached_analysis
+
     response = generate_completion(
         prompt=prompt,
         system_prompt=system_prompt,
@@ -206,6 +216,7 @@ def llm_analyse_profile(student_profile, resume_analysis, scores, target_role, t
         for key in fallback:
             if key not in data:
                 data[key] = fallback[key]
+        cache.set(cache_key, data, timeout=604800)  # Cache for 7 days
         return data
     except Exception as e:
         logger.error(f"[Advisor] Failed parsing LLM profile analysis: {e}")
@@ -229,23 +240,29 @@ def llm_generate_company_checklist(company_name, target_role, user_skills):
         f"for a {target_role} position? Focus on skills that appear in their actual job descriptions."
     )
 
-    response = generate_completion(
-        prompt=prompt,
-        system_prompt=system_prompt,
-        response_format={"type": "json_object"},
-        model=get_model_for_task("fast"),
-    )
+    cache_key = "company_skills_" + hashlib.md5((company_name + target_role).encode()).hexdigest()
+    cached_skills = cache.get(cache_key)
 
-    default_skills = ["Python", "SQL", "OOP", "DSA Foundations", "Problem Solving", "Communication"]
-
-    required_skills = default_skills
-    if response:
-        try:
-            data = json.loads(response)
-            if "required_skills" in data and isinstance(data["required_skills"], list):
-                required_skills = data["required_skills"][:6]
-        except Exception as e:
-            logger.error(f"[Advisor] Failed parsing company skills from LLM: {e}")
+    if cached_skills:
+        required_skills = cached_skills
+    else:
+        response = generate_completion(
+            prompt=prompt,
+            system_prompt=system_prompt,
+            response_format={"type": "json_object"},
+            model=get_model_for_task("fast"),
+        )
+    
+        default_skills = ["Python", "SQL", "OOP", "DSA Foundations", "Problem Solving", "Communication"]
+        required_skills = default_skills
+        if response:
+            try:
+                data = json.loads(response)
+                if "required_skills" in data and isinstance(data["required_skills"], list):
+                    required_skills = data["required_skills"][:6]
+                    cache.set(cache_key, required_skills, timeout=604800)  # Cache for 7 days
+            except Exception as e:
+                logger.error(f"[Advisor] Failed parsing company skills from LLM: {e}")
 
     user_skills_lower = [s.lower() for s in user_skills]
     checklist = []

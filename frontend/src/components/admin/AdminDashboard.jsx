@@ -206,12 +206,42 @@ const DeletionRequestsPanel = ({ fetchWithAuth }) => {
   );
 };
 
+const DEPT_COLORS = {
+  'AD':    { bg: 'rgba(124,58,237,0.1)',  color: '#7C3AED', border: 'rgba(124,58,237,0.25)' },
+  'CSE':   { bg: 'rgba(14,165,233,0.1)',  color: '#0369A1', border: 'rgba(14,165,233,0.25)' },
+  'IT':    { bg: 'rgba(16,185,129,0.1)',  color: '#059669', border: 'rgba(16,185,129,0.25)' },
+  'ECE':   { bg: 'rgba(245,158,11,0.1)', color: '#D97706', border: 'rgba(245,158,11,0.25)' },
+  'EEE':   { bg: 'rgba(239,68,68,0.1)',  color: '#DC2626', border: 'rgba(239,68,68,0.25)' },
+  'CSBS':  { bg: 'rgba(20,184,166,0.1)', color: '#0D9488', border: 'rgba(20,184,166,0.25)' },
+  'AI&ML': { bg: 'rgba(99,102,241,0.1)', color: '#4F46E5', border: 'rgba(99,102,241,0.25)' },
+  'MECH':  { bg: 'rgba(234,88,12,0.1)',  color: '#C2410C', border: 'rgba(234,88,12,0.25)' },
+  'CIVIL': { bg: 'rgba(75,85,99,0.1)',   color: '#374151', border: 'rgba(75,85,99,0.25)' },
+  'Unknown':{ bg: 'rgba(107,114,128,0.1)', color: '#6B7280', border: 'rgba(107,114,128,0.25)' },
+};
+const deptStyle = (d) => DEPT_COLORS[d] || DEPT_COLORS['Unknown'];
+
 const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
+  const [uploadType, setUploadType] = useState('student'); // 'student' or 'staff'
   const [file, setFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [result, setResult] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [importStatusText, setImportStatusText] = useState('');
+  const [error, setError] = useState('');
+  const [forceUpdate, setForceUpdate] = useState(false);
+
+  // Preview modal state
+  const [preview, setPreview] = useState(null);   // { total, dept_counts, rows, errors }
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewSearch, setPreviewSearch] = useState('');
+
+  // Delete modal state
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteResult, setDeleteResult] = useState(null);
 
   const handleFile = (f) => {
     if (!f) return;
@@ -223,6 +253,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
     setFile(f);
     setError('');
     setResult(null);
+    setPreview(null);
   };
 
   const handleDrop = (e) => {
@@ -231,11 +262,37 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
     handleFile(e.dataTransfer.files[0]);
   };
 
-  const [importStatusText, setImportStatusText] = useState('');
-  const [error, setError] = useState('');
+  // ── Step 1: Preview ──────────────────────────────────────────────────────
+  const handlePreview = async () => {
+    if (!file) { setError('Please select a file first.'); return; }
+    setPreviewing(true);
+    setError('');
+    try {
+      const fd = new FormData();
+      fd.append('excel_file', file);
+      const url = uploadType === 'student'
+        ? `${API_BASE}/api/admin/students/bulk-upload-preview/`
+        : `${API_BASE}/api/admin/staff/bulk-upload-preview/`;
+      const res = await fetchWithAuth(url, {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.detail || 'Preview failed.'); return; }
+      setPreview(data);
+      setPreviewSearch('');
+      setShowPreview(true);
+    } catch (e) {
+      setError('Network error during preview.');
+    } finally {
+      setPreviewing(false);
+    }
+  };
 
+  // ── Step 2: Confirm & Upload ─────────────────────────────────────────────
   const handleUpload = () => {
     if (!file) { setError('Please select a file first.'); return; }
+    setShowPreview(false);
     setUploading(true);
     setUploadProgress(0);
     setImportStatusText('Uploading spreadsheet file...');
@@ -246,43 +303,47 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
     const formData = new FormData();
     formData.append('excel_file', file);
     formData.append('upload_id', uploadId);
+    if (forceUpdate) formData.append('force_update', 'true');
 
     const currentToken = localStorage.getItem('access') || localStorage.getItem('access_token');
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${API_BASE}/api/admin/students/bulk-upload/`);
+    
+    const targetUrl = uploadType === 'student'
+      ? `${API_BASE}/api/admin/students/bulk-upload/`
+      : `${API_BASE}/api/admin/staff/bulk-upload/`;
+      
+    xhr.open('POST', targetUrl);
     xhr.setRequestHeader('Authorization', `Bearer ${currentToken}`);
 
     let pollInterval = null;
-
     const startPolling = () => {
       if (pollInterval) return;
       pollInterval = setInterval(async () => {
         try {
-          const res = await fetchWithAuth(`${API_BASE}/api/admin/students/bulk-upload-progress/?upload_id=${uploadId}`);
+          const progressUrl = uploadType === 'student'
+            ? `${API_BASE}/api/admin/students/bulk-upload-progress/?upload_id=${uploadId}`
+            : `${API_BASE}/api/admin/students/bulk-upload-progress/?upload_id=${uploadId}`; // sharing progress is ok
+          const res = await fetchWithAuth(progressUrl);
           if (res.ok) {
-            const progressData = await res.json();
-            if (progressData.total > 0) {
-              const current = progressData.current;
-              const total = progressData.total;
-              const percent = Math.round((current / total) * 100);
-              setUploadProgress(percent);
-              setImportStatusText(`Importing database records: ${current} of ${total} students added...`);
+            const pd = await res.json();
+            if (pd.total > 0) {
+              const pct = Math.round((pd.current / pd.total) * 100);
+              setUploadProgress(pct);
+              setImportStatusText(`Importing: ${pd.current} of ${pd.total} records...`);
             }
           }
-        } catch (e) {
-          console.warn('Error polling progress:', e);
-        }
+        } catch {}
       }, 1000);
     };
 
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        const percent = Math.round((event.loaded / event.total) * 100);
-        if (percent < 100) {
-          setUploadProgress(Math.round(percent * 0.2)); // Scale upload to 20% of total bar
-          setImportStatusText(`Uploading file: ${percent}%...`);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable) {
+        const pct = Math.round((ev.loaded / ev.total) * 100);
+        if (pct < 100) {
+          setUploadProgress(Math.round(pct * 0.2));
+          setImportStatusText(`Uploading file: ${pct}%...`);
         } else {
-          setImportStatusText('File uploaded successfully. Processing records on server...');
+          setImportStatusText('Processing records on server...');
           startPolling();
         }
       }
@@ -298,64 +359,317 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
         if (xhr.status >= 200 && xhr.status < 300) {
           setResult(data);
           setFile(null);
-          alert(`Successfully uploaded! ${data.created} accounts created, ${data.skipped} skipped.`);
+          setPreview(null);
           if (onUploadSuccess) onUploadSuccess();
         } else {
           setError(data.detail || 'Upload failed.');
         }
-      } catch (e) {
-        setError('Upload failed. Unexpected server response.');
-      }
+      } catch { setError('Upload failed. Unexpected server response.'); }
     };
 
     xhr.onerror = () => {
       if (pollInterval) clearInterval(pollInterval);
       setUploading(false);
       setImportStatusText('');
-      setError('Network error occurred during upload.');
+      setError('Network error during upload.');
     };
 
     xhr.send(formData);
   };
 
+  // ── Delete All Students ──────────────────────────────────────────────────
+  const handleDeleteAll = async () => {
+    setDeleting(true);
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/api/admin/students/delete-all/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keep_register: '953623243090', confirm: 'DELETE_ALL' }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setDeleteResult(data);
+        setDeleteConfirmText('');
+      } else {
+        setError(data.detail || 'Deletion failed.');
+        setShowDeleteModal(false);
+      }
+    } catch { setError('Network error during deletion.'); setShowDeleteModal(false); }
+    finally { setDeleting(false); }
+  };
+
   const downloadTemplate = () => {
-    const header = ['register_number', 'name', 'batch', 'section', 'title', 'personal_email', 'mobile_number', 'gender'];
-    const sample = ['953623243001', 'Arun Kumar', '23-27', 'A', 'Mr. Arun Kumar', 'arun@example.com', '9876543210', 'Male'];
+    let header, sample, filename;
+    if (uploadType === 'student') {
+      header = ['register_number', 'name', 'batch', 'section', 'title', 'personal_email', 'mobile_number', 'gender'];
+      sample = ['953623243001', 'Arun Kumar', '23-27', 'A', 'Mr. Arun Kumar', 'arun@example.com', '9876543210', 'Male'];
+      filename = 'student_upload_template.csv';
+    } else {
+      header = ['username', 'name', 'role', 'department'];
+      sample = ['hod_cse', 'Dr. Ramesh Kumar', 'HOD', 'CSE'];
+      filename = 'staff_upload_template.csv';
+    }
     const csv = [header, sample].map(r => r.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'student_upload_template.csv'; a.click();
+    a.href = url; a.download = filename; a.click();
     URL.revokeObjectURL(url);
   };
 
-  const box = {
-    background: 'var(--mm-surface)',
-    border: '1px solid var(--mm-line)',
-    borderRadius: 'var(--mm-radius-lg)',
-    padding: '24px',
-    boxShadow: 'var(--mm-shadow-md)'
-  };
+  const box = { background: 'var(--mm-surface)', border: '1px solid var(--mm-line)', borderRadius: 'var(--mm-radius-lg)', padding: '24px', boxShadow: 'var(--mm-shadow-md)' };
+
+  // Filtered preview rows
+  const filteredPreviewRows = preview?.rows?.filter(r => {
+    const q = previewSearch.toLowerCase();
+    return !q || r.regno.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || r.dept.toLowerCase().includes(q);
+  }) || [];
 
   return (
     <div>
-      <div className="admin-title-row">
-        <h1>Bulk Student Upload</h1>
-        <p>Upload an Excel file to create multiple student accounts at once. Each student gets a default password of <strong>123</strong> and will be prompted to set a new password on first login.</p>
+      {/* ── DELETE ALL MODAL ─────────────────────────────────────────── */}
+      {showDeleteModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: 'var(--mm-surface)', borderRadius: '18px', padding: '32px', width: '100%', maxWidth: '480px', boxShadow: '0 24px 64px rgba(0,0,0,0.25)' }}>
+            {deleteResult ? (
+              <>
+                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+                  <div style={{ fontSize: '48px', marginBottom: '12px' }}>✅</div>
+                  <h2 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: '800', color: '#2E3135' }}>Deletion Complete</h2>
+                  <p style={{ margin: 0, color: '#5C6E6D', fontSize: '14px' }}>{deleteResult.detail}</p>
+                </div>
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                  <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '12px', padding: '16px 24px', textAlign: 'center' }}>
+                    <div style={{ fontSize: '32px', fontWeight: '800', color: '#EF4444' }}>{deleteResult.deleted}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--mm-muted)' }}>Deleted</div>
+                  </div>
+                  <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '12px', padding: '16px 24px', textAlign: 'center' }}>
+                    <div style={{ fontSize: '14px', fontWeight: '700', color: '#10B981', fontFamily: 'monospace' }}>{deleteResult.kept}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--mm-muted)', marginTop: '4px' }}>Preserved</div>
+                  </div>
+                </div>
+                <button onClick={() => { setShowDeleteModal(false); setDeleteResult(null); }} className="btn-premium-primary" style={{ width: '100%', marginTop: '20px', padding: '12px' }}>Close & Upload New Students</button>
+              </>
+            ) : (
+              <>
+                <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+                  <div style={{ fontSize: '40px', marginBottom: '8px' }}>⚠️</div>
+                  <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: '800', color: '#DC2626' }}>Delete All Students?</h2>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#5C6E6D', lineHeight: 1.6 }}>
+                    This will permanently delete <strong>all student accounts</strong> except <code style={{ background: 'rgba(16,185,129,0.1)', color: '#059669', padding: '2px 6px', borderRadius: '4px' }}>953623243090</code>.<br/>
+                    Type <strong>DELETE ALL</strong> below to confirm.
+                  </p>
+                </div>
+                <input
+                  type="text"
+                  className="admin-input"
+                  placeholder='Type "DELETE ALL" to confirm'
+                  value={deleteConfirmText}
+                  onChange={e => setDeleteConfirmText(e.target.value)}
+                  style={{ width: '100%', marginBottom: '16px', textAlign: 'center', fontWeight: '700', fontSize: '14px', boxSizing: 'border-box' }}
+                />
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button onClick={() => { setShowDeleteModal(false); setDeleteConfirmText(''); }} className="btn-premium-secondary" style={{ flex: 1, padding: '10px' }}>Cancel</button>
+                  <button
+                    onClick={handleDeleteAll}
+                    disabled={deleteConfirmText !== 'DELETE ALL' || deleting}
+                    style={{ flex: 1, padding: '10px', borderRadius: 'var(--mm-radius-sm)', fontWeight: '700', fontSize: '14px', cursor: deleteConfirmText !== 'DELETE ALL' || deleting ? 'not-allowed' : 'pointer', background: deleteConfirmText === 'DELETE ALL' ? '#DC2626' : 'rgba(220,38,38,0.15)', color: deleteConfirmText === 'DELETE ALL' ? '#fff' : 'rgba(220,38,38,0.4)', border: 'none', transition: 'all 0.2s' }}
+                  >{deleting ? 'Deleting…' : '🗑 Delete All'}</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── PREVIEW MODAL ────────────────────────────────────────────── */}
+      {showPreview && preview && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 9000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '24px', overflowY: 'auto' }}>
+          <div style={{ background: 'var(--mm-surface)', borderRadius: '20px', width: '100%', maxWidth: '980px', boxShadow: '0 32px 80px rgba(0,0,0,0.3)', overflow: 'hidden', marginBottom: '24px' }}>
+
+            {/* Modal Header */}
+            <div style={{ background: 'linear-gradient(135deg, #18312F 0%, #1F4E3D 100%)', padding: '24px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: '#fff' }}>Upload Preview</h2>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'rgba(255,255,255,0.7)' }}>{file?.name} — Review before uploading</p>
+              </div>
+              <button onClick={() => setShowPreview(false)} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', width: '36px', height: '36px', borderRadius: '50%', cursor: 'pointer', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+            </div>
+
+            <div style={{ padding: '24px 28px' }}>
+
+              {/* Summary Cards */}
+              <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
+                <div style={{ flex: '0 0 auto', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '12px', padding: '16px 24px', textAlign: 'center', minWidth: '120px' }}>
+                  <div style={{ fontSize: '36px', fontWeight: '800', color: '#10B981' }}>{preview.total}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--mm-muted)', fontWeight: '600', marginTop: '2px' }}>Total Students</div>
+                </div>
+                {preview.errors?.length > 0 && (
+                  <div style={{ flex: '0 0 auto', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '12px', padding: '16px 24px', textAlign: 'center', minWidth: '120px' }}>
+                    <div style={{ fontSize: '36px', fontWeight: '800', color: '#EF4444' }}>{preview.errors.length}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--mm-muted)', fontWeight: '600', marginTop: '2px' }}>Parse Errors</div>
+                  </div>
+                )}
+              </div>
+
+              {/* Dept-wise Count */}
+              <div style={{ marginBottom: '24px' }}>
+                <h4 style={{ margin: '0 0 12px', fontSize: '13px', fontWeight: '800', color: 'var(--mm-ink)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Department Breakdown</h4>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  {Object.entries(preview.dept_counts).sort((a,b) => b[1]-a[1]).map(([dept, count]) => {
+                    const ds = deptStyle(dept);
+                    const pct = Math.round((count / preview.total) * 100);
+                    return (
+                      <div key={dept} style={{ background: ds.bg, border: `1px solid ${ds.border}`, borderRadius: '12px', padding: '12px 16px', minWidth: '100px', textAlign: 'center' }}>
+                        <div style={{ fontSize: '24px', fontWeight: '800', color: ds.color }}>{count}</div>
+                        <div style={{ fontSize: '11px', fontWeight: '800', color: ds.color, marginTop: '2px' }}>{dept}</div>
+                        <div style={{ fontSize: '10px', color: 'var(--mm-muted)', marginTop: '2px' }}>{pct}%</div>
+                        <div style={{ marginTop: '6px', height: '4px', borderRadius: '2px', background: 'rgba(0,0,0,0.08)' }}>
+                          <div style={{ height: '100%', width: `${pct}%`, background: ds.color, borderRadius: '2px', transition: 'width 0.3s' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Search + Table */}
+              <div style={{ marginBottom: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '12px' }}>
+                  <h4 style={{ margin: 0, fontSize: '13px', fontWeight: '800', color: 'var(--mm-ink)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    All Students ({filteredPreviewRows.length})
+                  </h4>
+                  <input
+                    type="text"
+                    className="admin-input"
+                    placeholder="Search register / name / dept..."
+                    value={previewSearch}
+                    onChange={e => setPreviewSearch(e.target.value)}
+                    style={{ minWidth: '240px', fontSize: '12px', padding: '7px 12px' }}
+                  />
+                </div>
+                <div style={{ maxHeight: '360px', overflowY: 'auto', borderRadius: '10px', border: '1px solid var(--mm-line)' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                    <thead style={{ position: 'sticky', top: 0, background: 'var(--mm-surface)', zIndex: 1 }}>
+                      <tr>
+                        {['#', 'Register No.', 'Name', 'Dept', 'Batch', 'Section', 'Gender', 'Mobile'].map(h => (
+                          <th key={h} style={{ padding: '9px 12px', textAlign: 'left', fontWeight: '700', color: 'var(--mm-muted)', borderBottom: '2px solid var(--mm-line)', whiteSpace: 'nowrap', fontSize: '11px' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredPreviewRows.slice(0, 500).map((r, idx) => {
+                        const ds = deptStyle(r.dept);
+                        return (
+                          <tr key={r.row} style={{ borderBottom: '1px solid var(--mm-line)', transition: 'background 0.1s' }}>
+                            <td style={{ padding: '7px 12px', color: 'var(--mm-muted)', fontSize: '11px' }}>{r.row}</td>
+                            <td style={{ padding: '7px 12px', fontFamily: 'monospace', fontWeight: '600', fontSize: '11px', color: 'var(--mm-ink)' }}>{r.regno}</td>
+                            <td style={{ padding: '7px 12px', fontWeight: '600', color: '#2E3135' }}>{r.name}</td>
+                            <td style={{ padding: '7px 12px' }}>
+                              <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontWeight: '700', background: ds.bg, color: ds.color, border: `1px solid ${ds.border}` }}>{r.dept}</span>
+                            </td>
+                            <td style={{ padding: '7px 12px', color: 'var(--mm-muted)' }}>{r.batch || '—'}</td>
+                            <td style={{ padding: '7px 12px', color: 'var(--mm-muted)' }}>{r.section || '—'}</td>
+                            <td style={{ padding: '7px 12px', color: 'var(--mm-muted)' }}>{r.gender || '—'}</td>
+                            <td style={{ padding: '7px 12px', color: 'var(--mm-muted)', fontFamily: 'monospace', fontSize: '11px' }}>{r.mobile_number || '—'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  {filteredPreviewRows.length > 500 && (
+                    <div style={{ padding: '10px', textAlign: 'center', color: 'var(--mm-muted)', fontSize: '12px', borderTop: '1px solid var(--mm-line)' }}>
+                      Showing 500 of {filteredPreviewRows.length} rows
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Parse errors */}
+              {preview.errors?.length > 0 && (
+                <div style={{ marginBottom: '16px', padding: '12px 16px', borderRadius: '10px', background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                  <p style={{ margin: '0 0 6px', fontWeight: '700', color: '#DC2626', fontSize: '12px' }}>⚠ {preview.errors.length} rows will be skipped (missing data or duplicates in file):</p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    {preview.errors.slice(0, 20).map(e => (
+                      <span key={e.row} style={{ fontSize: '10px', background: 'rgba(239,68,68,0.1)', color: '#DC2626', padding: '2px 8px', borderRadius: '4px', fontFamily: 'monospace' }}>Row {e.row}: {e.reason}</span>
+                    ))}
+                    {preview.errors.length > 20 && <span style={{ fontSize: '10px', color: 'var(--mm-muted)' }}>+{preview.errors.length - 20} more</span>}
+                  </div>
+                </div>
+              )}
+
+              {/* Force Update toggle + Actions */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '16px', borderTop: '1px solid var(--mm-line)' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', color: 'var(--mm-ink)', fontWeight: '600', userSelect: 'none' }}>
+                  <div onClick={() => setForceUpdate(f => !f)} style={{ width: '36px', height: '20px', borderRadius: '10px', background: forceUpdate ? 'var(--mm-brand)' : 'rgba(24, 49, 47, 0.15)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}>
+                    <div style={{ position: 'absolute', top: '3px', left: forceUpdate ? '18px' : '3px', width: '14px', height: '14px', borderRadius: '50%', background: '#fff', transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
+                  </div>
+                  Force Update <span style={{ fontSize: '11px', color: 'var(--mm-muted)', fontWeight: '400' }}>(update existing records)</span>
+                </label>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button onClick={() => setShowPreview(false)} className="btn-premium-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>Cancel</button>
+                  <button onClick={handleUpload} className="btn-premium-primary" style={{ padding: '10px 28px', fontSize: '14px', fontWeight: '800' }}>
+                    ✓ Confirm & Upload {preview.total} {uploadType === 'student' ? 'Students' : 'Staff'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── PAGE HEADER ─────────────────────────────────────────────── */}
+      <div className="admin-title-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <h1>Bulk {uploadType === 'student' ? 'Student' : 'Staff'} Upload</h1>
+          <p>Upload an Excel or CSV file to create multiple {uploadType === 'student' ? 'student' : 'staff'} accounts. Default password: <strong>123</strong>.</p>
+        </div>
+        {uploadType === 'student' && (
+          <button
+            type="button"
+            onClick={() => { setShowDeleteModal(true); setDeleteResult(null); setDeleteConfirmText(''); }}
+            style={{ padding: '10px 18px', borderRadius: 'var(--mm-radius-sm)', background: 'rgba(220,38,38,0.08)', color: '#DC2626', border: '1px solid rgba(220,38,38,0.25)', fontWeight: '700', fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            🗑 Delete All Students
+          </button>
+        )}
+      </div>
+
+      {/* Button toggle to switch between student and staff upload */}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+        <button
+          type="button"
+          onClick={() => { setUploadType('student'); setFile(null); setPreview(null); setResult(null); }}
+          style={{
+            padding: '8px 20px', fontSize: '13px', borderRadius: '8px', border: 'none', cursor: 'pointer',
+            fontWeight: '700',
+            background: uploadType === 'student' ? 'var(--mm-brand)' : 'rgba(24, 49, 47, 0.08)',
+            color: uploadType === 'student' ? '#fff' : 'var(--mm-ink)'
+          }}
+        >
+          Student Upload Mode
+        </button>
+        <button
+          type="button"
+          onClick={() => { setUploadType('staff'); setFile(null); setPreview(null); setResult(null); }}
+          style={{
+            padding: '8px 20px', fontSize: '13px', borderRadius: '8px', border: 'none', cursor: 'pointer',
+            fontWeight: '700',
+            background: uploadType === 'staff' ? 'var(--mm-brand)' : 'rgba(24, 49, 47, 0.08)',
+            color: uploadType === 'staff' ? '#fff' : 'var(--mm-ink)'
+          }}
+        >
+          Staff Upload Mode
+        </button>
       </div>
 
       {/* Format reference */}
       <div style={{ ...box, marginBottom: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
           <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: 'var(--mm-ink)' }}>
-            Required Excel Format
+            Required Excel/CSV Format for {uploadType === 'student' ? 'Students' : 'Staff'}
           </h3>
-          <button
-            type="button"
-            onClick={downloadTemplate}
-            className="btn-premium-secondary"
-            style={{ padding: '6px 14px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
-          >
+          <button type="button" onClick={downloadTemplate} className="btn-premium-secondary" style={{ padding: '6px 14px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
@@ -365,28 +679,37 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
             <thead>
-              <tr>
-                {['register_number*', 'name*', 'batch', 'section', 'title', 'personal_email', 'mobile_number', 'gender'].map(h => (
-                  <th key={h} style={{ padding: '8px 12px', background: 'rgba(16,185,129,0.1)', color: '#10B981', textAlign: 'left', border: '1px solid rgba(16,185,129,0.2)', whiteSpace: 'nowrap' }}>{h}</th>
-                ))}
-              </tr>
+              {uploadType === 'student' ? (
+                <tr>
+                  {['register_number*', 'name*', 'batch', 'section', 'title', 'personal_email', 'mobile_number', 'gender'].map(h => (
+                    <th key={h} style={{ padding: '8px 12px', background: 'rgba(16,185,129,0.1)', color: '#10B981', textAlign: 'left', border: '1px solid rgba(16,185,129,0.2)', whiteSpace: 'nowrap' }}>{h}</th>
+                  ))}
+                </tr>
+              ) : (
+                <tr>
+                  {['username*', 'name*', 'role*', 'department*'].map(h => (
+                    <th key={h} style={{ padding: '8px 12px', background: 'rgba(124,58,237,0.1)', color: '#7C3AED', textAlign: 'left', border: '1px solid rgba(124,58,237,0.2)', whiteSpace: 'nowrap' }}>{h}</th>
+                  ))}
+                </tr>
+              )}
             </thead>
             <tbody>
-              <tr>
-                {['953623243001', 'Arun Kumar', '23-27', 'A', 'Mr. Arun Kumar', 'arun@example.com', '9876543210', 'Male'].map((v, i) => (
-                  <td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>
-                ))}
-              </tr>
-              <tr>
-                {['953623243002', 'Priya Sharma', '23-27', 'B', 'Ms. Priya Sharma', 'priya@example.com', '9876543211', 'Female'].map((v, i) => (
-                  <td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>
-                ))}
-              </tr>
+              {uploadType === 'student' ? (
+                <>
+                  <tr>{['953623243001','Arun Kumar','23-27','A','Mr. Arun Kumar','arun@example.com','9876543210','Male'].map((v,i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
+                  <tr>{['953623243002','Priya Sharma','23-27','B','Ms. Priya Sharma','priya@example.com','9876543211','Female'].map((v,i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
+                </>
+              ) : (
+                <>
+                  <tr>{['hod_cse','Dr. Ramesh Kumar','HOD','CSE'].map((v,i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
+                  <tr>{['ja_ece','Mr. Vignesh','JA','ECE'].map((v,i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
+                </>
+              )}
             </tbody>
           </table>
         </div>
         <p style={{ margin: '10px 0 0', fontSize: '11px', color: 'var(--mm-muted)' }}>
-          * Required columns &nbsp;|&nbsp; Default password: <strong style={{ color: '#D97706' }}>123</strong> &nbsp;|&nbsp; Students will be prompted to set a new password on first login.
+          * Required columns &nbsp;|&nbsp; {uploadType === 'student' ? 'Dept auto-detected from register number' : 'Roles: HOD or JA'} &nbsp;|&nbsp; Default password: <strong style={{ color: '#D97706' }}>123</strong>
         </p>
       </div>
 
@@ -397,34 +720,21 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
           onClick={() => document.getElementById('bulk-file-input').click()}
-          style={{
-            border: `2px dashed ${dragOver ? 'var(--mm-brand)' : 'var(--mm-line-strong)'}`,
-            borderRadius: '10px',
-            padding: '36px 24px',
-            textAlign: 'center',
-            cursor: 'pointer',
-            background: dragOver ? 'var(--mm-brand-soft)' : 'var(--mm-canvas-soft)',
-            transition: 'all 0.2s',
-          }}
+          style={{ border: `2px dashed ${dragOver ? 'var(--mm-brand)' : file ? '#10B981' : 'var(--mm-line-strong)'}`, borderRadius: '10px', padding: '36px 24px', textAlign: 'center', cursor: 'pointer', background: dragOver ? 'var(--mm-brand-soft)' : file ? 'rgba(16,185,129,0.04)' : 'var(--mm-canvas-soft)', transition: 'all 0.2s' }}
         >
-          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--mm-faint)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '12px' }}>
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke={file ? '#10B981' : 'var(--mm-faint)'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '12px' }}>
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
-          <p style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: '600', color: 'var(--mm-ink)' }}>
-            {file ? file.name : 'Drag & drop your Excel or CSV file here'}
+          <p style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: '600', color: file ? '#10B981' : 'var(--mm-ink)' }}>
+            {file ? `✓ ${file.name}` : 'Drag & drop your Excel or CSV file here'}
           </p>
           <p style={{ margin: 0, fontSize: '12px', color: 'var(--mm-muted)' }}>
             {file ? `${(file.size / 1024).toFixed(1)} KB · Click to change` : 'or click to browse — .xlsx / .xls / .csv'}
           </p>
-          <input
-            id="bulk-file-input"
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            style={{ display: 'none' }}
-            onChange={e => handleFile(e.target.files[0])}
-          />
+          <input id="bulk-file-input" type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={e => handleFile(e.target.files[0])} />
         </div>
 
+        {/* Upload progress bar */}
         {uploading && (
           <div style={{ marginTop: '16px', background: 'var(--mm-canvas-soft)', padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--mm-line)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: 'var(--mm-ink)', fontWeight: '600', marginBottom: '6px' }}>
@@ -432,11 +742,10 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
               <strong>{uploadProgress}%</strong>
             </div>
             <div style={{ width: '100%', height: '8px', background: 'rgba(24, 49, 47, 0.08)', borderRadius: '4px', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${uploadProgress}%`, background: 'var(--mm-brand)', transition: 'width 0.15s ease-out' }}></div>
+              <div style={{ height: '100%', width: `${uploadProgress}%`, background: 'var(--mm-brand)', transition: 'width 0.15s ease-out' }} />
             </div>
           </div>
         )}
-
 
         {error && (
           <div style={{ marginTop: '12px', padding: '10px 14px', borderRadius: '8px', background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.3)', color: '#DC2626', fontSize: '13px' }}>
@@ -447,98 +756,94 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth }) => {
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
           <button
             type="button"
-            onClick={handleUpload}
-            disabled={uploading || !file}
-            style={{
-              padding: '10px 28px',
-              borderRadius: 'var(--mm-radius-sm)',
-              fontSize: '14px',
-              fontWeight: '700',
-              cursor: uploading || !file ? 'not-allowed' : 'pointer',
-              background: uploading || !file ? 'rgba(24, 49, 47, 0.06)' : 'var(--mm-brand)',
-              color: uploading || !file ? 'rgba(24, 49, 47, 0.35)' : '#fff',
-              border: '1px solid rgba(24, 49, 47, 0.08)',
-              transition: 'all 0.2s',
-            }}
+            onClick={handlePreview}
+            disabled={uploading || !file || previewing}
+            style={{ padding: '11px 32px', borderRadius: 'var(--mm-radius-sm)', fontSize: '14px', fontWeight: '700', cursor: uploading || !file || previewing ? 'not-allowed' : 'pointer', background: uploading || !file || previewing ? 'rgba(24, 49, 47, 0.06)' : 'var(--mm-brand)', color: uploading || !file || previewing ? 'rgba(24, 49, 47, 0.35)' : '#fff', border: '1px solid rgba(24, 49, 47, 0.08)', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
-            {uploading ? 'Uploading…' : 'Upload Students'}
+            {previewing ? (
+              <><span style={{ width: '14px', height: '14px', border: '2px solid rgba(24,49,47,0.3)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />Parsing file...</>
+            ) : (
+              <>👁 Preview & Upload</>
+            )}
           </button>
         </div>
       </div>
 
-
+      {/* Upload result */}
       {result && (
         <div style={box}>
+          <h3 style={{ margin: '0 0 16px', fontSize: '15px', fontWeight: '800', color: '#2E3135' }}>Upload Complete ✓</h3>
           <div style={{ display: 'flex', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: '120px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '10px', padding: '16px', textAlign: 'center' }}>
-              <div style={{ fontSize: '28px', fontWeight: '800', color: '#10B981' }}>{result.created}</div>
-              <div style={{ fontSize: '12px', color: 'var(--mm-muted)', marginTop: '4px' }}>Created</div>
-            </div>
+            {result.created > 0 && (
+              <div style={{ flex: 1, minWidth: '120px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '10px', padding: '16px', textAlign: 'center' }}>
+                <div style={{ fontSize: '28px', fontWeight: '800', color: '#10B981' }}>{result.created}</div>
+                <div style={{ fontSize: '12px', color: 'var(--mm-muted)', marginTop: '4px' }}>New Accounts</div>
+              </div>
+            )}
+            {result.updated > 0 && (
+              <div style={{ flex: 1, minWidth: '120px', background: 'rgba(14,165,233,0.08)', border: '1px solid rgba(14,165,233,0.2)', borderRadius: '10px', padding: '16px', textAlign: 'center' }}>
+                <div style={{ fontSize: '28px', fontWeight: '800', color: '#0EA5E9' }}>{result.updated}</div>
+                <div style={{ fontSize: '12px', color: 'var(--mm-muted)', marginTop: '4px' }}>Updated</div>
+              </div>
+            )}
             <div style={{ flex: 1, minWidth: '120px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: '10px', padding: '16px', textAlign: 'center' }}>
               <div style={{ fontSize: '28px', fontWeight: '800', color: '#D97706' }}>{result.skipped}</div>
               <div style={{ fontSize: '12px', color: 'var(--mm-muted)', marginTop: '4px' }}>Skipped</div>
             </div>
           </div>
-
           {result.created_records?.length > 0 && (
             <>
-              <h4 style={{ margin: '0 0 10px', fontSize: '13px', color: '#10B981', fontWeight: '700' }}>✓ Created ({result.created})</h4>
-              <div style={{ overflowX: 'auto', marginBottom: '20px' }}>
+              <h4 style={{ margin: '0 0 10px', fontSize: '13px', color: '#10B981', fontWeight: '700' }}>✓ Created/Updated ({result.created + (result.updated || 0)})</h4>
+              <div style={{ overflowX: 'auto', maxHeight: '320px', overflowY: 'auto', borderRadius: '8px', border: '1px solid var(--mm-line)' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                  <thead>
-                    <tr>
-                      {['Row', 'Register No.', 'Name', 'Batch', 'Section', 'Dept', 'Year', 'Active'].map(h => (
-                        <th key={h} style={{ padding: '8px 10px', background: 'rgba(16,185,129,0.08)', color: '#065F46', textAlign: 'left', border: '1px solid var(--mm-line)', whiteSpace: 'nowrap' }}>{h}</th>
-                      ))}
-                    </tr>
+                  <thead style={{ position: 'sticky', top: 0, background: 'var(--mm-surface)' }}>
+                    <tr>{['Row','Register No.','Name','Batch','Section','Dept','Year','Status'].map(h => (<th key={h} style={{ padding: '8px 10px', background: 'rgba(16,185,129,0.08)', color: '#065F46', textAlign: 'left', border: '1px solid var(--mm-line)', whiteSpace: 'nowrap' }}>{h}</th>))}</tr>
                   </thead>
                   <tbody>
-                    {result.created_records.map(r => (
-                      <tr key={r.row}>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>#{r.row}</td>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', fontFamily: 'monospace', fontSize: '11px', color: 'var(--mm-ink)' }}>{r.regno}</td>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)' }}>{r.name}</td>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>{r.batch || '—'}</td>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>{r.section || '—'}</td>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>{r.dept}</td>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>{r.year}</td>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)' }}>
-                          <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontWeight: '700', background: r.active ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.1)', color: r.active ? '#10B981' : '#EF4444' }}>
-                            {r.active ? 'Active' : 'Locked'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {result.created_records.map(r => {
+                      const ds = deptStyle(r.dept);
+                      return (
+                        <tr key={r.row}>
+                          <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>#{r.row}</td>
+                          <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', fontFamily: 'monospace', fontSize: '11px' }}>{r.regno}</td>
+                          <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', fontWeight: '600' }}>{r.name}</td>
+                          <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>{r.batch || '—'}</td>
+                          <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>{r.section || '—'}</td>
+                          <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)' }}><span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontWeight: '700', background: ds.bg, color: ds.color }}>{r.dept}</span></td>
+                          <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>{r.year}</td>
+                          <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)' }}>
+                            <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontWeight: '700', background: r.updated ? 'rgba(14,165,233,0.1)' : r.active ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.1)', color: r.updated ? '#0EA5E9' : r.active ? '#10B981' : '#EF4444' }}>
+                              {r.updated ? 'Updated' : r.active ? 'Active' : 'Locked'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </>
           )}
-
           {result.skipped_records?.length > 0 && (
-            <>
+            <div style={{ marginTop: '16px' }}>
               <h4 style={{ margin: '0 0 10px', fontSize: '13px', color: '#D97706', fontWeight: '700' }}>⚠ Skipped ({result.skipped})</h4>
-              <div style={{ overflowX: 'auto' }}>
+              <div style={{ maxHeight: '200px', overflowY: 'auto', borderRadius: '8px', border: '1px solid var(--mm-line)' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                  <thead>
-                    <tr>
-                      {['Row', 'Register No.', 'Reason'].map(h => (
-                        <th key={h} style={{ padding: '8px 10px', background: 'rgba(245,158,11,0.08)', color: '#92400E', textAlign: 'left', border: '1px solid var(--mm-line)' }}>{h}</th>
-                      ))}
-                    </tr>
+                  <thead style={{ position: 'sticky', top: 0, background: 'var(--mm-surface)' }}>
+                    <tr>{['Row','Register No.','Reason'].map(h => (<th key={h} style={{ padding: '8px 10px', background: 'rgba(245,158,11,0.08)', color: '#92400E', textAlign: 'left', border: '1px solid var(--mm-line)' }}>{h}</th>))}</tr>
                   </thead>
                   <tbody>
                     {result.skipped_records.map(r => (
                       <tr key={r.row}>
                         <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: 'var(--mm-muted)' }}>#{r.row}</td>
-                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', fontFamily: 'monospace', fontSize: '11px', color: 'var(--mm-ink)' }}>{r.regno}</td>
+                        <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', fontFamily: 'monospace', fontSize: '11px' }}>{r.regno}</td>
                         <td style={{ padding: '7px 10px', border: '1px solid var(--mm-line)', color: '#DC2626' }}>{r.reason}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </>
+            </div>
           )}
         </div>
       )}
@@ -758,35 +1063,38 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
   useEffect(() => { localStorage.setItem('admin_db_ai_topics', JSON.stringify(aiTopics)); }, [aiTopics]);
   useEffect(() => { localStorage.setItem('admin_db_resources_list', JSON.stringify(resourcesList)); }, [resourcesList]);
 
-  // Fetch Students from backend
+  // Fetch Students from backend (reads from accounts.StudentProfile — the authoritative
+  // source populated by the bulk upload endpoint)
   const fetchStudents = async () => {
     try {
-      const resStudents = await fetchWithAuth(`${API_BASE}/api/admin/students/`);
+      const resStudents = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/`);
       if (resStudents.ok) {
         const data = await resStudents.json();
-        const mappedStudents = data.map(s => {
-          const avg = Math.round(((s.resumeScore || 80) + (s.commScore || 80) + (s.interviewScore || 80)) / 3);
-          let statusStr = 'Needs Focus';
-          if (avg >= 85) statusStr = 'Ready';
-          else if (avg >= 75) statusStr = 'Near Ready';
-          return {
-            id: s.id || `stud-${s.register_number}`,
-            name: s.full_name || s.username || 'Student',
-            register: s.register_number || s.username || '',
-            dept: s.department || 'CSE',
-            year: s.graduation_year ? String(2028 - s.graduation_year) : '3',
-            section: s.section || 'A',
-            status: statusStr,
-            resumeScore: s.resumeScore || 80,
-            commScore: s.commScore || 80,
-            interviewScore: s.interviewScore || 80,
-            suspended: !s.is_active,
-            password: 'password123',
-            cgpa: s.cgpa || 8.5,
-            xp: s.xp || 0,
-            streak: s.streak || 0
-          };
-        });
+        const mappedStudents = data.map(s => ({
+          id: s.id,
+          name: s.full_name || s.username || 'Student',
+          register: s.register_number || '',
+          dept: s.department || '—',
+          batch: s.batch || '—',
+          section: s.section || '—',
+          gender: s.gender || '—',
+          mobile: s.mobile_number || '—',
+          email: s.personal_email || '—',
+          graduation_year: s.graduation_year || '—',
+          cgpa: s.cgpa || 0,
+          xp: s.xp || 0,
+          streak: s.streak || 0,
+          must_change_password: s.must_change_password,
+          suspended: !s.is_active,
+          created_at: s.created_at || '—',
+          // Keep these so other parts of the dashboard still work
+          year: s.graduation_year ? String(Math.max(1, Math.min(4, new Date().getFullYear() - (s.graduation_year - 4) + 1))) : '—',
+          status: s.is_active ? 'Active' : 'Suspended',
+          resumeScore: 0,
+          commScore: 0,
+          interviewScore: 0,
+          password: '123',
+        }));
         setStudents(mappedStudents);
       }
     } catch (e) {
@@ -794,9 +1102,29 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
     }
   };
 
+  const fetchStaff = async () => {
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/`);
+      if (res.ok) {
+        const data = await res.json();
+        setStaff(data.map(item => ({
+          id: item.id,
+          username: item.username,
+          name: item.full_name,
+          role: item.role_type,
+          dept: item.department,
+          suspended: !item.is_active,
+        })));
+      }
+    } catch (e) {
+      console.error('Failed to fetch staff:', e);
+    }
+  };
+
   // Called after a successful bulk upload — refresh student list and navigate to Students tab
   const onUploadSuccess = () => {
     fetchStudents();
+    fetchStaff();
     if (onNavigate) onNavigate('students');
   };
 
@@ -805,8 +1133,9 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // 1. Fetch Students
+        // 1. Fetch Students & Staff
         await fetchStudents();
+        await fetchStaff();
 
         // 2. Fetch Interview Questions
         const resQuestions = await fetchWithAuth(`${API_BASE}/api/admin/interview-questions/`);
@@ -870,12 +1199,19 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
   const [filterStatus, setFilterStatus] = useState('All');
   const [filterMinScore, setFilterMinScore] = useState(0);
 
+  // Multi-select for Students tab
+  const [selectedStudents, setSelectedStudents] = useState([]);
+  const [selectedStaff, setSelectedStaff] = useState([]);
+  const [staff, setStaff] = useState([]);
+  const [studentOrStaffTab, setStudentOrStaffTab] = useState('students'); // 'students' or 'staff'
+
+
   // Pagination for Student Management
   const [currentPage, setCurrentPage] = useState(1);
   const [entriesPerPage, setEntriesPerPage] = useState(25);
 
   // Dropdown constants
-  const DEPT_OPTIONS = ['AI&ML', 'CSE', 'IT', 'ECE', 'EEE', 'AI&DS'];
+  const DEPT_OPTIONS = ['AI&ML', 'CSE', 'IT', 'ECE', 'EEE', 'AD', 'CSBS', 'CIVIL', 'MECH'];
   const YEAR_OPTIONS = [{ value: '1', label: 'I Year' }, { value: '2', label: 'II Year' }, { value: '3', label: 'III Year' }, { value: '4', label: 'IV Year' }];
   const SECTION_OPTIONS = ['A', 'B', 'C', 'D', 'E'];
   const TEMPLATE_CATEGORIES = ['Tech/Software', 'Business/Consulting', 'Creative/Design', 'Academic/Research'];
@@ -951,29 +1287,73 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
   };
 
   // Submit operations
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    const uniqueId = activeItem ? activeItem.id : `id-${Date.now()}`;
-    const newRecord = { ...formData, id: uniqueId };
+    const uniqueId = activeItem ? activeItem.id : null;
+    const newRecord = { ...formData };
 
     if (modalType.startsWith('add_') || modalType.startsWith('edit_')) {
       const mode = activeItem ? 'edit' : 'add';
       
       // Select appropriate state updater
       if (modalType.includes('student')) {
-        const studentRecord = {
-          status: 'Ready',
-          resumeScore: 0,
-          commScore: 0,
-          interviewScore: 0,
-          cgpa: 0,
-          xp: 0,
-          streak: 0,
-          ...newRecord
-        };
-        if (!studentRecord.status) studentRecord.status = 'Ready';
-        if (mode === 'add') setStudents([...students, { ...studentRecord, suspended: false }]);
-        else setStudents(students.map(s => s.id === uniqueId ? { ...s, ...studentRecord } : s));
+        try {
+          const payload = {
+            id: uniqueId,
+            register_number: formData.register,
+            full_name: formData.name,
+            department: formData.dept,
+            batch: formData.batch || '23-27',
+            section: formData.section || 'A',
+            personal_email: formData.personal_email || '',
+            mobile_number: formData.mobile || '',
+            gender: formData.gender || 'Male',
+            cgpa: formData.cgpa || 0.0,
+            xp: formData.xp || 0
+          };
+          const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            alert(mode === 'add' ? 'Student created successfully!' : 'Student updated successfully!');
+            fetchStudents();
+            handleCloseModal();
+          } else {
+            const data = await res.json();
+            alert(data.detail || 'Failed to save student profile.');
+          }
+        } catch {
+          alert('Network error.');
+        }
+        return;
+      } else if (modalType.includes('staff')) {
+        try {
+          const payload = {
+            id: uniqueId,
+            username: formData.username,
+            full_name: formData.name,
+            role_type: formData.role || 'JA',
+            department: formData.dept
+          };
+          const res = await fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            alert(mode === 'add' ? 'Staff created successfully!' : 'Staff updated successfully!');
+            fetchStaff();
+            handleCloseModal();
+          } else {
+            const data = await res.json();
+            alert(data.detail || 'Failed to save staff profile.');
+          }
+        } catch {
+          alert('Network error.');
+        }
+        return;
       } else if (modalType.includes('template')) {
         const templateRecord = {
           layout: 'single-column',
@@ -1016,28 +1396,97 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
     handleCloseModal();
   };
 
-  const handleDeleteRecord = (listName, id) => {
+  const handleDeleteRecord = async (listName, id) => {
     if (!window.confirm('Are you sure you want to delete this record?')) return;
-    if (listName === 'students') setStudents(students.filter(s => s.id !== id));
-    else if (listName === 'resume_templates') setResumeTemplates(resumeTemplates.filter(t => t.id !== id));
-    else if (listName === 'ats_rules') setAtsRules(atsRules.filter(r => r.id !== id));
-    else if (listName === 'daily_challenges') setDailyChallenges(dailyChallenges.filter(c => c.id !== id));
-    else if (listName === 'reading_passages') setReadingPassages(readingPassages.filter(p => p.id !== id));
-    else if (listName === 'vocab_words') setVocabWords(vocabWords.filter(v => v.id !== id));
-    else if (listName === 'interview_questions') setInterviewQuestions(interviewQuestions.filter(q => q.id !== id));
-    else if (listName === 'roadmaps') setRoadmaps(roadmaps.filter(r => r.id !== id));
-    else if (listName === 'ai_topics') setAiTopics(aiTopics.filter(t => t.id !== id));
-    else if (listName === 'resources_list') setResourcesList(resourcesList.filter(r => r.id !== id));
+    try {
+      if (listName === 'students') {
+        const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/bulk-action/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: [id], action: 'delete' }),
+        });
+        if (res.ok) {
+          setStudents(students.filter(s => s.id !== id));
+          if (selectedStudents.includes(id)) {
+            setSelectedStudents(selectedStudents.filter(x => x !== id));
+          }
+        } else {
+          const data = await res.json();
+          alert(data.detail || 'Delete failed.');
+        }
+      } else {
+        // Fallback generic delete for other admin items
+        let endpoint = '';
+        if (listName === 'resume_templates') endpoint = `resume-templates/${id}/`;
+        else if (listName === 'ats_rules') endpoint = `ats-rules/${id}/`;
+        else if (listName === 'daily_challenges') endpoint = `daily-challenges/${id}/`;
+        else if (listName === 'reading_passages') endpoint = `reading-passages/${id}/`;
+        else if (listName === 'vocab_words') endpoint = `vocabulary-lists/${id}/`;
+        else if (listName === 'interview_questions') endpoint = `interview-questions/${id}/`;
+        else if (listName === 'roadmaps') endpoint = `roadmap-templates/${id}/`;
+        else if (listName === 'ai_topics') endpoint = `ai-content-items/${id}/`;
+        else if (listName === 'resources_list') endpoint = `resource-items/${id}/`;
+
+        if (endpoint) {
+          const res = await fetchWithAuth(`${API_BASE}/api/admin/${endpoint}`, { method: 'DELETE' });
+          if (res.ok) {
+            if (listName === 'resume_templates') setResumeTemplates(resumeTemplates.filter(t => t.id !== id));
+            else if (listName === 'ats_rules') setAtsRules(atsRules.filter(r => r.id !== id));
+            else if (listName === 'daily_challenges') setDailyChallenges(dailyChallenges.filter(c => c.id !== id));
+            else if (listName === 'reading_passages') setReadingPassages(readingPassages.filter(p => p.id !== id));
+            else if (listName === 'vocab_words') setVocabWords(vocabWords.filter(v => v.id !== id));
+            else if (listName === 'interview_questions') setInterviewQuestions(interviewQuestions.filter(q => q.id !== id));
+            else if (listName === 'roadmaps') setRoadmaps(roadmaps.filter(r => r.id !== id));
+            else if (listName === 'ai_topics') setAiTopics(aiTopics.filter(t => t.id !== id));
+            else if (listName === 'resources_list') setResourcesList(resourcesList.filter(r => r.id !== id));
+          } else {
+            alert('Delete failed.');
+          }
+        }
+      }
+    } catch {
+      alert('Network error during deletion.');
+    }
   };
 
-  const handleToggleSuspend = (id) => {
-    setStudents(students.map(s => s.id === id ? { ...s, suspended: !s.suspended } : s));
+  const handleToggleSuspend = async (id) => {
+    const student = students.find(s => s.id === id);
+    if (!student) return;
+    const nextSuspended = !student.suspended;
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/bulk-action/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [id], action: nextSuspended ? 'suspend' : 'reactivate' }),
+      });
+      if (res.ok) {
+        setStudents(students.map(s => s.id === id ? { ...s, suspended: nextSuspended } : s));
+      } else {
+        const data = await res.json();
+        alert(data.detail || 'Action failed.');
+      }
+    } catch {
+      alert('Network error.');
+    }
   };
 
-  const handleResetPassword = (id, newPass) => {
-    setStudents(students.map(s => s.id === id ? { ...s, password: newPass } : s));
-    alert('Student password updated successfully!');
-    handleCloseModal();
+  const handleResetPassword = async (id, newPass) => {
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/bulk-action/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [id], action: 'reset_password', password: newPass }),
+      });
+      if (res.ok) {
+        alert('Student password updated successfully!');
+        handleCloseModal();
+      } else {
+        const data = await res.json();
+        alert(data.detail || 'Password reset failed.');
+      }
+    } catch {
+      alert('Network error.');
+    }
   };
 
   return (
@@ -1546,7 +1995,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
 
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '18px', marginTop: '16px', paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
-                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#FBBF24', display: 'inline-block' }} /> Current day
+                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#FBBF24', display: 'inline-block' }} /> Current day
                   </span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
                     <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: 'rgba(255,255,255,0.4)', display: 'inline-block' }} /> Done
@@ -1564,174 +2013,703 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
 
       {/* ── 2. STUDENT MANAGEMENT ── */}
       {currentTab === 'students' && (() => {
-        const filteredStudents = students.filter(s => {
-          const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.register.includes(searchQuery);
-          const matchesDept = filterDept === 'All' ? true : s.dept === filterDept;
-          const matchesYear = filterYear === 'All' ? true : s.year === filterYear;
-          const matchesStatus = filterStatus === 'All' ? true : s.status === filterStatus;
-          const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
-          const matchesScore = avg >= filterMinScore;
-          return matchesSearch && matchesDept && matchesYear && matchesStatus && matchesScore;
-        });
-        const totalPages = Math.ceil(filteredStudents.length / entriesPerPage) || 1;
-        const validCurrentPage = Math.min(currentPage, totalPages);
-        const startIndex = (validCurrentPage - 1) * entriesPerPage;
-        const paginatedStudents = filteredStudents.slice(startIndex, startIndex + entriesPerPage);
+        if (studentOrStaffTab === 'students') {
+          const filteredStudents = students.filter(s => {
+            const name = (s.name || '').toLowerCase();
+            const register = (s.register || '').toLowerCase();
+            const mobile = (s.mobile || '').toLowerCase();
+            const q = searchQuery.toLowerCase();
+            const matchesSearch = !q || name.includes(q) || register.includes(q) || mobile.includes(q);
+            const matchesDept = filterDept === 'All' ? true : s.dept === filterDept;
+            const matchesStatus = filterStatus === 'All' ? true : (filterStatus === 'Active' ? !s.suspended : s.suspended);
+            return matchesSearch && matchesDept && matchesStatus;
+          });
+          const totalPages = Math.ceil(filteredStudents.length / entriesPerPage) || 1;
+          const validCurrentPage = Math.min(currentPage, totalPages);
+          const startIndex = (validCurrentPage - 1) * entriesPerPage;
+          const paginatedStudents = filteredStudents.slice(startIndex, startIndex + entriesPerPage);
 
-        return (
-        <div>
-          <div className="admin-title-row">
-            <h1>Student Management</h1>
-            <p>Administer enrolled students, credentials, status flags, and placement scores.</p>
-          </div>
+          const pageIds = paginatedStudents.map(s => s.id);
+          const allPageSelected = pageIds.length > 0 && pageIds.every(id => selectedStudents.includes(id));
+          const someSelected = selectedStudents.length > 0;
 
-          <div className="admin-controls-card">
-            <div className="filters-flex-row">
-              <input 
-                type="text" 
-                placeholder="Search name or register no..." 
-                className="admin-input" 
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                style={{ minWidth: '220px' }}
-              />
+          const toggleOne = (id, checked) =>
+            setSelectedStudents(prev => checked ? [...prev, id] : prev.filter(x => x !== id));
 
-              <select className="admin-input" value={filterDept} onChange={e => setFilterDept(e.target.value)}>
-                <option value="All">All Departments</option>
-                <option value="AI&ML">AI&ML</option>
-                <option value="CSE">CSE</option>
-                <option value="AI&DS">AI&DS</option>
-                <option value="IT">IT</option>
-                <option value="ECE">ECE</option>
-                <option value="EEE">EEE</option>
-              </select>
+          const togglePage = (checked) =>
+            setSelectedStudents(prev => checked
+              ? [...new Set([...prev, ...pageIds])]
+              : prev.filter(id => !pageIds.includes(id)));
 
-              <select className="admin-input" value={filterYear} onChange={e => setFilterYear(e.target.value)}>
-                <option value="All">All Years</option>
-                <option value="2">2nd Year</option>
-                <option value="3">3rd Year</option>
-                <option value="4">4th Year</option>
-              </select>
+          const clearSelection = () => setSelectedStudents([]);
 
-              <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
-                <option value="All">All Statuses</option>
-                <option value="Ready">Placement Ready</option>
-                <option value="Near Ready">Near Ready</option>
-                <option value="Needs Focus">Needs Focus</option>
-              </select>
+          const bulkSuspend = async () => {
+            const anyActive = selectedStudents.some(id => !students.find(s => s.id === id)?.suspended);
+            const act = anyActive ? 'suspend' : 'reactivate';
+            try {
+              const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/bulk-action/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: selectedStudents, action: act }),
+              });
+              if (res.ok) {
+                setStudents(prev => prev.map(s =>
+                  selectedStudents.includes(s.id) ? { ...s, suspended: anyActive } : s
+                ));
+                clearSelection();
+              } else {
+                const data = await res.json();
+                alert(data.detail || 'Bulk suspension failed.');
+              }
+            } catch {
+              alert('Network error.');
+            }
+          };
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: '#5C6E6D' }}>
-                <span>Min Placement Score:</span>
-                <input 
-                  type="number" 
-                  min="0" max="100" 
-                  className="admin-input" 
-                  style={{ width: '60px' }}
-                  value={filterMinScore}
-                  onChange={e => setFilterMinScore(Number(e.target.value))}
-                />
-              </div>
+          const bulkResetPwd = async () => {
+            const names = students.filter(s => selectedStudents.includes(s.id)).map(s => s.name).join(', ');
+            if (window.confirm(`Reset password to "123" for ${selectedStudents.length} student(s)?\n${names}`)) {
+              try {
+                const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/bulk-action/`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ids: selectedStudents, action: 'reset_password', password: '123' }),
+                });
+                if (res.ok) {
+                  alert('Passwords reset successfully!');
+                  clearSelection();
+                } else {
+                  const data = await res.json();
+                  alert(data.detail || 'Password reset failed.');
+                }
+              } catch {
+                alert('Network error.');
+              }
+            }
+          };
 
-              <button className="btn-premium-primary" style={{ marginLeft: 'auto' }} onClick={() => handleOpenAddModal('add_student')}>
-                + Add Student
+          const bulkDelete = async () => {
+            const names = students.filter(s => selectedStudents.includes(s.id)).map(s => s.name).join(', ');
+            if (window.confirm(`Permanently delete ${selectedStudents.length} student(s)?\n${names}`)) {
+              try {
+                const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/bulk-action/`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ids: selectedStudents, action: 'delete' }),
+                });
+                if (res.ok) {
+                  setStudents(prev => prev.filter(s => !selectedStudents.includes(s.id)));
+                  clearSelection();
+                } else {
+                  const data = await res.json();
+                  alert(data.detail || 'Deletion failed.');
+                }
+              } catch {
+                alert('Network error.');
+              }
+            }
+          };
+
+          const anyActive = selectedStudents.some(id => !students.find(s => s.id === id)?.suspended);
+
+          return (
+          <div>
+            <div className="admin-title-row">
+              <h1>Student & Staff Management</h1>
+              <p>Administer enrolled students and faculty staff members, status flags, and configurations.</p>
+            </div>
+
+            {/* Sub-tabs header */}
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid var(--mm-line)' }}>
+              <button
+                onClick={() => { setStudentOrStaffTab('students'); clearSelection(); }}
+                style={{
+                  padding: '10px 20px', border: 'none', background: 'none',
+                  fontWeight: '800', fontSize: '14px', cursor: 'pointer',
+                  borderBottom: studentOrStaffTab === 'students' ? '3px solid var(--mm-brand)' : 'none',
+                  color: studentOrStaffTab === 'students' ? 'var(--mm-brand)' : 'var(--mm-muted)'
+                }}
+              >
+                Students List
+              </button>
+              <button
+                onClick={() => { setStudentOrStaffTab('staff'); clearSelection(); }}
+                style={{
+                  padding: '10px 20px', border: 'none', background: 'none',
+                  fontWeight: '800', fontSize: '14px', cursor: 'pointer',
+                  borderBottom: studentOrStaffTab === 'staff' ? '3px solid var(--mm-brand)' : 'none',
+                  color: studentOrStaffTab === 'staff' ? 'var(--mm-brand)' : 'var(--mm-muted)'
+                }}
+              >
+                Staff List (HOD & JA)
               </button>
             </div>
-          </div>
 
-          <div className="table-card">
-            <div className="admin-table-wrapper">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Register Number</th>
-                    <th>Name</th>
-                    <th>Dept & Year</th>
-                    <th>Status</th>
-                    <th>Resume</th>
-                    <th>Comm</th>
-                    <th>Interview</th>
-                    <th>Avg Score</th>
-                    <th style={{ textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedStudents.map(s => {
-                    const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
-                    return (
-                      <tr key={s.id} style={{ opacity: s.suspended ? 0.5 : 1 }}>
-                        <td style={{ fontFamily: 'monospace', fontWeight: '600' }}>{s.register}</td>
-                        <td style={{ fontWeight: '700', color: '#2E3135', display: 'flex', alignItems: 'center', gap: '6px' }}>{s.name} {s.suspended && <span style={{ fontSize: '11px', background: 'rgba(239,68,68,0.1)', color: '#EF4444', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>Suspended</span>}</td>
-                        <td>{s.dept} - Y{s.year}{s.section}</td>
-                        <td>
-                          <span className={`status-badge ${s.status === 'Ready' ? 'ready' : s.status === 'Near Ready' ? 'near' : 'focus'}`}>
-                            {s.status}
-                          </span>
-                        </td>
-                        <td style={{ fontWeight: '600' }}>{s.resumeScore}%</td>
-                        <td style={{ fontWeight: '600' }}>{s.commScore}%</td>
-                        <td style={{ fontWeight: '600' }}>{s.interviewScore}%</td>
-                        <td style={{ fontWeight: '700', color: '#2E3135' }}>{avg}%</td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button className="btn-action" onClick={() => { setReportFilter('all'); handleOpenEditModal('view_student_report', s); }} title="View Analysis Report" style={{ color: '#7C3AED' }}><Icon name="chart" size={14} color="#7C3AED" /></button>
-                          <button className="btn-action" onClick={() => handleOpenEditModal('view_profile', s)} title="View Profile"><Icon name="eye" size={14} color="#0369A1" /></button>
-                          <button className="btn-action" onClick={() => handleOpenEditModal('edit_student', s)} title="Edit Student"><Icon name="pencil" size={14} color="#D97706" /></button>
-                          <button className="btn-action" onClick={() => handleOpenEditModal('reset_pwd', s)} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>
-                          <button className="btn-action" onClick={() => onSwitchUser && onSwitchUser(s.register)} title="Log in as Student" style={{ color: '#10B981' }}>
-                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ display: 'inline-block', verticalAlign: 'middle' }}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                          </button>
-                          <button className="btn-action" onClick={() => handleToggleSuspend(s.id)} title={s.suspended ? 'Unsuspend' : 'Suspend'}>
-                            <Icon name={s.suspended ? 'play' : 'pause'} size={14} color={s.suspended ? '#10B981' : '#F59E0B'} />
-                          </button>
-                          <button className="btn-action" onClick={() => handleDeleteRecord('students', s.id)} title="Delete"><Icon name="trash" size={14} color="#EF4444" /></button>
+            {/* ─ Bulk Action Bar ─ */}
+            {someSelected && (
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
+                padding: '10px 16px', marginBottom: '12px',
+                background: 'linear-gradient(135deg, #18312F 0%, #1F4E3D 100%)',
+                borderRadius: '12px', boxShadow: '0 4px 16px rgba(24,49,47,0.18)',
+              }}>
+                <span style={{ fontSize: '13px', fontWeight: '700', color: '#fff', marginRight: '4px' }}>
+                  {selectedStudents.length} selected
+                </span>
+                <button
+                  onClick={bulkSuspend}
+                  style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(245,158,11,0.4)', background: 'rgba(245,158,11,0.15)', color: '#FCD34D', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  {anyActive ? 'Suspend Selected' : 'Activate Selected'}
+                </button>
+                <button
+                  onClick={bulkResetPwd}
+                  style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.15)', color: '#A5B4FC', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  Reset Password
+                </button>
+                <button
+                  onClick={bulkDelete}
+                  style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.15)', color: '#FCA5A5', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                  Delete Selected
+                </button>
+                <div style={{ marginLeft: 'auto' }}>
+                  <button onClick={clearSelection} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: 'rgba(255,255,255,0.7)' }}>
+                    ✕ Clear
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="admin-controls-card">
+              <div className="filters-flex-row">
+                <input
+                  type="text"
+                  placeholder="Search name, register no, mobile..."
+                  className="admin-input"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  style={{ minWidth: '260px' }}
+                />
+
+                <select className="admin-input" value={filterDept} onChange={e => setFilterDept(e.target.value)}>
+                  <option value="All">All Departments</option>
+                  <option value="AI&ML">AI&ML</option>
+                  <option value="AD">AD</option>
+                  <option value="CSBS">CSBS</option>
+                  <option value="CSE">CSE</option>
+                  <option value="IT">IT</option>
+                  <option value="ECE">ECE</option>
+                  <option value="EEE">EEE</option>
+                  <option value="CIVIL">CIVIL</option>
+                  <option value="MECH">MECH</option>
+                </select>
+
+                <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                  <option value="All">All Statuses</option>
+                  <option value="Active">Active</option>
+                  <option value="Suspended">Suspended</option>
+                </select>
+
+                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '600' }}>{filteredStudents.length} students</span>
+                  <button className="btn-premium-primary" onClick={() => fetchStudents()} style={{ padding: '8px 16px', fontSize: '12px' }}>
+                    ↻ Refresh
+                  </button>
+                  <button className="btn-premium-primary" onClick={() => handleOpenAddModal('add_student')}>
+                    + Add Student
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* ── TABLE ── */}
+            <div className="table-card">
+              <div className="admin-table-wrapper">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '36px', padding: '10px 8px 10px 14px' }}>
+                        <input
+                          type="checkbox"
+                          checked={allPageSelected}
+                          ref={el => { if (el) el.indeterminate = someSelected && !allPageSelected; }}
+                          onChange={e => togglePage(e.target.checked)}
+                          style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
+                        />
+                      </th>
+                      <th>#</th>
+                      <th>Register Number</th>
+                      <th>Name</th>
+                      <th>Dept</th>
+                      <th>Batch</th>
+                      <th>Section</th>
+                      <th>Gender</th>
+                      <th>Mobile</th>
+                      <th>Account Status</th>
+                      <th>XP</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedStudents.length === 0 ? (
+                      <tr>
+                        <td colSpan="12" style={{ textAlign: 'center', padding: '48px 0', color: '#5C6E6D', fontSize: '14px' }}>
+                          No students found.
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination Controls */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '0 8px' }}>
-              <div style={{ fontSize: '13px', color: '#5C6E6D' }}>
-                Show 
-                <select 
-                  value={entriesPerPage} 
-                  onChange={e => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }}
-                  style={{ margin: '0 8px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(46, 49, 53, 0.15)', outline: 'none', background: '#FFFFFF', color: '#2E3135', fontWeight: '600' }}
-                >
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-                entries
+                    ) : paginatedStudents.map((s, idx) => {
+                      const isSelected = selectedStudents.includes(s.id);
+                      return (
+                        <tr
+                          key={s.id}
+                          style={{
+                            opacity: s.suspended ? 0.65 : 1,
+                            background: isSelected ? 'rgba(16,185,129,0.05)' : undefined,
+                            transition: 'background 0.15s',
+                          }}
+                        >
+                          <td style={{ padding: '8px 8px 8px 14px' }}>
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={e => toggleOne(s.id, e.target.checked)}
+                              style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
+                            />
+                          </td>
+                          <td style={{ color: 'var(--mm-muted)', fontSize: '12px' }}>{startIndex + idx + 1}</td>
+                          <td style={{ fontFamily: 'monospace', fontWeight: '600', fontSize: '12px' }}>{s.register}</td>
+                          <td style={{ fontWeight: '700', color: '#2E3135' }}>
+                            {s.name}
+                            {s.must_change_password && (
+                              <span title="Must change password" style={{ marginLeft: '6px', fontSize: '10px', background: 'rgba(245,158,11,0.12)', color: '#D97706', padding: '1px 6px', borderRadius: '4px', fontWeight: '700', verticalAlign: 'middle' }}>⚠ First Login</span>
+                            )}
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '11px', fontWeight: '700', background: 'rgba(14,165,233,0.08)', color: '#0369A1', padding: '2px 8px', borderRadius: '20px' }}>
+                              {s.dept}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.batch}</td>
+                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.section}</td>
+                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.gender}</td>
+                          <td style={{ fontSize: '12px', color: '#5C6E6D', fontFamily: 'monospace' }}>{s.mobile}</td>
+                          <td>
+                            <span style={{
+                              fontSize: '11px', fontWeight: '700', padding: '2px 10px', borderRadius: '20px',
+                              background: s.suspended ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
+                              color: s.suspended ? '#EF4444' : '#10B981',
+                              border: `1px solid ${s.suspended ? 'rgba(239,68,68,0.25)' : 'rgba(16,185,129,0.25)'}`,
+                            }}>
+                              {s.suspended ? 'Suspended' : 'Active'}
+                            </span>
+                          </td>
+                          <td style={{ fontWeight: '700', fontSize: '12px' }}>{s.xp} XP</td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <button className="btn-action" onClick={() => {
+                              const formattedItem = {
+                                ...s,
+                                register: s.register,
+                                name: s.name,
+                                dept: s.dept,
+                              };
+                              handleOpenEditModal('edit_student', formattedItem);
+                            }} title="Edit Details"><Icon name="pencil" size={14} color="#3B82F6" /></button>
+                            <button className="btn-action" onClick={() => handleOpenEditModal('reset_pwd', s)} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>
+                            <button className="btn-action" onClick={() => onSwitchUser && onSwitchUser(s.register)} title="Log in as Student">
+                              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#10B981" strokeWidth="2.5" style={{ display: 'inline-block', verticalAlign: 'middle' }}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                            </button>
+                            <button className="btn-action" onClick={() => handleToggleSuspend(s.id)} title={s.suspended ? 'Unsuspend' : 'Suspend'}>
+                              <Icon name={s.suspended ? 'play' : 'pause'} size={14} color={s.suspended ? '#10B981' : '#F59E0B'} />
+                            </button>
+                            <button className="btn-action" onClick={() => handleDeleteRecord('students', s.id)} title="Delete">
+                              <Icon name="trash" size={14} color="#EF4444" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button 
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={validCurrentPage === 1}
-                  className="btn-premium-secondary"
-                  style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === 1 ? 0.5 : 1 }}
-                >
-                  Previous
-                </button>
-                <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', padding: '0 8px', color: '#2E3135' }}>
-                  Page {validCurrentPage} of {totalPages}
-                </span>
-                <button 
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={validCurrentPage === totalPages}
-                  className="btn-premium-secondary"
-                  style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === totalPages ? 0.5 : 1 }}
-                >
-                  Next
-                </button>
+
+              {/* Pagination Controls */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '0 8px' }}>
+                <div style={{ fontSize: '13px', color: '#5C6E6D', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  Show
+                  <select
+                    value={entriesPerPage}
+                    onChange={e => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }}
+                    style={{ margin: '0 6px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(46, 49, 53, 0.15)', outline: 'none', background: '#FFFFFF', color: '#2E3135', fontWeight: '600' }}
+                  >
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                  entries
+                  {someSelected && (
+                    <span style={{ marginLeft: '12px', fontWeight: '700', color: 'var(--mm-brand)' }}>
+                      · {selectedStudents.length} selected
+                    </span>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={validCurrentPage === 1}
+                    className="btn-premium-secondary"
+                    style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === 1 ? 0.5 : 1 }}
+                  >
+                    Previous
+                  </button>
+                  <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', padding: '0 8px', color: '#2E3135' }}>
+                    Page {validCurrentPage} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={validCurrentPage === totalPages}
+                    className="btn-premium-secondary"
+                    style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === totalPages ? 0.5 : 1 }}
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-        );
+          );
+        } else {
+          // ── STAFF LIST TAB Rendering ──
+          const filteredStaff = staff.filter(st => {
+            const name = (st.name || '').toLowerCase();
+            const uname = (st.username || '').toLowerCase();
+            const dept = (st.dept || '').toLowerCase();
+            const q = searchQuery.toLowerCase();
+            const matchesSearch = !q || name.includes(q) || uname.includes(q) || dept.includes(q);
+            const matchesDept = filterDept === 'All' ? true : st.dept === filterDept;
+            const matchesStatus = filterStatus === 'All' ? true : (filterStatus === 'Active' ? !st.suspended : st.suspended);
+            return matchesSearch && matchesDept && matchesStatus;
+          });
+
+          const totalPages = Math.ceil(filteredStaff.length / entriesPerPage) || 1;
+          const validCurrentPage = Math.min(currentPage, totalPages);
+          const startIndex = (validCurrentPage - 1) * entriesPerPage;
+          const paginatedStaff = filteredStaff.slice(startIndex, startIndex + entriesPerPage);
+
+          const pageIds = paginatedStaff.map(st => st.id);
+          const allPageSelected = pageIds.length > 0 && pageIds.every(id => selectedStaff.includes(id));
+          const someSelected = selectedStaff.length > 0;
+
+          const toggleOneStaff = (id, checked) =>
+            setSelectedStaff(prev => checked ? [...prev, id] : prev.filter(x => x !== id));
+
+          const togglePageStaff = (checked) =>
+            setSelectedStaff(prev => checked
+              ? [...new Set([...prev, ...pageIds])]
+              : prev.filter(id => !pageIds.includes(id)));
+
+          const clearSelectionStaff = () => setSelectedStaff([]);
+
+          const bulkSuspendStaff = async () => {
+            const anyActive = selectedStaff.some(id => !staff.find(st => st.id === id)?.suspended);
+            const act = anyActive ? 'suspend' : 'reactivate';
+            try {
+              const res = await fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: selectedStaff, action: act }),
+              });
+              if (res.ok) {
+                setStaff(prev => prev.map(st =>
+                  selectedStaff.includes(st.id) ? { ...st, suspended: anyActive } : st
+                ));
+                clearSelectionStaff();
+              }
+            } catch {}
+          };
+
+          const bulkResetPwdStaff = async () => {
+            if (window.confirm(`Reset password to "123" for ${selectedStaff.length} staff member(s)?`)) {
+              try {
+                const res = await fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ids: selectedStaff, action: 'reset_password', password: '123' }),
+                });
+                if (res.ok) {
+                  alert('Passwords reset successfully!');
+                  clearSelectionStaff();
+                }
+              } catch {}
+            }
+          };
+
+          const bulkDeleteStaff = async () => {
+            if (window.confirm(`Permanently delete ${selectedStaff.length} staff member(s)?`)) {
+              try {
+                const res = await fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ids: selectedStaff, action: 'delete' }),
+                });
+                if (res.ok) {
+                  setStaff(prev => prev.filter(st => !selectedStaff.includes(st.id)));
+                  clearSelectionStaff();
+                }
+              } catch {}
+            }
+          };
+
+          const handleToggleSuspendStaff = async (id) => {
+            const s = staff.find(st => st.id === id);
+            if (!s) return;
+            const nextSuspended = !s.suspended;
+            try {
+              const res = await fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: [id], action: nextSuspended ? 'suspend' : 'reactivate' }),
+              });
+              if (res.ok) {
+                setStaff(staff.map(st => st.id === id ? { ...st, suspended: nextSuspended } : st));
+              }
+            } catch {}
+          };
+
+          const handleDeleteStaff = async (id) => {
+            if (!window.confirm('Delete this staff profile permanently?')) return;
+            try {
+              const res = await fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: [id], action: 'delete' }),
+              });
+              if (res.ok) {
+                setStaff(staff.filter(st => st.id !== id));
+              }
+            } catch {}
+          };
+
+          const anyActive = selectedStaff.some(id => !staff.find(st => st.id === id)?.suspended);
+
+          return (
+          <div>
+            <div className="admin-title-row">
+              <h1>Student & Staff Management</h1>
+              <p>Administer enrolled students and faculty staff members, status flags, and configurations.</p>
+            </div>
+
+            {/* Sub-tabs header */}
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid var(--mm-line)' }}>
+              <button
+                onClick={() => { setStudentOrStaffTab('students'); clearSelectionStaff(); }}
+                style={{
+                  padding: '10px 20px', border: 'none', background: 'none',
+                  fontWeight: '800', fontSize: '14px', cursor: 'pointer',
+                  borderBottom: studentOrStaffTab === 'students' ? '3px solid var(--mm-brand)' : 'none',
+                  color: studentOrStaffTab === 'students' ? 'var(--mm-brand)' : 'var(--mm-muted)'
+                }}
+              >
+                Students List
+              </button>
+              <button
+                onClick={() => { setStudentOrStaffTab('staff'); clearSelectionStaff(); }}
+                style={{
+                  padding: '10px 20px', border: 'none', background: 'none',
+                  fontWeight: '800', fontSize: '14px', cursor: 'pointer',
+                  borderBottom: studentOrStaffTab === 'staff' ? '3px solid var(--mm-brand)' : 'none',
+                  color: studentOrStaffTab === 'staff' ? 'var(--mm-brand)' : 'var(--mm-muted)'
+                }}
+              >
+                Staff List (HOD & JA)
+              </button>
+            </div>
+
+            {/* Bulk actions staff */}
+            {someSelected && (
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
+                padding: '10px 16px', marginBottom: '12px',
+                background: 'linear-gradient(135deg, #18312F 0%, #1F4E3D 100%)',
+                borderRadius: '12px', boxShadow: '0 4px 16px rgba(24,49,47,0.18)',
+              }}>
+                <span style={{ fontSize: '13px', fontWeight: '700', color: '#fff', marginRight: '4px' }}>
+                  {selectedStaff.length} selected
+                </span>
+                <button onClick={bulkSuspendStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(245,158,11,0.4)', background: 'rgba(245,158,11,0.15)', color: '#FCD34D', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  {anyActive ? 'Suspend Selected' : 'Activate Selected'}
+                </button>
+                <button onClick={bulkResetPwdStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.15)', color: '#A5B4FC', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  Reset Password
+                </button>
+                <button onClick={bulkDeleteStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.15)', color: '#FCA5A5', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                  Delete Selected
+                </button>
+                <div style={{ marginLeft: 'auto' }}>
+                  <button onClick={clearSelectionStaff} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: 'rgba(255,255,255,0.7)' }}>✕ Clear</button>
+                </div>
+              </div>
+            )}
+
+            <div className="admin-controls-card">
+              <div className="filters-flex-row">
+                <input
+                  type="text"
+                  placeholder="Search staff name, username, dept..."
+                  className="admin-input"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  style={{ minWidth: '260px' }}
+                />
+                <select className="admin-input" value={filterDept} onChange={e => setFilterDept(e.target.value)}>
+                  <option value="All">All Departments</option>
+                  <option value="AI&ML">AI&ML</option>
+                  <option value="AD">AD</option>
+                  <option value="CSBS">CSBS</option>
+                  <option value="CSE">CSE</option>
+                  <option value="IT">IT</option>
+                  <option value="ECE">ECE</option>
+                  <option value="EEE">EEE</option>
+                  <option value="CIVIL">CIVIL</option>
+                  <option value="MECH">MECH</option>
+                </select>
+                <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                  <option value="All">All Statuses</option>
+                  <option value="Active">Active</option>
+                  <option value="Suspended">Suspended</option>
+                </select>
+                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '600' }}>{filteredStaff.length} staff</span>
+                  <button className="btn-premium-primary" onClick={() => fetchStaff()} style={{ padding: '8px 16px', fontSize: '12px' }}>↻ Refresh</button>
+                  <button className="btn-premium-primary" onClick={() => handleOpenAddModal('add_staff')}>
+                    + Add Staff
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Staff Table */}
+            <div className="table-card">
+              <div className="admin-table-wrapper">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '36px', padding: '10px 8px 10px 14px' }}>
+                        <input
+                          type="checkbox"
+                          checked={allPageSelected}
+                          ref={el => { if (el) el.indeterminate = someSelected && !allPageSelected; }}
+                          onChange={e => togglePageStaff(e.target.checked)}
+                          style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
+                        />
+                      </th>
+                      <th>#</th>
+                      <th>Username</th>
+                      <th>Name</th>
+                      <th>Role</th>
+                      <th>Department</th>
+                      <th>Account Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedStaff.length === 0 ? (
+                      <tr>
+                        <td colSpan="8" style={{ textAlign: 'center', padding: '48px 0', color: '#5C6E6D', fontSize: '14px' }}>No staff found.</td>
+                      </tr>
+                    ) : paginatedStaff.map((st, idx) => {
+                      const isSelected = selectedStaff.includes(st.id);
+                      return (
+                        <tr key={st.id} style={{ opacity: st.suspended ? 0.65 : 1, background: isSelected ? 'rgba(16,185,129,0.05)' : undefined }}>
+                          <td style={{ padding: '8px 8px 8px 14px' }}>
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={e => toggleOneStaff(st.id, e.target.checked)}
+                              style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
+                            />
+                          </td>
+                          <td style={{ color: 'var(--mm-muted)', fontSize: '12px' }}>{startIndex + idx + 1}</td>
+                          <td style={{ fontFamily: 'monospace', fontWeight: '600' }}>{st.username}</td>
+                          <td style={{ fontWeight: '700', color: '#2E3135' }}>{st.name}</td>
+                          <td>
+                            <span style={{ fontSize: '11px', fontWeight: '800', background: st.role === 'HOD' ? 'rgba(124,58,237,0.1)' : 'rgba(16,185,129,0.1)', color: st.role === 'HOD' ? '#7C3AED' : '#10B981', padding: '2px 8px', borderRadius: '6px' }}>
+                              {st.role === 'HOD' ? 'HOD' : 'Junior Assistant'}
+                            </span>
+                          </td>
+                          <td>{st.dept}</td>
+                          <td>
+                            <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 10px', borderRadius: '20px', background: st.suspended ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)', color: st.suspended ? '#EF4444' : '#10B981' }}>
+                              {st.suspended ? 'Suspended' : 'Active'}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <button className="btn-action" onClick={() => {
+                              const formattedItem = {
+                                ...st,
+                                name: st.name,
+                                username: st.username,
+                                role: st.role,
+                                dept: st.dept,
+                              };
+                              handleOpenEditModal('edit_staff', formattedItem);
+                            }} title="Edit Details"><Icon name="pencil" size={14} color="#3B82F6" /></button>
+                            <button className="btn-action" onClick={() => {
+                              if (window.confirm('Reset this staff password to "123"?')) {
+                                fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ ids: [st.id], action: 'reset_password', password: '123' })
+                                }).then(res => { if (res.ok) alert('Password reset successfully!'); });
+                              }
+                            }} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>
+                            <button className="btn-action" onClick={() => onSwitchUser && onSwitchUser(st.username)} title="Log in as Staff">
+                              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#10B981" strokeWidth="2.5" style={{ display: 'inline-block', verticalAlign: 'middle' }}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                            </button>
+                            <button className="btn-action" onClick={() => handleToggleSuspendStaff(st.id)} title={st.suspended ? 'Activate' : 'Suspend'}>
+                              <Icon name={st.suspended ? 'play' : 'pause'} size={14} color={st.suspended ? '#10B981' : '#F59E0B'} />
+                            </button>
+                            <button className="btn-action" onClick={() => handleDeleteStaff(st.id)} title="Delete"><Icon name="trash" size={14} color="#EF4444" /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Controls */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '0 8px' }}>
+                <div style={{ fontSize: '13px', color: '#5C6E6D', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  Show
+                  <select value={entriesPerPage} onChange={e => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }} style={{ margin: '0 6px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(46, 49, 53, 0.15)', outline: 'none' }}>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                  entries
+                  {someSelected && <span style={{ marginLeft: '12px', fontWeight: '700', color: 'var(--mm-brand)' }}>· {selectedStaff.length} selected</span>}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={validCurrentPage === 1} className="btn-premium-secondary" style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === 1 ? 0.5 : 1 }}>Previous</button>
+                  <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', padding: '0 8px' }}>Page {validCurrentPage} of {totalPages}</span>
+                  <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={validCurrentPage === totalPages} className="btn-premium-secondary" style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === totalPages ? 0.5 : 1 }}>Next</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+          );
+        }
       })()}
+
 
       {/* ── 3. RESUME INTELLIGENCE MANAGEMENT ── */}
       {currentTab === 'resumes' && (
@@ -2464,7 +3442,37 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <input type="text" placeholder="Full Name" required className="admin-input" value={formData.name || ''} onChange={e => setFormData({ ...formData, name: e.target.value })} />
-                  <input type="text" placeholder="Register Number" required className="admin-input" value={formData.register || ''} onChange={e => setFormData({ ...formData, register: e.target.value })} />
+                  <input
+                    type="text"
+                    placeholder="Register Number"
+                    required
+                    className="admin-input"
+                    value={formData.register || ''}
+                    onChange={e => {
+                      const reg = e.target.value;
+                      let parsedDept = '';
+                      if (reg && reg.length >= 9) {
+                        const code = reg.substring(6, 9);
+                        const map = {
+                          '103': 'CIVIL',
+                          '104': 'CSE',
+                          '105': 'EEE',
+                          '106': 'ECE',
+                          '114': 'MECH',
+                          '205': 'IT',
+                          '243': 'AD',
+                          '244': 'CSBS',
+                          '321': 'AI&ML'
+                        };
+                        parsedDept = map[code] || '';
+                      }
+                      setFormData({
+                        ...formData,
+                        register: reg,
+                        dept: parsedDept || formData.dept || ''
+                      });
+                    }}
+                  />
                   <select required className="admin-input" value={formData.dept || ''} onChange={e => setFormData({ ...formData, dept: e.target.value })}>
                     <option value="">Select Department</option>
                     {DEPT_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
@@ -2488,6 +3496,28 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                   <input type="number" placeholder="CGPA" className="admin-input" step="0.01" value={formData.cgpa || ''} onChange={e => setFormData({ ...formData, cgpa: Number(e.target.value) })} />
                   <input type="number" placeholder="XP" className="admin-input" value={formData.xp || ''} onChange={e => setFormData({ ...formData, xp: Number(e.target.value) })} />
                   <button type="submit" className="btn-premium-primary" style={{ marginTop: '10px' }}>Save Student</button>
+                </div>
+              </form>
+            )}
+
+            {/* CRUD Staff Modal */}
+            {(modalType === 'add_staff' || modalType === 'edit_staff') && (
+              <form onSubmit={handleFormSubmit}>
+                <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>
+                  {activeItem ? 'Edit Staff Details' : 'Add New Staff'}
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <input type="text" placeholder="Full Name" required className="admin-input" value={formData.name || ''} onChange={e => setFormData({ ...formData, name: e.target.value })} />
+                  <input type="text" placeholder="Username / Employee ID" required className="admin-input" value={formData.username || ''} onChange={e => setFormData({ ...formData, username: e.target.value })} />
+                  <select required className="admin-input" value={formData.role || 'JA'} onChange={e => setFormData({ ...formData, role: e.target.value })}>
+                    <option value="HOD">Head of Department (HOD)</option>
+                    <option value="JA">Junior Assistant (JA)</option>
+                  </select>
+                  <select required className="admin-input" value={formData.dept || ''} onChange={e => setFormData({ ...formData, dept: e.target.value })}>
+                    <option value="">Select Department</option>
+                    {DEPT_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                  <button type="submit" className="btn-premium-primary" style={{ marginTop: '10px' }}>Save Staff</button>
                 </div>
               </form>
             )}

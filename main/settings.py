@@ -191,49 +191,53 @@ LLM_CONFIG = {
         "api_key": os.environ.get("GROQ_API_KEY"),
         "models": {
             # Load balancing tiers
-            "fast_tasks":            "meta-llama/llama-4-scout-17b-16e-instruct",
-            "heavy_reasoning":       "meta-llama/llama-4-maverick-17b-128e-instruct",
+            # Available on this account: openai/gpt-oss-20b (fast), openai/gpt-oss-120b (heavy)
+            "fast_tasks":            "openai/gpt-oss-20b",
+            "heavy_reasoning":       "openai/gpt-oss-120b",
+
+            # General purpose alias used throughout communication agents
+            "chat_quality":          "openai/gpt-oss-20b",
 
             # Resume Intelligence
-            "resume_skill_extract":         "meta-llama/llama-4-scout-17b-16e-instruct",
-            "resume_missing_skills":        "meta-llama/llama-4-scout-17b-16e-instruct",
-            "resume_suggestions":           "meta-llama/llama-4-maverick-17b-128e-instruct",
-            "resume_bullet_rewrite":        "meta-llama/llama-4-scout-17b-16e-instruct",
+            "resume_skill_extract":         "openai/gpt-oss-20b",
+            "resume_missing_skills":        "openai/gpt-oss-20b",
+            "resume_suggestions":           "openai/gpt-oss-120b",
+            "resume_bullet_rewrite":        "openai/gpt-oss-20b",
 
             # Communication Coach — LLM tasks
-            "comm_grammar_eval":            "meta-llama/llama-4-scout-17b-16e-instruct",
-            "comm_vocab_eval":              "meta-llama/llama-4-scout-17b-16e-instruct",
-            "comm_speech_feedback":         "meta-llama/llama-4-scout-17b-16e-instruct",
-            "comm_reading_gen":             "meta-llama/llama-4-scout-17b-16e-instruct",
-            "comm_topic_gen":               "meta-llama/llama-4-scout-17b-16e-instruct",
-            "comm_daily_challenge_gen":     "meta-llama/llama-4-scout-17b-16e-instruct",
+            "comm_grammar_eval":            "openai/gpt-oss-20b",
+            "comm_vocab_eval":              "openai/gpt-oss-20b",
+            "comm_speech_feedback":         "openai/gpt-oss-20b",
+            "comm_reading_gen":             "openai/gpt-oss-20b",
+            "comm_topic_gen":               "openai/gpt-oss-20b",
+            "comm_daily_challenge_gen":     "openai/gpt-oss-20b",
 
             # Communication Coach — ASR (Groq Whisper endpoint)
             "speech_fast":                  "whisper-large-v3-turbo",
             "speech_best":                  "whisper-large-v3",
 
             # Mock Interviews
-            "interview_technical_q":        "meta-llama/llama-4-scout-17b-16e-instruct",
-            "interview_complex_q":          "meta-llama/llama-4-maverick-17b-128e-instruct",
-            "interview_hr_q":               "meta-llama/llama-4-scout-17b-16e-instruct",
-            "interview_role_q":             "meta-llama/llama-4-maverick-17b-128e-instruct",
-            "interview_company_q":          "meta-llama/llama-4-maverick-17b-128e-instruct",
-            "interview_followup_q":         "meta-llama/llama-4-scout-17b-16e-instruct",
-            "interview_tech_eval":          "meta-llama/llama-4-maverick-17b-128e-instruct",
-            "interview_hr_eval":            "meta-llama/llama-4-scout-17b-16e-instruct",
-            "interview_rt_feedback":        "meta-llama/llama-4-scout-17b-16e-instruct",
-            "interview_final_report":       "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "interview_technical_q":        "openai/gpt-oss-20b",
+            "interview_complex_q":          "openai/gpt-oss-120b",
+            "interview_hr_q":               "openai/gpt-oss-20b",
+            "interview_role_q":             "openai/gpt-oss-120b",
+            "interview_company_q":          "openai/gpt-oss-120b",
+            "interview_followup_q":         "openai/gpt-oss-20b",
+            "interview_tech_eval":          "openai/gpt-oss-120b",
+            "interview_hr_eval":            "openai/gpt-oss-20b",
+            "interview_rt_feedback":        "openai/gpt-oss-20b",
+            "interview_final_report":       "openai/gpt-oss-120b",
 
             # Career Roadmap
-            "career_skill_extract":         "meta-llama/llama-4-scout-17b-16e-instruct",
-            "career_gap_analysis":          "meta-llama/llama-4-maverick-17b-128e-instruct",
-            "career_roadmap_gen":           "meta-llama/llama-4-maverick-17b-128e-instruct",
-            "career_project_rec":           "meta-llama/llama-4-scout-17b-16e-instruct",
-            "career_task_rec":              "meta-llama/llama-4-scout-17b-16e-instruct",
-            "career_progress_adapt":        "meta-llama/llama-4-scout-17b-16e-instruct",
+            "career_skill_extract":         "openai/gpt-oss-20b",
+            "career_gap_analysis":          "openai/gpt-oss-120b",
+            "career_roadmap_gen":           "openai/gpt-oss-120b",
+            "career_project_rec":           "openai/gpt-oss-20b",
+            "career_task_rec":              "openai/gpt-oss-20b",
+            "career_progress_adapt":        "openai/gpt-oss-20b",
 
-            # Multilingual fallback
-            "multilingual":                 "qwen/qwen3-32b",
+            # Multilingual fallback (using the best available)
+            "multilingual":                 "openai/gpt-oss-120b",
         },
     },
 

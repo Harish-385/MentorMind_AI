@@ -171,10 +171,28 @@ class ResumeAgent:
 
         # 4. Coverage
         cov = data.get("skill_coverage", {})
+        if not isinstance(cov, dict):
+            cov = {}
+        core_val = cov.get("core") or data.get("core_coverage") or data.get("core")
+        pref_val = cov.get("preferred") or data.get("preferred_coverage") or data.get("preferred")
+        bonus_val = cov.get("bonus") or data.get("bonus_coverage") or data.get("bonus")
+
+        # Dynamic fallback calculation if keys are missing or 0
+        core_reqs = validated.get("core_requirements", [])
+        pref_skills = validated.get("preferred_skills", [])
+        bon_skills = validated.get("bonus_skills", [])
+
+        if not core_val and core_reqs:
+            core_val = int((sum(1 for x in core_reqs if x["status"] != "missing") / len(core_reqs)) * 100)
+        if not pref_val and pref_skills:
+            pref_val = int((sum(1 for x in pref_skills if x["status"] != "missing") / len(pref_skills)) * 100)
+        if not bonus_val and bon_skills:
+            bonus_val = int((sum(1 for x in bon_skills if x["status"] != "missing") / len(bon_skills)) * 100)
+
         validated["skill_coverage"] = {
-            "core": max(0, min(100, int(float(cov.get("core", 0))))) if isinstance(cov, dict) else 0,
-            "preferred": max(0, min(100, int(float(cov.get("preferred", 0))))) if isinstance(cov, dict) else 0,
-            "bonus": max(0, min(100, int(float(cov.get("bonus", 0))))) if isinstance(cov, dict) else 0
+            "core": max(0, min(100, int(float(core_val or 0)))),
+            "preferred": max(0, min(100, int(float(pref_val or 0)))),
+            "bonus": max(0, min(100, int(float(bonus_val or 0))))
         }
 
         # 5. Prioritized recommendations
@@ -398,7 +416,8 @@ class ResumeAgent:
             "AI/ML Engineer": ["python", "machine learning", "scikit-learn", "tensorflow", "pytorch", "data processing", "generative ai", "llm", "rag", "docker", "git", "aws", "kubernetes"],
             "Backend Developer": ["python", "django", "postgresql", "rest api", "sql", "git", "docker", "aws", "redis", "celery", "mysql"],
             "Full Stack Developer": ["javascript", "react", "html", "css", "nodejs", "git", "sql", "python", "django", "typescript"],
-            "DevOps Engineer": ["aws", "docker", "kubernetes", "git", "ci/cd", "linux", "terraform", "bash", "nginx"]
+            "DevOps Engineer": ["aws", "docker", "kubernetes", "git", "ci/cd", "linux", "terraform", "bash", "nginx"],
+            "Software Engineer": ["python", "java", "c++", "git", "sql", "data structures", "algorithms", "docker", "ci/cd", "agile", "testing", "linux"]
         }
 
         # Infer job family based on keyword overlap
@@ -411,7 +430,7 @@ class ResumeAgent:
                 inferred_role = role
 
         # Get list of keywords for this inferred role
-        role_keywords = families.get(inferred_role, ["python", "git", "sql"])
+        role_keywords = families.get(inferred_role, ["python", "git", "sql", "javascript", "docker", "aws", "data structures", "algorithms", "testing", "agile", "linux", "c++"])
         
         # Classify them into Core, Preferred, Bonus dynamically
         core_list = role_keywords[:5]

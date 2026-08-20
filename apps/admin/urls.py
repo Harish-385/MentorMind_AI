@@ -77,7 +77,15 @@ router.register('security-logs', views.SecurityLogViewSet)
 
 urlpatterns = [
     path('students/bulk-upload/', views.BulkStudentUploadView.as_view(), name='students-bulk-upload'),
+    path('students/bulk-upload-preview/', views.BulkStudentUploadPreviewView.as_view(), name='students-bulk-upload-preview'),
     path('students/bulk-upload-progress/', views.BulkStudentUploadProgressView.as_view(), name='students-bulk-upload-progress'),
+    path('students/delete-all/', views.DeleteAllStudentsView.as_view(), name='students-delete-all'),
+    path('student-profiles/bulk-action/', views.StudentProfileBulkActionView.as_view(), name='student-profiles-bulk-action'),
+    path('student-profiles/', views.StudentProfileListView.as_view(), name='student-profiles-list'),
+    path('staff-profiles/', views.StaffProfileListView.as_view(), name='staff-profiles-list'),
+    path('staff-profiles/bulk-action/', views.StaffProfileBulkActionView.as_view(), name='staff-profiles-bulk-action'),
+    path('staff/bulk-upload/', views.BulkStaffUploadView.as_view(), name='staff-bulk-upload'),
+    path('staff/bulk-upload-preview/', views.BulkStaffUploadPreviewView.as_view(), name='staff-bulk-upload-preview'),
     path('dashboard/overview/', views.DashboardOverviewView.as_view()),
     path('analytics/student/<int:student_id>/', views.StudentAnalyticsView.as_view()),
     path('analytics/department/', views.DepartmentAnalyticsView.as_view()),

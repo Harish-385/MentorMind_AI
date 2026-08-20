@@ -115,16 +115,42 @@ class DashboardOverviewView(APIView):
     permission_classes = [IsAdminStaff]
 
     def get(self, request):
+        from apps.accounts.models import StudentProfile
+        from django.contrib.auth.models import User as DjangoUser
         today = timezone.now().date()
+
+        # Check for HOD/JA department restriction
+        restricted_dept = None
+        if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+            restricted_dept = request.user.staff_profile.department
+
+        # Filter querysets accordingly
+        profile_qs = StudentProfile.objects.all()
+        if restricted_dept:
+            profile_qs = profile_qs.filter(department__iexact=restricted_dept)
+
+        total_students = profile_qs.count()
+        user_ids = list(profile_qs.values_list('user_id', flat=True))
+
+        active_users_today = DjangoUser.objects.filter(pk__in=user_ids, last_login__date=today).count()
+        
+        # Aggregate feature metrics
+        resume_analyses = ResumeAnalysis.objects.filter(student__user_id__in=user_ids).count()
+        mock_interviews_completed = MockInterviewSession.objects.filter(student__user_id__in=user_ids).count()
+        communication_sessions = CommunicationSession.objects.filter(student__user_id__in=user_ids).count()
+        roadmaps_generated = UserRoadmap.objects.filter(student__user_id__in=user_ids).count()
+        ai_requests_today = AIUsageLog.objects.filter(user_id__in=user_ids, timestamp__date=today).count()
+        placement_ready_students = profile_qs.filter(xp__gte=1000).count() # threshold metric
+
         data = {
-            'total_students': Student.objects.exclude(account_status='deleted').count(),
-            'active_users_today': User.objects.filter(last_login__date=today).count(),
-            'resume_analyses': ResumeAnalysis.objects.count(),
-            'mock_interviews_completed': MockInterviewSession.objects.count(),
-            'communication_sessions': CommunicationSession.objects.count(),
-            'roadmaps_generated': UserRoadmap.objects.count(),
-            'ai_requests_today': AIUsageLog.objects.filter(timestamp__date=today).count(),
-            'placement_ready_students': Student.objects.filter(placement_status='placement_ready').count(),
+            'total_students': total_students,
+            'active_users_today': active_users_today,
+            'resume_analyses': resume_analyses,
+            'mock_interviews_completed': mock_interviews_completed,
+            'communication_sessions': communication_sessions,
+            'roadmaps_generated': roadmaps_generated,
+            'ai_requests_today': ai_requests_today,
+            'placement_ready_students': placement_ready_students,
         }
         return Response(data)
 
@@ -1098,11 +1124,12 @@ class BulkStudentUploadView(APIView):
             })
 
         # ── 3. Pre-fetch existing usernames & register numbers in bulk ───
+        force_update = str(request.data.get('force_update', 'false')).lower() in ('true', '1', 'yes')
         all_regnos = [r['regno'] for r in parsed_rows]
-        existing_profiles = set(
-            StudentProfile.objects.filter(register_number__in=all_regnos)
-            .values_list('register_number', flat=True)
-        )
+        existing_profiles = {
+            p.register_number: p
+            for p in StudentProfile.objects.select_related('user').filter(register_number__in=all_regnos)
+        }
         existing_usernames = set(
             DjangoUser.objects.filter(username__in=all_regnos)
             .values_list('username', flat=True)
@@ -1111,21 +1138,56 @@ class BulkStudentUploadView(APIView):
         # ── 4. Build user & profile objects in memory ────────────────────
         users_to_create = []
         profiles_pending = []  # (index_in_users_to_create, profile_data)
+        profiles_to_update = []  # existing profiles to upsert
 
         for idx, r in enumerate(parsed_rows):
             if upload_id and idx % 50 == 0:
                 cache.set(f"upload_progress_{upload_id}", {"current": idx, "total": len(parsed_rows), "status": "processing"}, 600)
 
             regno = r['regno']
+            join_year, dept = _parse_regno(regno)
+
+            # HOD/JA restriction check: Cannot upload student to another department
+            if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+                if dept != request.user.staff_profile.department:
+                    skipped_list.append({'row': r['row_num'], 'regno': regno, 'reason': f"Restricted: Only department {request.user.staff_profile.department} allowed."})
+                    continue
+
+            # If profile already exists — handle based on force_update flag
             if regno in existing_profiles:
-                skipped_list.append({'row': r['row_num'], 'regno': regno, 'reason': 'Already exists'})
+                if force_update:
+                    year_label, is_graduated = _academic_year(join_year, None)
+                    graduation_year = (join_year + 4) if join_year else None
+                    existing_p = existing_profiles[regno]
+                    existing_p.full_name = r['name']
+                    existing_p.batch = r['batch'][:20]
+                    existing_p.section = r['section'][:10]
+                    existing_p.title = r['title'][:20]
+                    existing_p.personal_email = r['personal_email']
+                    existing_p.mobile_number = r['mobile_number'][:20]
+                    existing_p.gender = r['gender'][:20]
+                    if dept:
+                        existing_p.department = dept
+                    if graduation_year:
+                        existing_p.graduation_year = graduation_year
+                    profiles_to_update.append(existing_p)
+                    created_list.append({
+                        'row': r['row_num'], 'name': r['name'], 'regno': regno,
+                        'batch': r['batch'], 'section': r['section'],
+                        'dept': dept or existing_profiles[regno].department or 'Unknown',
+                        'year': year_label or '?', 'graduation_year': graduation_year,
+                        'active': True, 'updated': True,
+                    })
+                else:
+                    skipped_list.append({'row': r['row_num'], 'regno': regno, 'reason': 'Already exists (use Force Update to overwrite)'})
                 continue
+
             if regno in existing_usernames:
                 skipped_list.append({'row': r['row_num'], 'regno': regno, 'reason': 'Username conflict'})
                 continue
 
             # Mark as seen so duplicates within the file are caught
-            existing_profiles.add(regno)
+            existing_profiles[regno] = None
             existing_usernames.add(regno)
 
             join_year, dept = _parse_regno(regno)
@@ -1195,15 +1257,249 @@ class BulkStudentUploadView(APIView):
         for i in range(0, len(profiles_to_create), BATCH):
             StudentProfile.objects.bulk_create(profiles_to_create[i:i + BATCH], ignore_conflicts=False)
 
-        if upload_id:
-            cache.set(f"upload_progress_{upload_id}", {"current": len(users_to_create), "total": len(users_to_create), "status": "done"}, 600)
+        # ── 7. Bulk-update existing profiles (upsert mode) ───────────────
+        if profiles_to_update:
+            UPDATE_FIELDS = ['full_name', 'batch', 'section', 'title', 'personal_email', 'mobile_number', 'gender', 'department', 'graduation_year']
+            for i in range(0, len(profiles_to_update), BATCH):
+                StudentProfile.objects.bulk_update(profiles_to_update[i:i + BATCH], UPDATE_FIELDS)
 
+        if upload_id:
+            cache.set(f"upload_progress_{upload_id}", {"current": len(users_to_create) + len(profiles_to_update), "total": len(users_to_create) + len(profiles_to_update) or 1, "status": "done"}, 600)
+
+        updated_count = len(profiles_to_update)
+        new_count = len(created_list) - updated_count
         return Response({
-            'created': len(created_list),
+            'created': new_count,
+            'updated': updated_count,
             'skipped': len(skipped_list),
+            'total_processed': new_count + updated_count,
             'created_records': created_list,
             'skipped_records': skipped_list,
         }, status=status.HTTP_201_CREATED)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# 22. STUDENT PROFILE LIST (reads from accounts.StudentProfile)
+# ──────────────────────────────────────────────────────────────────────────
+
+class StudentProfileListView(APIView):
+    """
+    GET /api/admin/student-profiles/
+    Returns a paginated list of all StudentProfile records (from accounts app)
+    which are the authoritative source created by bulk upload.
+    Supports ?search=, ?dept=, ?section=, ?batch= query params.
+    """
+    permission_classes = [IsAdminStaff]
+
+    def get(self, request):
+        from apps.accounts.models import StudentProfile
+
+        qs = StudentProfile.objects.select_related('user').order_by('full_name')
+
+        search = request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(
+                Q(full_name__icontains=search) |
+                Q(register_number__icontains=search) |
+                Q(personal_email__icontains=search)
+            )
+
+        # Check for HOD/JA department restriction
+        if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+            qs = qs.filter(department__iexact=request.user.staff_profile.department)
+        elif dept := request.query_params.get('dept'):
+            qs = qs.filter(department__iexact=dept)
+
+        if section := request.query_params.get('section'):
+            qs = qs.filter(section__iexact=section)
+
+        if batch := request.query_params.get('batch'):
+            qs = qs.filter(batch__icontains=batch)
+
+        data = [
+            {
+                'id': p.id,
+                'register_number': p.register_number,
+                'full_name': p.full_name or p.user.first_name or p.user.username,
+                'username': p.user.username,
+                'department': p.department or '',
+                'batch': p.batch or '',
+                'section': p.section or '',
+                'title': p.title or '',
+                'gender': p.gender or '',
+                'personal_email': p.personal_email or p.user.email or '',
+                'mobile_number': p.mobile_number or '',
+                'graduation_year': p.graduation_year,
+                'cgpa': p.cgpa,
+                'xp': p.xp,
+                'streak': p.streak,
+                'must_change_password': p.must_change_password,
+                'is_active': p.user.is_active,
+                'created_at': p.created_at.strftime('%Y-%m-%d') if p.created_at else '',
+            }
+            for p in qs
+        ]
+        return Response(data)
+
+    def post(self, request):
+        from apps.accounts.models import StudentProfile
+        from django.contrib.auth.models import User
+        from django.contrib.auth.hashers import make_password
+        from rest_framework import status
+
+        profile_id = request.data.get('id')
+        register_number = request.data.get('register_number', '').strip()
+        full_name = request.data.get('full_name', '').strip()
+        department = request.data.get('department', '').strip()
+        batch = request.data.get('batch', '').strip()
+        section = request.data.get('section', '').strip()
+        personal_email = request.data.get('personal_email', '').strip()
+        mobile_number = request.data.get('mobile_number', '').strip()
+        gender = request.data.get('gender', '').strip()
+        cgpa = request.data.get('cgpa', 0.0)
+        xp = request.data.get('xp', 0)
+
+        if not register_number or not full_name:
+            return Response({'detail': 'Register number and Full name are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check for HOD/JA department restriction
+        if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+            dept_restriction = request.user.staff_profile.department
+            if department.lower() != dept_restriction.lower():
+                return Response({'detail': f'You are only authorized to manage students in {dept_restriction} department.'}, status=status.HTTP_403_FORBIDDEN)
+
+        if profile_id:
+            # Edit student details
+            try:
+                profile = StudentProfile.objects.get(pk=profile_id)
+            except StudentProfile.DoesNotExist:
+                return Response({'detail': 'Student not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+            # Check dept restriction on existing profile too
+            if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+                if (profile.department or '').lower() != dept_restriction.lower():
+                    return Response({'detail': 'Unauthorized action.'}, status=status.HTTP_403_FORBIDDEN)
+
+            profile.full_name = full_name
+            profile.register_number = register_number
+            profile.department = department
+            profile.batch = batch
+            profile.section = section
+            profile.personal_email = personal_email
+            profile.mobile_number = mobile_number
+            if gender:
+                profile.gender = gender
+            profile.cgpa = float(cgpa) if cgpa else 0.0
+            profile.xp = int(xp) if xp else 0
+            profile.save()
+
+            # Sync User fields
+            user = profile.user
+            user.username = register_number
+            user.first_name = full_name
+            if personal_email:
+                user.email = personal_email
+            user.save()
+
+            return Response({'detail': 'Student updated successfully.'})
+        else:
+            # Create a new student profile
+            if User.objects.filter(username=register_number).exists():
+                return Response({'detail': f'A user with Register Number {register_number} already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            user = User.objects.create(
+                username=register_number,
+                first_name=full_name,
+                email=personal_email or f"{register_number}@temp.com",
+                password=make_password('123')
+            )
+            profile = StudentProfile.objects.create(
+                user=user,
+                register_number=register_number,
+                full_name=full_name,
+                department=department,
+                batch=batch,
+                section=section,
+                personal_email=personal_email,
+                mobile_number=mobile_number,
+                gender=gender or 'Male',
+                cgpa=float(cgpa) if cgpa else 0.0,
+                xp=int(xp) if xp else 0,
+                must_change_password=True
+            )
+            return Response({'detail': 'Student created successfully.', 'id': profile.id})
+
+
+class StudentProfileBulkActionView(APIView):
+    """
+    POST /api/admin/student-profiles/bulk-action/
+    Body: {
+      "ids": [1, 2, 3],
+      "action": "suspend" | "reactivate" | "reset_password" | "delete",
+      "password": "123" (optional)
+    }
+    Performs bulk updates/deletions on accounts.StudentProfile and linked Users.
+    Protects user "0000", staff, and superusers.
+    """
+    permission_classes = [IsAdminStaff]
+
+    def post(self, request):
+        from apps.accounts.models import StudentProfile
+        from django.contrib.auth.models import User
+
+        ids = request.data.get('ids', [])
+        action_type = request.data.get('action', '')
+        new_pwd = request.data.get('password', '123')
+
+        if not ids or not action_type:
+            return Response(
+                {'detail': 'ids and action are required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Retrieve profiles matching the requested IDs
+        profiles = StudentProfile.objects.filter(id__in=ids).select_related('user')
+        if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+            profiles = profiles.filter(department__iexact=request.user.staff_profile.department)
+
+        # Filter out admin, staff, and superusers for safety
+        safe_profiles = []
+        skipped_count = 0
+        for p in profiles:
+            if p.user.username == '0000' or p.user.is_staff or p.user.is_superuser:
+                skipped_count += 1
+            else:
+                safe_profiles.append(p)
+
+        user_ids = [p.user_id for p in safe_profiles]
+        modified_count = len(safe_profiles)
+
+        if action_type == 'suspend':
+            User.objects.filter(pk__in=user_ids).update(is_active=False)
+        elif action_type == 'reactivate':
+            User.objects.filter(pk__in=user_ids).update(is_active=True)
+        elif action_type == 'reset_password':
+            from django.contrib.auth.hashers import make_password
+            hashed = make_password(new_pwd)
+            User.objects.filter(pk__in=user_ids).update(password=hashed)
+        elif action_type == 'delete':
+            # Delete profiles first, then users
+            profile_ids = [p.id for p in safe_profiles]
+            StudentProfile.objects.filter(id__in=profile_ids).delete()
+            User.objects.filter(pk__in=user_ids).delete()
+        else:
+            return Response(
+                {'detail': f'Unknown action "{action_type}".'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return Response({
+            'success': True,
+            'modified': modified_count,
+            'skipped': skipped_count,
+            'detail': f'Bulk action "{action_type}" executed on {modified_count} records. {skipped_count} protected records skipped.'
+        })
+
 
 
 class BulkStudentUploadProgressView(APIView):
@@ -1220,6 +1516,166 @@ class BulkStudentUploadProgressView(APIView):
             return Response({'current': 0, 'total': 0, 'status': 'not_found'})
         return Response(progress)
 
+
+# ──────────────────────────────────────────────────────────────────────────
+# 23. DELETE ALL STUDENTS (keep one protected account)
+# ──────────────────────────────────────────────────────────────────────────
+
+class DeleteAllStudentsView(APIView):
+    """
+    POST /api/admin/students/delete-all/
+    Body: { keep_register: "953623243090", confirm: "DELETE_ALL" }
+    Deletes every StudentProfile (and its linked auth.User) EXCEPT the
+    account whose register_number matches keep_register.
+    """
+    permission_classes = [IsAdminStaff]
+
+    def post(self, request):
+        from apps.accounts.models import StudentProfile
+
+        confirm = request.data.get('confirm', '')
+        keep_register = request.data.get('keep_register', '').strip()
+
+        if confirm != 'DELETE_ALL':
+            return Response(
+                {'detail': 'Safety check failed. Send confirm="DELETE_ALL" to proceed.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Fetch all profiles EXCEPT the protected ones, and protect staff/superusers
+        to_delete = StudentProfile.objects.exclude(register_number=keep_register).exclude(
+            Q(user__username='0000') | Q(user__is_staff=True) | Q(user__is_superuser=True)
+        ).select_related('user')
+
+        # Restrict to requesting HOD/JA department if applicable
+        if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+            to_delete = to_delete.filter(department__iexact=request.user.staff_profile.department)
+        
+        user_ids = list(to_delete.values_list('user_id', flat=True))
+        deleted_count = to_delete.count()
+
+        # Delete profiles first, then users
+        to_delete.delete()
+        
+        # Ensure we never delete staff, superusers, or 0000 user
+        DjangoUser.objects.filter(pk__in=user_ids).exclude(
+            Q(username='0000') | Q(is_staff=True) | Q(is_superuser=True)
+        ).delete()
+
+        return Response({
+            'deleted': deleted_count,
+            'kept': keep_register,
+            'detail': f'Deleted {deleted_count} student accounts. Admin accounts and {keep_register} preserved.',
+        })
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# 24. BULK UPLOAD PREVIEW (parse file, return rows + dept counts, no DB write)
+# ──────────────────────────────────────────────────────────────────────────
+
+class BulkStudentUploadPreviewView(APIView):
+    """
+    POST /api/admin/students/bulk-upload-preview/
+    Multipart: excel_file (.xlsx / .xls / .csv)
+    Parses the file WITHOUT saving to DB. Returns:
+      total, dept_counts, rows (parsed), errors
+    """
+    permission_classes = [IsAdminStaff]
+
+    def post(self, request):
+        import csv
+        import io
+
+        excel_file = request.FILES.get('excel_file')
+        if not excel_file:
+            return Response({'detail': 'excel_file is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        is_csv = excel_file.name.lower().endswith('.csv')
+        rows = []
+        excel_file.seek(0)
+
+        if is_csv:
+            try:
+                content = excel_file.read().decode('utf-8-sig', errors='ignore')
+                reader = csv.reader(io.StringIO(content))
+                rows = list(reader)
+            except Exception as exc:
+                return Response({'detail': f'Cannot open CSV: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            try:
+                import openpyxl
+                wb = openpyxl.load_workbook(io.BytesIO(excel_file.read()), read_only=True, data_only=True)
+                ws = wb.active
+                rows = list(ws.iter_rows(values_only=True))
+            except Exception as exc:
+                return Response({'detail': f'Cannot open Excel: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not rows:
+            return Response({'detail': 'File is empty.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        header = [str(h).strip().lstrip('\ufeff').lower().replace(' ', '_') if h else '' for h in rows[0]]
+        col = {name: idx for idx, name in enumerate(header)}
+        if 'register_number' not in col and 'regno' in col:
+            col['register_number'] = col['regno']
+
+        missing = {'name', 'register_number'} - set(col)
+        if missing:
+            return Response(
+                {'detail': f"Missing columns: {', '.join(missing)}. Found: {', '.join(h for h in header if h)}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        parsed_rows = []
+        errors = []
+        dept_counts = {}
+        seen_regnos = set()
+
+        for row_num, row in enumerate(rows[1:], start=2):
+            def cell(key, default=''):
+                idx = col.get(key)
+                val = row[idx] if idx is not None and idx < len(row) else None
+                return str(val).strip() if val is not None else default
+
+            regno = cell('register_number')
+            name = cell('name')
+
+            if not regno or not name:
+                errors.append({'row': row_num, 'reason': 'Missing register_number or name'})
+                continue
+
+            if regno in seen_regnos:
+                errors.append({'row': row_num, 'regno': regno, 'reason': 'Duplicate in file'})
+                continue
+            seen_regnos.add(regno)
+
+            join_year, dept = _parse_regno(regno)
+            year_label, is_graduated = _academic_year(join_year, None)
+            graduation_year = (join_year + 4) if join_year else None
+            dept_label = dept or 'Unknown'
+            dept_counts[dept_label] = dept_counts.get(dept_label, 0) + 1
+
+            parsed_rows.append({
+                'row': row_num,
+                'regno': regno,
+                'name': name,
+                'dept': dept_label,
+                'batch': cell('batch')[:20],
+                'section': cell('section')[:10],
+                'title': cell('title')[:20],
+                'gender': cell('gender')[:20],
+                'mobile_number': cell('mobile_number')[:20],
+                'personal_email': cell('personal_email'),
+                'graduation_year': graduation_year,
+                'year': year_label or '?',
+                'active': not is_graduated,
+            })
+
+        return Response({
+            'total': len(parsed_rows),
+            'dept_counts': dept_counts,
+            'rows': parsed_rows,
+            'errors': errors,
+        })
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -1337,3 +1793,335 @@ class SessionDeletionRequestActionView(APIView):
                 SpeakingSession.objects.filter(pk=del_request.session_id, user=del_request.user).delete()
         except Exception:
             pass
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# 25. STAFF MANAGEMENT (HOD and Junior Assistant)
+# ──────────────────────────────────────────────────────────────────────────
+
+class StaffProfileListView(APIView):
+    """
+    GET /api/admin/staff-profiles/
+    Lists all staff users (HOD and JA).
+    """
+    permission_classes = [IsAdminStaff]
+
+    def get(self, request):
+        from apps.accounts.models import StaffProfile
+        qs = StaffProfile.objects.select_related('user').order_by('role_type', 'department')
+        
+        # HOD / JA can see other staff, but let's restrict to same dept if HOD/JA is requesting
+        if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+            qs = qs.filter(department=request.user.staff_profile.department)
+
+        data = [
+            {
+                'id': p.id,
+                'username': p.user.username,
+                'full_name': p.user.first_name or p.user.username,
+                'role_type': p.role_type,
+                'department': p.department,
+                'is_active': p.user.is_active,
+            }
+            for p in qs
+        ]
+        return Response(data)
+
+    def post(self, request):
+        from apps.accounts.models import StaffProfile
+        from django.contrib.auth.models import User
+        from django.contrib.auth.hashers import make_password
+        from rest_framework import status
+
+        profile_id = request.data.get('id')
+        username = request.data.get('username', '').strip()
+        full_name = request.data.get('full_name', '').strip()
+        role_type = request.data.get('role_type', '').strip()
+        department = request.data.get('department', '').strip()
+
+        if not username or not full_name or not role_type or not department:
+            return Response({'detail': 'Username, Full Name, Role and Department are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check for HOD/JA department restriction
+        if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+            dept_restriction = request.user.staff_profile.department
+            if department.lower() != dept_restriction.lower():
+                return Response({'detail': f'You are only authorized to manage staff in {dept_restriction} department.'}, status=status.HTTP_403_FORBIDDEN)
+
+        if profile_id:
+            # Edit staff details
+            try:
+                profile = StaffProfile.objects.get(pk=profile_id)
+            except StaffProfile.DoesNotExist:
+                return Response({'detail': 'Staff profile not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+            # Check dept restriction on existing profile too
+            if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+                if (profile.department or '').lower() != dept_restriction.lower():
+                    return Response({'detail': 'Unauthorized action.'}, status=status.HTTP_403_FORBIDDEN)
+
+            profile.role_type = role_type
+            profile.department = department
+            profile.save()
+
+            # Sync User fields
+            user = profile.user
+            user.username = username
+            user.first_name = full_name
+            user.save()
+
+            return Response({'detail': 'Staff updated successfully.'})
+        else:
+            # Create a new staff profile
+            if User.objects.filter(username=username).exists():
+                return Response({'detail': f'A user with username/employee ID {username} already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            user = User.objects.create(
+                username=username,
+                first_name=full_name,
+                password=make_password('123'),
+                is_staff=True
+            )
+            profile = StaffProfile.objects.create(
+                user=user,
+                role_type=role_type,
+                department=department,
+                must_change_password=True
+            )
+            return Response({'detail': 'Staff created successfully.', 'id': profile.id})
+
+
+class StaffProfileBulkActionView(APIView):
+    """
+    POST /api/admin/staff-profiles/bulk-action/
+    Body: { ids, action, password }
+    """
+    permission_classes = [IsAdminStaff]
+
+    def post(self, request):
+        from apps.accounts.models import StaffProfile
+        from django.contrib.auth.models import User
+
+        ids = request.data.get('ids', [])
+        action_type = request.data.get('action', '')
+        new_pwd = request.data.get('password', '123')
+
+        if not ids or not action_type:
+            return Response({'detail': 'ids and action are required.'}, status=400)
+
+        profiles = StaffProfile.objects.filter(id__in=ids).select_related('user')
+        
+        # Don't let staff modify themselves or other department profiles if restricted
+        safe_profiles = []
+        for p in profiles:
+            if p.user == request.user or p.user.username == '0000' or p.user.is_superuser:
+                continue
+            if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+                if p.department != request.user.staff_profile.department:
+                    continue
+            safe_profiles.append(p)
+
+        user_ids = [p.user_id for p in safe_profiles]
+
+        if action_type == 'suspend':
+            User.objects.filter(pk__in=user_ids).update(is_active=False)
+        elif action_type == 'reactivate':
+            User.objects.filter(pk__in=user_ids).update(is_active=True)
+        elif action_type == 'reset_password':
+            from django.contrib.auth.hashers import make_password
+            User.objects.filter(pk__in=user_ids).update(password=make_password(new_pwd))
+        elif action_type == 'delete':
+            p_ids = [p.id for p in safe_profiles]
+            StaffProfile.objects.filter(id__in=p_ids).delete()
+            User.objects.filter(pk__in=user_ids).delete()
+
+        return Response({'success': True, 'count': len(safe_profiles)})
+
+
+class BulkStaffUploadView(APIView):
+    """
+    POST /api/admin/staff/bulk-upload/
+    Accepts CSV / Excel with columns: username, name, role, department
+    """
+    permission_classes = [IsAdminStaff]
+
+    def post(self, request):
+        from apps.accounts.models import StaffProfile
+        from django.contrib.auth.models import User
+        from django.contrib.auth.hashers import make_password
+
+        excel_file = request.FILES.get('excel_file')
+        if not excel_file:
+            return Response({'detail': 'excel_file is required.'}, status=400)
+
+        import csv, io
+        is_csv = excel_file.name.lower().endswith('.csv')
+        rows = []
+        excel_file.seek(0)
+
+        if is_csv:
+            try:
+                content = excel_file.read().decode('utf-8-sig', errors='ignore')
+                rows = list(csv.reader(io.StringIO(content)))
+            except Exception as e:
+                return Response({'detail': str(e)}, status=400)
+        else:
+            try:
+                import openpyxl
+                wb = openpyxl.load_workbook(io.BytesIO(excel_file.read()), read_only=True, data_only=True)
+                rows = list(wb.active.iter_rows(values_only=True))
+            except Exception as e:
+                return Response({'detail': str(e)}, status=400)
+
+        if not rows:
+            return Response({'detail': 'File is empty.'}, status=400)
+
+        header = [str(h).strip().lower().replace(' ', '_') for h in rows[0]]
+        col = {name: idx for idx, name in enumerate(header)}
+
+        missing = {'username', 'name', 'role', 'department'} - set(col)
+        if missing:
+            return Response({'detail': f'Missing columns: {missing}'}, status=400)
+
+        created, updated, skipped = 0, 0, 0
+        created_records = []
+
+        for row_num, row in enumerate(rows[1:], start=2):
+            def cell(key):
+                idx = col.get(key)
+                return str(row[idx]).strip() if idx is not None and idx < len(row) and row[idx] is not None else ''
+
+            username = cell('username')
+            name = cell('name')
+            role_raw = cell('role').upper() # "HOD" or "JA"
+            dept = cell('department').upper()
+
+            if not username or not name or not role_raw or not dept:
+                skipped += 1
+                continue
+
+            role_type = 'HOD' if 'HOD' in role_raw else 'JA'
+
+            # HOD/JA restriction check: Cannot upload staff for another department if HOD/JA is uploading
+            if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+                if dept != request.user.staff_profile.department:
+                    skipped += 1
+                    continue
+
+            # Create or update Django User
+            user, u_created = User.objects.get_or_create(username=username)
+            user.first_name = name
+            user.is_staff = True
+            user.password = make_password('123')
+            user.save()
+
+            # Create or update StaffProfile
+            profile, p_created = StaffProfile.objects.get_or_create(user=user)
+            profile.role_type = role_type
+            profile.department = dept
+            profile.save()
+
+            if u_created or p_created:
+                created += 1
+            else:
+                updated += 1
+
+            created_records.append({
+                'row': row_num,
+                'username': username,
+                'name': name,
+                'role': role_type,
+                'dept': dept,
+                'active': True
+            })
+
+        return Response({
+            'created': created,
+            'updated': updated,
+            'skipped': skipped,
+            'created_records': created_records,
+            'skipped_records': []
+        })
+
+
+class BulkStaffUploadPreviewView(APIView):
+    """
+    POST /api/admin/staff/bulk-upload-preview/
+    """
+    permission_classes = [IsAdminStaff]
+
+    def post(self, request):
+        excel_file = request.FILES.get('excel_file')
+        if not excel_file:
+            return Response({'detail': 'excel_file is required.'}, status=400)
+
+        import csv, io
+        is_csv = excel_file.name.lower().endswith('.csv')
+        rows = []
+        excel_file.seek(0)
+
+        if is_csv:
+            try:
+                content = excel_file.read().decode('utf-8-sig', errors='ignore')
+                rows = list(csv.reader(io.StringIO(content)))
+            except Exception as e:
+                return Response({'detail': str(e)}, status=400)
+        else:
+            try:
+                import openpyxl
+                wb = openpyxl.load_workbook(io.BytesIO(excel_file.read()), read_only=True, data_only=True)
+                rows = list(wb.active.iter_rows(values_only=True))
+            except Exception as e:
+                return Response({'detail': str(e)}, status=400)
+
+        if not rows:
+            return Response({'detail': 'File is empty.'}, status=400)
+
+        header = [str(h).strip().lower().replace(' ', '_') for h in rows[0]]
+        col = {name: idx for idx, name in enumerate(header)}
+
+        missing = {'username', 'name', 'role', 'department'} - set(col)
+        if missing:
+            return Response({'detail': f'Missing columns: {missing}'}, status=400)
+
+        parsed_rows = []
+        dept_counts = {}
+
+        for row_num, row in enumerate(rows[1:], start=2):
+            def cell(key):
+                idx = col.get(key)
+                return str(row[idx]).strip() if idx is not None and idx < len(row) and row[idx] is not None else ''
+
+            username = cell('username')
+            name = cell('name')
+            role_raw = cell('role').upper()
+            dept = cell('department').upper()
+
+            if not username or not name or not role_raw or not dept:
+                continue
+
+            role_type = 'HOD' if 'HOD' in role_raw else 'JA'
+
+            # HOD/JA restriction check: Cannot preview staff for another department if HOD/JA is previewing
+            if not request.user.is_superuser and hasattr(request.user, 'staff_profile'):
+                if dept != request.user.staff_profile.department:
+                    continue
+
+            dept_counts[dept] = dept_counts.get(dept, 0) + 1
+
+            parsed_rows.append({
+                'row': row_num,
+                'regno': username,
+                'name': name,
+                'role': role_type,
+                'dept': dept,
+                'gender': '—',
+                'mobile_number': '—'
+            })
+
+        return Response({
+            'total': len(parsed_rows),
+            'dept_counts': dept_counts,
+            'rows': parsed_rows,
+            'errors': []
+        })

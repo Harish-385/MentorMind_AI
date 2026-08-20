@@ -458,7 +458,6 @@ function App() {
 
     if (data.must_change_password) {
       setMustChangePassword(true);
-      return;
     }
 
     if (data.user.username === '0000') {
@@ -689,91 +688,144 @@ function App() {
   }
 
   // First-login: force password change before entering the app
-  if (mustChangePassword) {
-    const handleChangePw = async (e) => {
-      e.preventDefault();
-      setChangePwError('');
-      if (changePwForm.new_password !== changePwForm.confirm_password) {
-        setChangePwError('Passwords do not match.'); return;
+  const handleChangePw = async (e) => {
+    e.preventDefault();
+    setChangePwError('');
+    if (changePwForm.new_password !== changePwForm.confirm_password) {
+      setChangePwError('Passwords do not match.'); return;
+    }
+    if (changePwForm.new_password.length < 6) {
+      setChangePwError('Password must be at least 6 characters.'); return;
+    }
+    setChangePwLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/change-password/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(changePwForm),
+      });
+      const data = await res.json();
+      if (!res.ok) { setChangePwError(data.detail || 'Failed to change password.'); }
+      else {
+        setToken(data.access);
+        setRefreshToken(data.refresh);
+        localStorage.setItem('access', data.access);
+        localStorage.setItem('refresh', data.refresh);
+        setMustChangePassword(false);
+        setChangePwForm({ new_password: '', confirm_password: '' });
+        alert('Password updated successfully!');
       }
-      if (changePwForm.new_password.length < 6) {
-        setChangePwError('Password must be at least 6 characters.'); return;
-      }
-      setChangePwLoading(true);
-      try {
-        const res = await fetch(`${API_BASE}/api/auth/change-password/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify(changePwForm),
-        });
-        const data = await res.json();
-        if (!res.ok) { setChangePwError(data.detail || 'Failed to change password.'); }
-        else {
-          setToken(data.access);
-          setRefreshToken(data.refresh);
-          localStorage.setItem('access', data.access);
-          localStorage.setItem('refresh', data.refresh);
-          setMustChangePassword(false);
-          setChangePwForm({ new_password: '', confirm_password: '' });
-          if (user.username === '0000') setActiveTab('overview');
-          else setActiveTab('welcome');
-        }
-      } catch { setChangePwError('Network error. Please try again.'); }
-      setChangePwLoading(false);
-    };
+    } catch { setChangePwError('Network error. Please try again.'); }
+    setChangePwLoading(false);
+  };
 
+  const renderChangePasswordModal = () => {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#0f172a 0%,#1e293b 100%)' }}>
-        <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '16px', padding: '40px', width: '100%', maxWidth: '420px', backdropFilter: 'blur(20px)' }}>
-          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-            <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'linear-gradient(135deg,#6366F1,#8B5CF6)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <div style={{
+        position: 'fixed', inset: 0, zIndex: 10000,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)'
+      }}>
+        <div style={{
+          background: '#ffffff',
+          borderRadius: '20px',
+          border: '1px solid rgba(0, 0, 0, 0.08)',
+          boxShadow: '0 24px 64px rgba(15, 23, 42, 0.22)',
+          padding: '36px', width: '100%', maxWidth: '400px',
+          position: 'relative'
+        }}>
+          <button
+            onClick={() => setMustChangePassword(false)}
+            style={{
+              position: 'absolute', top: '16px', right: '16px',
+              background: 'none', border: 'none', fontSize: '20px',
+              color: '#8BA1A0', cursor: 'pointer', fontWeight: 'bold'
+            }}
+            title="Skip and use default password"
+          >
+            ✕
+          </button>
+          
+          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+            <div style={{
+              width: '52px', height: '52px', borderRadius: '50%',
+              background: 'rgba(99,102,241,0.1)', color: '#6366F1',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px'
+            }}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
             </div>
-            <h2 style={{ margin: '0 0 6px', color: '#fff', fontSize: '20px', fontWeight: '700' }}>Set Your Password</h2>
-            <p style={{ margin: 0, color: 'rgba(255,255,255,0.5)', fontSize: '13px' }}>Welcome! Please set a new password to continue.</p>
+            <h2 style={{ margin: '0 0 6px', color: '#1F2022', fontSize: '18px', fontWeight: '800' }}>Set Your Password</h2>
+            <p style={{ margin: 0, color: '#5C6E6D', fontSize: '13px', lineHeight: 1.5 }}>
+              Choose a new unique password. You can also skip this and keep using the default password.
+            </p>
           </div>
+
           <form onSubmit={handleChangePw}>
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginBottom: '6px' }}>New Password</label>
+            <div style={{ marginBottom: '14px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#2F3E46', marginBottom: '6px' }}>New Password</label>
               <input
                 type="password"
                 value={changePwForm.new_password}
                 onChange={e => setChangePwForm(p => ({ ...p, new_password: e.target.value }))}
                 placeholder="Minimum 6 characters"
                 required
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: '14px', boxSizing: 'border-box' }}
+                style={{
+                  width: '100%', padding: '11px 14px', borderRadius: '10px',
+                  border: '1px solid #ECE5DD', background: '#FAFAFA',
+                  color: '#1F2022', fontSize: '13.5px', boxSizing: 'border-box', outline: 'none'
+                }}
               />
             </div>
             <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginBottom: '6px' }}>Confirm Password</label>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#2F3E46', marginBottom: '6px' }}>Confirm Password</label>
               <input
                 type="password"
                 value={changePwForm.confirm_password}
                 onChange={e => setChangePwForm(p => ({ ...p, confirm_password: e.target.value }))}
                 placeholder="Re-enter your password"
                 required
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: '14px', boxSizing: 'border-box' }}
+                style={{
+                  width: '100%', padding: '11px 14px', borderRadius: '10px',
+                  border: '1px solid #ECE5DD', background: '#FAFAFA',
+                  color: '#1F2022', fontSize: '13.5px', boxSizing: 'border-box', outline: 'none'
+                }}
               />
             </div>
             {changePwError && (
-              <div style={{ marginBottom: '16px', padding: '10px 14px', borderRadius: '8px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#FCA5A5', fontSize: '13px' }}>
+              <div style={{ marginBottom: '16px', padding: '10px 14px', borderRadius: '8px', background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', color: '#EF4444', fontSize: '12.5px' }}>
                 {changePwError}
               </div>
             )}
-            <button
-              type="submit"
-              disabled={changePwLoading}
-              style={{ width: '100%', padding: '12px', borderRadius: '10px', fontSize: '14px', fontWeight: '700', cursor: changePwLoading ? 'not-allowed' : 'pointer', background: 'linear-gradient(135deg,#6366F1,#8B5CF6)', color: '#fff', border: 'none' }}
-            >
-              {changePwLoading ? 'Saving…' : 'Set Password & Continue'}
-            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <button
+                type="submit"
+                disabled={changePwLoading}
+                style={{
+                  width: '100%', padding: '12px', borderRadius: '12px', fontSize: '13.5px', fontWeight: '800',
+                  cursor: changePwLoading ? 'not-allowed' : 'pointer', background: 'var(--mm-brand, #26282C)', color: '#fff', border: 'none'
+                }}
+              >
+                {changePwLoading ? 'Saving…' : 'Set Password & Continue'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMustChangePassword(false)}
+                style={{
+                  width: '100%', padding: '11px', borderRadius: '12px', fontSize: '13px', fontWeight: '700',
+                  cursor: 'pointer', background: 'transparent', color: '#5C6E6D', border: '1px solid #ECE5DD'
+                }}
+              >
+                Skip & Keep Default Password
+              </button>
+            </div>
           </form>
         </div>
       </div>
     );
-  }
+  };
 
   // Admin Workspace
   if (user.username === '0000') {
@@ -1042,6 +1094,7 @@ function App() {
           </Suspense>
         </main>
         {renderNotificationModal()}
+        {mustChangePassword && renderChangePasswordModal()}
       </div>
     );
   }
@@ -1428,10 +1481,12 @@ function App() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#2F3E46', textTransform: 'uppercase' }}>
-                  {user.profile?.full_name || user.username}
+                  {user.first_name || user.profile?.full_name || user.username}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#5C6E6D', fontWeight: 700 }}>
-                  {getDepartmentFromRegisterNumber(user.profile?.register_number)}
+                  {user.staff_profile 
+                    ? `${user.staff_profile.role_type} - ${user.staff_profile.department}`
+                    : (user.username === '0000' ? 'System Administrator' : getDepartmentFromRegisterNumber(user.profile?.register_number))}
                 </div>
               </div>
               {renderSwitchUserDropdown()}
@@ -1483,7 +1538,7 @@ function App() {
                 <div style={{ flex: 1, minWidth: '320px' }}>
                   <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.12em', color: '#6F6F6F', display: 'block', marginBottom: '0.5rem' }}>SDE Placement Readiness Hub</span>
                   <h2 style={{ fontSize: '2.2rem', fontWeight: 900, color: '#1F2022', margin: '0 0 0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', letterSpacing: '-0.03em' }}>
-                    Welcome back, {user.profile?.full_name || user.username}!{' '}
+                    Welcome back, {user.first_name || user.profile?.full_name || user.username}!{' '}
                     <span
                       onClick={handleOpenHubProfileModal}
                       style={{ cursor: 'pointer', display: 'inline-block', transition: 'transform 0.2s' }}
@@ -2071,14 +2126,16 @@ function App() {
         <div className="sidebar-footer">
           <div className="sidebar-user-card">
             <div className="avatar-letter">
-              {(user.profile?.full_name || user.username)[0].toUpperCase()}
+              {(user.first_name || user.profile?.full_name || user.username)[0].toUpperCase()}
             </div>
             <div className="user-profile-text">
-              <span className="avatar-username" title={user.profile?.full_name || user.username}>
-                {user.profile?.full_name || user.username}
+              <span className="avatar-username" title={user.first_name || user.profile?.full_name || user.username}>
+                {user.first_name || user.profile?.full_name || user.username}
               </span>
               <span className="avatar-dept">
-                {getDepartmentFromRegisterNumber(user.profile?.register_number)}
+                {user.staff_profile 
+                  ? `${user.staff_profile.role_type} - ${user.staff_profile.department}`
+                  : (user.username === '0000' ? 'System Administrator' : getDepartmentFromRegisterNumber(user.profile?.register_number))}
               </span>
             </div>
           </div>
@@ -2195,6 +2252,7 @@ function App() {
         </Suspense>
       </main>
       {renderNotificationModal()}
+      {mustChangePassword && renderChangePasswordModal()}
     </div>
   );
 }

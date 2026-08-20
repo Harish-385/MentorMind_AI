@@ -55,29 +55,49 @@ def login(request):
     if not serializer.is_valid():
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    register_number = serializer.validated_data["register_number"]
+    register_number = serializer.validated_data["register_number"].strip()
     password = serializer.validated_data["password"]
 
-    # Look up user by register_number via StudentProfile
+    # 1. First, try to find a StudentProfile with this register number
+    user_obj = None
+    must_change = False
     try:
         profile = StudentProfile.objects.select_related("user").get(register_number=register_number)
+        user_obj = profile.user
+        must_change = getattr(profile, 'must_change_password', False)
     except StudentProfile.DoesNotExist:
+        # 2. If not found, check if it's a Django user with this username (staff/admin/HOD/JA login)
+        try:
+            user_obj = User.objects.get(username=register_number)
+            # If they are staff/superuser or have a StaffProfile, allow it
+            if not (user_obj.is_staff or user_obj.is_superuser or hasattr(user_obj, 'staff_profile')):
+                # If they are a normal user without a student profile, block
+                return Response(
+                    {"detail": "Invalid register number or password."},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+            if hasattr(user_obj, 'staff_profile'):
+                must_change = getattr(user_obj.staff_profile, 'must_change_password', False)
+        except User.DoesNotExist:
+            return Response(
+                {"detail": "Invalid register number or password."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+    # Authenticate user
+    authenticated_user = authenticate(request, username=user_obj.username, password=password)
+    if authenticated_user is None:
         return Response(
             {"detail": "Invalid register number or password."},
             status=status.HTTP_401_UNAUTHORIZED,
         )
 
-    user = authenticate(request, username=profile.user.username, password=password)
-    if user is None:
-        return Response(
-            {"detail": "Invalid register number or password."},
-            status=status.HTTP_401_UNAUTHORIZED,
-        )
+    if password == '123':
+        must_change = True
 
-    tokens = _token_pair(user)
-    must_change = getattr(profile, 'must_change_password', False)
+    tokens = _token_pair(authenticated_user)
     return Response(
-        {"user": UserSerializer(user).data, **tokens, "must_change_password": must_change},
+        {"user": UserSerializer(authenticated_user).data, **tokens, "must_change_password": must_change},
         status=status.HTTP_200_OK,
     )
 
@@ -109,7 +129,10 @@ def change_password(request):
         profile.must_change_password = False
         profile.save(update_fields=["must_change_password"])
     except StudentProfile.DoesNotExist:
-        pass
+        if hasattr(user, 'staff_profile'):
+            profile = user.staff_profile
+            profile.must_change_password = False
+            profile.save(update_fields=["must_change_password"])
 
     # Re-issue tokens so client stays logged in
     tokens = _token_pair(user)

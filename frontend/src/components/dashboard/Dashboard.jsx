@@ -614,7 +614,7 @@ const Dashboard = ({
       <section className="hero-section-card">
         <div className="hero-title-group">
           <h1>
-            Welcome back, {user?.profile?.full_name || user?.username || 'Harish'} 👋
+            Welcome back, {user?.first_name || user?.profile?.full_name || user?.username || 'Harish'} 👋
             <button
               onClick={handleOpenProfileModal}
               style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: '16px' }}

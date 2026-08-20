@@ -37,61 +37,64 @@ def get_model_for_task(task_type, provider="groq"):
     try:
         return settings.LLM_CONFIG[provider]["models"][task_type]
     except Exception:
-        # Fallback defaults aligned with the Learn2Lead AI architecture table.
-        # Primary tier  → Llama 4 Scout  (fast, low-cost)
-        # Heavy tier    → Llama 4 Maverick (complex reasoning, long-context)
-        SCOUT   = "meta-llama/llama-4-scout-17b-16e-instruct"
-        MAVERICK = "meta-llama/llama-4-maverick-17b-128e-instruct"
+        # Fallback defaults — models confirmed available on this Groq account:
+        # openai/gpt-oss-20b  (fast, low-cost, suitable for most tasks)
+        # openai/gpt-oss-120b (heavy reasoning, long-context tasks)
+        FAST   = "openai/gpt-oss-20b"
+        HEAVY  = "openai/gpt-oss-120b"
 
         fallback_models = {
             # Load balancing tiers
-            "fast_tasks":                   SCOUT,
-            "heavy_reasoning":              MAVERICK,
-            "multilingual":                 "qwen/qwen3-32b",
+            "fast_tasks":                   FAST,
+            "heavy_reasoning":              HEAVY,
+            "multilingual":                 HEAVY,
+
+            # General purpose alias used by communication agents
+            "chat_quality":                 FAST,
 
             # Resume Intelligence
-            "resume_skill_extract":         SCOUT,
-            "resume_missing_skills":        SCOUT,
-            "resume_suggestions":           MAVERICK,
-            "resume_bullet_rewrite":        SCOUT,
+            "resume_skill_extract":         FAST,
+            "resume_missing_skills":        FAST,
+            "resume_suggestions":           HEAVY,
+            "resume_bullet_rewrite":        FAST,
 
             # Communication Coach — LLM
-            "comm_grammar_eval":            SCOUT,
-            "comm_vocab_eval":              SCOUT,
-            "comm_speech_feedback":         SCOUT,
-            "comm_reading_gen":             SCOUT,
-            "comm_topic_gen":               SCOUT,
-            "comm_daily_challenge_gen":     SCOUT,
+            "comm_grammar_eval":            FAST,
+            "comm_vocab_eval":              FAST,
+            "comm_speech_feedback":         FAST,
+            "comm_reading_gen":             FAST,
+            "comm_topic_gen":               FAST,
+            "comm_daily_challenge_gen":     FAST,
 
             # Communication Coach — ASR
             "speech_fast":                  "whisper-large-v3-turbo",
             "speech_best":                  "whisper-large-v3",
 
             # Mock Interviews
-            "interview_technical_q":        SCOUT,
-            "interview_complex_q":          MAVERICK,
-            "interview_hr_q":               SCOUT,
-            "interview_role_q":             MAVERICK,
-            "interview_company_q":          MAVERICK,
-            "interview_followup_q":         SCOUT,
-            "interview_tech_eval":          MAVERICK,
-            "interview_hr_eval":            SCOUT,
-            "interview_rt_feedback":        SCOUT,
-            "interview_final_report":       MAVERICK,
-            "interview_coding_eval":        "deepseek/deepseek-coder-v2-instruct",
+            "interview_technical_q":        FAST,
+            "interview_complex_q":          HEAVY,
+            "interview_hr_q":               FAST,
+            "interview_role_q":             HEAVY,
+            "interview_company_q":          HEAVY,
+            "interview_followup_q":         FAST,
+            "interview_tech_eval":          HEAVY,
+            "interview_hr_eval":            FAST,
+            "interview_rt_feedback":        FAST,
+            "interview_final_report":       HEAVY,
+            "interview_coding_eval":        HEAVY,
 
             # Career Roadmap
-            "career_skill_extract":         SCOUT,
-            "career_gap_analysis":          MAVERICK,
-            "career_roadmap_gen":           MAVERICK,
-            "career_project_rec":           SCOUT,
-            "career_task_rec":              SCOUT,
-            "career_progress_adapt":        SCOUT,
+            "career_skill_extract":         FAST,
+            "career_gap_analysis":          HEAVY,
+            "career_roadmap_gen":           HEAVY,
+            "career_project_rec":           FAST,
+            "career_task_rec":              FAST,
+            "career_progress_adapt":        FAST,
 
             # Reasoning / experimental
-            "reasoning_experimental":       "deepseek/deepseek-r1",
+            "reasoning_experimental":       HEAVY,
         }
-        return fallback_models.get(task_type, SCOUT)
+        return fallback_models.get(task_type, FAST)
 
 def generate_completion(prompt, system_prompt=None, response_format=None, model="openai/gpt-oss-20b", provider="groq"):
     """

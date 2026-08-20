@@ -26,13 +26,21 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ["created_at", "updated_at"]
 
 
+class StaffProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        from apps.accounts.models import StaffProfile
+        model = StaffProfile
+        fields = ["id", "role_type", "department"]
+
+
 class UserSerializer(serializers.ModelSerializer):
     """User info + nested profile returned after login / register."""
     profile = StudentProfileSerializer(source="student_profile", read_only=True)
+    staff_profile = StaffProfileSerializer(read_only=True)
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "first_name", "last_name", "profile"]
+        fields = ["id", "username", "email", "first_name", "last_name", "profile", "staff_profile"]
 
 
 class RegisterSerializer(serializers.Serializer):
