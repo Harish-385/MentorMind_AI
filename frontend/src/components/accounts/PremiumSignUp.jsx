@@ -487,14 +487,24 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                   <button
                     type="button"
                     className={`flex-1 py-2.5 text-sm font-semibold z-10 transition-colors ${loginRole === 'student' ? 'text-white font-bold' : 'text-[#6E6E6E]'}`}
-                    onClick={() => { setLoginRole('student'); setErrors({}); setNonFieldErrors(''); }}
+                    onClick={() => {
+                      setLoginRole('student');
+                      setFormData(prev => ({ ...prev, registerNumber: '', password: '' }));
+                      setErrors({});
+                      setNonFieldErrors('');
+                    }}
                   >
                     Student Login
                   </button>
                   <button
                     type="button"
                     className={`flex-1 py-2.5 text-sm font-semibold z-10 transition-colors ${loginRole === 'staff' ? 'text-white font-bold' : 'text-[#6E6E6E]'}`}
-                    onClick={() => { setLoginRole('staff'); setErrors({}); setNonFieldErrors(''); }}
+                    onClick={() => {
+                      setLoginRole('staff');
+                      setFormData(prev => ({ ...prev, registerNumber: '', password: '' }));
+                      setErrors({});
+                      setNonFieldErrors('');
+                    }}
                   >
                     Staff Login
                   </button>
@@ -582,6 +592,7 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                   <div className="space-y-1.5 mb-4">
                     <label className="text-[13px] font-semibold text-[#1F2022]">Quick Demo Login (Optional)</label>
                     <select
+                      key={loginRole}
                       className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none bg-[#FAFAFA] hover:bg-white cursor-pointer"
                       onChange={(e) => {
                         const val = e.target.value;
@@ -600,7 +611,6 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                       {loginRole === 'student' ? (
                         <>
                           <option value="student_demo">Demo Student (Reg: 953623243090)</option>
-                          <option value="admin">System Administrator (Reg: 0000)</option>
                         </>
                       ) : (
                         <>
