@@ -93,6 +93,7 @@ def get_model_for_task(task_type, provider="groq"):
 
             # Reasoning / experimental
             "reasoning_experimental":       HEAVY,
+            "reasoning_heavy":              HEAVY,
         }
         return fallback_models.get(task_type, FAST)
 

@@ -238,6 +238,7 @@ LLM_CONFIG = {
 
             # Multilingual fallback (using the best available)
             "multilingual":                 "openai/gpt-oss-120b",
+            "reasoning_heavy":              "openai/gpt-oss-120b",
         },
     },
 
