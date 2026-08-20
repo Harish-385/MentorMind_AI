@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 // ── Inline SVG icon set (Feather-style, matches sidebar) ──────────────────
 const Icon = ({ name, size = 16, color = 'currentColor', strokeWidth = 2 }) => {
@@ -978,6 +978,7 @@ const ModuleControlPanel = ({ moduleFlags, setModuleFlags }) => {
 
 const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth }) => {
   const token = localStorage.getItem('access') || localStorage.getItem('access_token');
+  const isFetchingRef = useRef(false);
   // Current active section (falls back to overview)
   const currentTab = activeSection || 'overview';
 
@@ -1155,6 +1156,8 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
   // Fetch real data from backend API endpoints (excluding students which has its own helper)
   useEffect(() => {
     const fetchData = async () => {
+      if (isFetchingRef.current) return;
+      isFetchingRef.current = true;
       try {
         // 1. Fetch Students & Staff
         await fetchStudents();
@@ -1202,6 +1205,8 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
         }
       } catch (err) {
         console.warn('Error fetching backend data:', err);
+      } finally {
+        isFetchingRef.current = false;
       }
     };
     if (token) {
