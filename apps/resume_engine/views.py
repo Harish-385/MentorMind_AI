@@ -292,3 +292,39 @@ def activate_version(request):
     resume.save()
     
     return Response({"detail": f"Resume version {resume_id} is now active."}, status=status.HTTP_200_OK)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def delete_version(request):
+    """
+    POST /api/resume/delete-version/
+    Deletes a single or multiple resume versions.
+    If the deleted resume was the active one, sets the most recent remaining resume as active.
+    """
+    resume_id = request.data.get("resume_id")
+    resume_ids = request.data.get("resume_ids")
+    
+    if not resume_id and not resume_ids:
+        return Response({"detail": "resume_id or resume_ids is required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+    ids_to_delete = []
+    if resume_id:
+        ids_to_delete.append(resume_id)
+    if resume_ids:
+        ids_to_delete.extend(resume_ids)
+        
+    resumes = Resume.objects.filter(id__in=ids_to_delete, user=request.user)
+    if not resumes.exists():
+        return Response({"detail": "No matching resume versions found."}, status=status.HTTP_404_NOT_FOUND)
+        
+    any_active = resumes.filter(is_active=True).exists()
+    resumes.delete()
+    
+    if any_active:
+        latest_remaining = Resume.objects.filter(user=request.user).order_by("-uploaded_at").first()
+        if latest_remaining:
+            latest_remaining.is_active = True
+            latest_remaining.save()
+            
+    return Response({"detail": "Selected resume version(s) deleted successfully."}, status=status.HTTP_200_OK)
+

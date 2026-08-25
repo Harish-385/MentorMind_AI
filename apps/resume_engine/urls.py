@@ -7,4 +7,5 @@ urlpatterns = [
     path("jd-match/", views.jd_match, name="resume-jd-match"),
     path("analytics/", views.get_analytics, name="resume-analytics"),
     path("activate-version/", views.activate_version, name="resume-activate-version"),
+    path("delete-version/", views.delete_version, name="resume-delete-version"),
 ]

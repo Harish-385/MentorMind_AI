@@ -30,6 +30,8 @@ class ResumeEngineTests(APITestCase):
         self.analyze_url = reverse("resume-analyze")
         self.jd_match_url = reverse("resume-jd-match")
         self.analytics_url = reverse("resume-analytics")
+        self.delete_url = reverse("resume-delete-version")
+
 
         # Login to retrieve simple JWT access token
         login_url = reverse("auth-login")
@@ -54,10 +56,11 @@ class ResumeEngineTests(APITestCase):
         self.assertEqual(Resume.objects.filter(user=self.user).count(), 1)
         self.assertIn("file", response.data)
 
-        # Test upload replacement behavior (new file overrides old)
+        # Test upload replacement behavior (new file deactivates old and adds to history)
         new_file = SimpleUploadedFile("resume2.txt", b"Overwritten content", content_type="text/plain")
         self.client.post(self.upload_url, {"file": new_file}, format="multipart")
-        self.assertEqual(Resume.objects.filter(user=self.user).count(), 1)
+        self.assertEqual(Resume.objects.filter(user=self.user).count(), 2)
+
 
     def test_upload_unsupported_extension(self):
         """Test upload fails when file format is unsupported (e.g. .exe)."""
@@ -163,4 +166,59 @@ class ResumeEngineTests(APITestCase):
         results = match_skills_pipeline(required, student)
         self.assertGreater(results["compatibility_score"], 70)
         self.assertTrue(len(results["matched_skills"]) > 0 or len(results["semantic_matches"]) > 0)
+
+    def test_delete_version_success(self):
+        """Test deleting a specific resume version."""
+        # 1. Upload two versions
+        resume_file1 = SimpleUploadedFile("resume1.txt", b"React and Python developer.", content_type="text/plain")
+        self.client.post(self.upload_url, {"file": resume_file1}, format="multipart")
+        
+        resume_file2 = SimpleUploadedFile("resume2.txt", b"Django and JS developer.", content_type="text/plain")
+        upload_resp = self.client.post(self.upload_url, {"file": resume_file2}, format="multipart")
+        
+        # Get resume objects
+        resumes = list(Resume.objects.filter(user=self.user).order_by("-uploaded_at"))
+        self.assertEqual(len(resumes), 2)
+        r2 = resumes[0] # most recent (active)
+        r1 = resumes[1] # oldest (inactive)
+        
+        self.assertTrue(r2.is_active)
+        self.assertFalse(r1.is_active)
+        
+        # Delete active resume
+        response = self.client.post(self.delete_url, {"resume_id": r2.id}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        
+        # Check that r2 is deleted, and r1 is now active
+        self.assertEqual(Resume.objects.filter(user=self.user).count(), 1)
+        r1.refresh_from_db()
+        self.assertTrue(r1.is_active)
+
+    def test_bulk_delete_version_success(self):
+        """Test bulk deleting multiple resume versions."""
+        # 1. Upload three versions
+        resume_file1 = SimpleUploadedFile("resume1.txt", b"V1", content_type="text/plain")
+        self.client.post(self.upload_url, {"file": resume_file1}, format="multipart")
+        
+        resume_file2 = SimpleUploadedFile("resume2.txt", b"V2", content_type="text/plain")
+        self.client.post(self.upload_url, {"file": resume_file2}, format="multipart")
+        
+        resume_file3 = SimpleUploadedFile("resume3.txt", b"V3", content_type="text/plain")
+        self.client.post(self.upload_url, {"file": resume_file3}, format="multipart")
+        
+        resumes = list(Resume.objects.filter(user=self.user).order_by("-uploaded_at"))
+        self.assertEqual(len(resumes), 3)
+        
+        # Delete active version (V3) and another version (V2) in bulk
+        ids_to_delete = [resumes[0].id, resumes[1].id]
+        response = self.client.post(self.delete_url, {"resume_ids": ids_to_delete}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        
+        # V3 and V2 should be deleted, leaving only V1, and V1 should become active
+        remaining = list(Resume.objects.filter(user=self.user))
+        self.assertEqual(len(remaining), 1)
+        self.assertEqual(remaining[0].id, resumes[2].id)
+        self.assertTrue(remaining[0].is_active)
+
+
 

@@ -530,6 +530,8 @@ export const ResumeAnalysisView = ({
   const [dragActive, setDragActive] = useState(false);
   const [activeJdTab, setActiveJdTab] = useState('core');
   const fileInputRef = React.useRef(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedResumeIds, setSelectedResumeIds] = useState([]);
 
   const handleActivateVersion = async (resumeId) => {
     try {
@@ -567,6 +569,55 @@ export const ResumeAnalysisView = ({
       alert(`Network error when activating version: ${err.message || err}`);
     }
   };
+
+  const handleDeleteVersion = async (resumeIdOrIds) => {
+    const isBulk = Array.isArray(resumeIdOrIds);
+    const count = isBulk ? resumeIdOrIds.length : 1;
+    if (count === 0) return;
+
+    if (!window.confirm(`Are you sure you want to delete ${isBulk ? `these ${count} selected versions` : "this resume version"}? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      const payload = isBulk ? { resume_ids: resumeIdOrIds } : { resume_id: resumeIdOrIds };
+      const response = await fetchWithAuth(`${API_BASE}/api/resume/delete-version/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      
+      let data = {};
+      if (response && response.headers && response.headers.get('content-type')?.includes('application/json')) {
+        try {
+          data = await response.json();
+        } catch (e) {
+          console.error("Failed to parse response JSON:", e);
+        }
+      } else if (response) {
+        try {
+          data = await response.json();
+        } catch (e) {}
+      }
+
+      if (response && response.ok) {
+        alert('Deleted successfully!');
+        setSelectedResumeIds([]);
+        if (refreshAnalytics) {
+          await refreshAnalytics();
+        }
+      } else {
+        alert((data && data.detail) || `Failed to delete (Status: ${response ? response.status : 'Unknown'}).`);
+      }
+    } catch (err) {
+      console.error('Delete version error details:', err);
+      alert(`Network error when deleting: ${err.message || err}`);
+    }
+  };
+
+
 
   const handlePrintReport = (activeReport) => {
     const reportWindow = window.open('', '_blank');
@@ -891,32 +942,105 @@ export const ResumeAnalysisView = ({
           margin-top: 1px;
         }
 
-        /* Recent Analysis version cards */
-        .recent-versions-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-          gap: 20px;
-          margin-bottom: 40px;
-        }
-        .version-card {
+        /* Recent Analysis table */
+        .versions-table-container {
           background: #FFFFFF;
-          border-radius: 16px;
+          border-radius: 20px;
           border: 1px solid rgba(46, 49, 53, 0.08);
-          padding: 20px;
+          padding: 24px;
+          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
+          margin-bottom: 40px;
+          overflow-x: auto;
+        }
+        .versions-table {
+          width: 100%;
+          border-collapse: separate;
+          border-spacing: 0;
+          font-size: 13.5px;
+          color: #2F3E46;
+        }
+        .versions-table th,
+        .versions-table td {
+          padding: 14px 16px;
+          text-align: left;
+          border-bottom: 1px solid rgba(46, 49, 53, 0.05);
+          vertical-align: middle;
+        }
+        .versions-table th {
+          font-weight: 800;
+          color: #2E3135;
+          background: #FAF8F5;
+          text-transform: uppercase;
+          font-size: 11px;
+          letter-spacing: 0.5px;
+        }
+        .versions-table th:first-child,
+        .versions-table td:first-child {
+          width: 48px;
+          text-align: center;
+          padding-right: 0;
+        }
+        .versions-table tr:hover td {
+          background: #FAF8F5;
+        }
+        .versions-table tr.active-row td {
+          background: #F0FDFA;
+        }
+        
+        .bulk-actions-bar {
+          background: #FAF8F5;
+          border: 1px solid rgba(46, 49, 53, 0.08);
+          border-radius: 12px;
+          padding: 12px 20px;
+          margin-bottom: 16px;
           display: flex;
           justify-content: space-between;
           align-items: center;
+          animation: slideDown 0.2s ease;
         }
-        .version-text h4 {
-          margin: 0 0 4px 0;
-          font-size: 14px;
-          font-weight: 800;
-          color: #2E3135;
+        
+        .pagination-bar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 20px;
+          padding-top: 16px;
+          border-top: 1px solid rgba(46, 49, 53, 0.08);
         }
-        .version-text span {
-          font-size: 12px;
+        .pagination-info {
+          font-size: 12.5px;
           color: #8BA1A0;
+          font-weight: 600;
         }
+        .pagination-buttons {
+          display: flex;
+          gap: 8px;
+        }
+        .pagination-btn {
+          padding: 6px 14px;
+          font-size: 12.5px;
+          font-weight: 700;
+          background: #FFFFFF;
+          border: 1px solid rgba(46, 49, 53, 0.12);
+          border-radius: 8px;
+          cursor: pointer;
+          transition: all 0.2s;
+          color: #2F3E46;
+        }
+        .pagination-btn:hover:not(:disabled) {
+          background: #2E3135;
+          color: #FAF8F5;
+          border-color: #2E3135;
+        }
+        .pagination-btn:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+        @keyframes slideDown {
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
 
         /* Modal styling */
         .modal-overlay {
@@ -995,9 +1119,6 @@ export const ResumeAnalysisView = ({
           <p>Analyze your resume against industry expectations and placement requirements.</p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="btn-premium-secondary" onClick={() => setResumeSubView('menu')}>
-            Analysis History
-          </button>
           <button className="btn-premium-primary" onClick={() => setShowFullReport(true)}>
             View Full Report
           </button>
@@ -1437,81 +1558,181 @@ export const ResumeAnalysisView = ({
 
       {/* RECENT ANALYSIS */}
       <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#2E3135', marginBottom: '16px' }}>Recent Analysis Runs</h3>
-      <section className="recent-versions-grid">
-        {resumeHistory && resumeHistory.length > 0 ? (
-          resumeHistory.slice().reverse().map((run, idx) => (
-            <div key={run.id} className="version-card" style={{ border: run.is_active ? '1px solid #14B8A6' : '1px solid rgba(46, 49, 53, 0.08)', background: run.is_active ? '#F0FDFA' : '#FFFFFF' }}>
-              <div className="version-text">
-                <h4 style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                  Version {resumeHistory.length - idx}
-                  {run.is_highest && (
-                    <span style={{ background: '#FEF3C7', color: '#D97706', padding: '2px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: 'bold' }}>
-                      ⭐ Best Score
-                    </span>
-                  )}
-                  {run.is_active && (
-                    <span style={{ background: '#14B8A6', color: '#FFFFFF', padding: '2px 8px', borderRadius: '12px', fontSize: '10.5px', fontWeight: 'bold' }}>
-                      Active
-                    </span>
-                  )}
-                </h4>
-                <span>{run.date} &bull; ATS Score: {run.ats_score}% &bull; JD Match: {run.jd_match_score > 0 ? `${run.jd_match_score}%` : 'N/A'}</span>
-              </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                {!run.is_active && (
-                  <button
-                    className="btn-premium-primary"
-                    style={{ padding: '8px 14px', fontSize: '12.5px', background: '#14B8A6', border: 'none', cursor: 'pointer' }}
-                    onClick={() => handleActivateVersion(run.resume_id)}
-                  >
-                    Activate
-                  </button>
-                )}
+      
+      {(() => {
+        const reversedHistory = resumeHistory ? resumeHistory.slice().reverse() : [];
+        const itemsPerPage = 10;
+        const totalPages = Math.max(1, Math.ceil(reversedHistory.length / itemsPerPage));
+        const activePage = currentPage > totalPages ? totalPages : currentPage;
+        
+        const startIndex = (activePage - 1) * itemsPerPage;
+        const paginatedHistory = reversedHistory.slice(startIndex, startIndex + itemsPerPage);
+        
+        const currentIds = paginatedHistory.map(run => run.resume_id);
+        const isAllCurrentSelected = currentIds.length > 0 && currentIds.every(id => selectedResumeIds.includes(id));
+        
+        const handleSelectAll = (e) => {
+          if (e.target.checked) {
+            setSelectedResumeIds(prev => Array.from(new Set([...prev, ...currentIds])));
+          } else {
+            setSelectedResumeIds(prev => prev.filter(id => !currentIds.includes(id)));
+          }
+        };
+
+        return (
+          <div className="versions-table-container">
+            {selectedResumeIds.length > 0 && (
+              <div className="bulk-actions-bar">
+                <span style={{ fontWeight: '700', fontSize: '13px', color: '#2F3E46' }}>
+                  {selectedResumeIds.length} item(s) selected
+                </span>
                 <button
-                  className="btn-premium-secondary"
-                  style={{ padding: '8px 14px', fontSize: '12.5px', cursor: 'pointer' }}
-                  onClick={() => {
-                    setSelectedRunForReport(run);
-                    setShowFullReport(true);
-                  }}
+                  className="btn-premium-primary"
+                  style={{ background: '#EF4444', border: 'none', padding: '6px 14px', fontSize: '12.5px', color: '#FFFFFF', cursor: 'pointer' }}
+                  onClick={() => handleDeleteVersion(selectedResumeIds)}
                 >
-                  View Report
+                  Delete Selected
                 </button>
               </div>
-            </div>
-          ))
-        ) : (
-          <>
-            <div className="version-card">
-              <div className="version-text">
-                <h4>Version 3</h4>
-                <span>21 Jun 2026 &bull; harish_resume_v3.pdf</span>
+            )}
+            
+            <table className="versions-table">
+              <thead>
+                <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      checked={isAllCurrentSelected}
+                      onChange={handleSelectAll}
+                    />
+                  </th>
+                  <th>Version</th>
+                  <th>Upload Date</th>
+                  <th>ATS Score</th>
+                  <th>JD Match Score</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedHistory.length > 0 ? (
+                  paginatedHistory.map((run, idx) => {
+                    const actualIndex = reversedHistory.length - (startIndex + idx);
+                    const isSelected = selectedResumeIds.includes(run.resume_id);
+                    return (
+                      <tr key={run.id} className={run.is_active ? "active-row" : ""}>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedResumeIds(prev => [...prev, run.resume_id]);
+                              } else {
+                                setSelectedResumeIds(prev => prev.filter(id => id !== run.resume_id));
+                              }
+                            }}
+                          />
+                        </td>
+                        <td style={{ fontWeight: '700' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            Version {actualIndex}
+                            {run.is_highest && (
+                              <span style={{ background: '#FEF3C7', color: '#D97706', padding: '1px 6px', borderRadius: '8px', fontSize: '9px', fontWeight: 'bold' }}>
+                                ⭐ Best
+                              </span>
+                            )}
+                            {run.is_active && (
+                              <span style={{ background: '#14B8A6', color: '#FFFFFF', padding: '1px 6px', borderRadius: '8px', fontSize: '9px', fontWeight: 'bold' }}>
+                                Active
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td style={{ color: '#5C6E6D' }}>{run.date}</td>
+                        <td style={{ fontWeight: '700', color: '#2E3135' }}>{run.ats_score}%</td>
+                        <td style={{ color: run.jd_match_score > 0 ? '#2E3135' : '#8BA1A0', fontWeight: run.jd_match_score > 0 ? '700' : 'normal' }}>
+                          {run.jd_match_score > 0 ? `${run.jd_match_score}%` : 'N/A'}
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                            {!run.is_active && (
+                              <button
+                                className="btn-premium-primary"
+                                style={{ padding: '5px 10px', fontSize: '11.5px', background: '#14B8A6', border: 'none', cursor: 'pointer' }}
+                                onClick={() => handleActivateVersion(run.resume_id)}
+                              >
+                                Activate
+                              </button>
+                            )}
+                            <button
+                              className="btn-premium-secondary"
+                              style={{ padding: '5px 10px', fontSize: '11.5px', cursor: 'pointer' }}
+                              onClick={() => {
+                                setSelectedRunForReport(run);
+                                setShowFullReport(true);
+                              }}
+                            >
+                              View Report
+                            </button>
+                            <button
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: '#8BA1A0',
+                                fontSize: '18px',
+                                cursor: 'pointer',
+                                padding: '2px 6px',
+                                lineHeight: '1',
+                                transition: 'color 0.2s',
+                              }}
+                              onMouseEnter={(e) => e.target.style.color = '#EF4444'}
+                              onMouseLeave={(e) => e.target.style.color = '#8BA1A0'}
+                              onClick={() => handleDeleteVersion(run.resume_id)}
+                              title="Delete this version"
+                            >
+                              &times;
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan="6" style={{ textAlign: 'center', color: '#8BA1A0', fontStyle: 'italic', padding: '30px' }}>
+                      No resume history records found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            
+            {reversedHistory.length > itemsPerPage && (
+              <div className="pagination-bar">
+                <span className="pagination-info">
+                  Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, reversedHistory.length)} of {reversedHistory.length} versions
+                </span>
+                <div className="pagination-buttons">
+                  <button
+                    className="pagination-btn"
+                    disabled={activePage === 1}
+                    onClick={() => setCurrentPage(activePage - 1)}
+                  >
+                    &larr; Prev
+                  </button>
+                  <button
+                    className="pagination-btn"
+                    disabled={activePage === totalPages}
+                    onClick={() => setCurrentPage(activePage + 1)}
+                  >
+                    Next &rarr;
+                  </button>
+                </div>
               </div>
-              <button className="btn-premium-secondary" style={{ padding: '8px 14px', fontSize: '12.5px' }} onClick={() => { setSelectedRunForReport(null); setShowFullReport(true); }}>
-                View Report
-              </button>
-            </div>
-            <div className="version-card">
-              <div className="version-text">
-                <h4>Version 2</h4>
-                <span>18 Jun 2026 &bull; harish_resume_v2.pdf</span>
-              </div>
-              <button className="btn-premium-secondary" style={{ padding: '8px 14px', fontSize: '12.5px' }} onClick={() => { setSelectedRunForReport(null); setShowFullReport(true); }}>
-                View Report
-              </button>
-            </div>
-            <div className="version-card">
-              <div className="version-text">
-                <h4>Version 1</h4>
-                <span>11 Jun 2026 &bull; harish_resume.pdf</span>
-              </div>
-              <button className="btn-premium-secondary" style={{ padding: '8px 14px', fontSize: '12.5px' }} onClick={() => { setSelectedRunForReport(null); setShowFullReport(true); }}>
-                View Report
-              </button>
-            </div>
-          </>
-        )}
-      </section>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ── FULL REPORT MODAL ── */}
       {showFullReport && (
