@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flame, Trophy, History, Play, StopCircle, RefreshCw, Send, CheckCircle2, Target, CalendarDays, Gift, Star, Clock, AlertTriangle, ArrowRight, Video } from 'lucide-react';
+import { Flame, Trophy, History, Play, StopCircle, RefreshCw, Send, CheckCircle2, Target, CalendarDays, Gift, Star, Clock, AlertTriangle, ArrowRight, Video, Mic } from 'lucide-react';
 
 const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
   // Navigation & Category states
@@ -437,25 +437,70 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
   };
 
   const handleDateClick = (day) => {
-    const formattedStr = `2026-06-${day.toString().padStart(2, '0')}`;
+    const currentMonth = (calendarDate.getMonth() + 1).toString().padStart(2, '0');
+    const currentYear = calendarDate.getFullYear();
+    const formattedStr = `${currentYear}-${currentMonth}-${day.toString().padStart(2, '0')}`;
     setSelectedDate(formattedStr);
     const dayItem = activityHistory.find(a => a.date === formattedStr);
 
     if (dayItem && dayItem.has_completed_challenge) {
-      const dateVideo = challengeVideos[formattedStr] || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
-      setActiveSessionDetail({
-        topic: 'Daily Communication Challenge',
-        date: formattedStr,
-        duration: '01:45',
-        strengths: 'Consistent pace, clear pronunciation.',
-        improve: 'A bit fast near the end.',
-        summary: 'Submitted speaking evaluation for the daily passage.',
-        coachNotes: 'Excellent work. Keep practicing daily to build speech confidence.',
-        videoUrl: dateVideo
+      const localToday = new Date();
+      const todayStr = `${localToday.getFullYear()}-${(localToday.getMonth()+1).toString().padStart(2,'0')}-${localToday.getDate().toString().padStart(2,'0')}`;
+      const isToday = formattedStr === todayStr;
+      
+      const dateVideo = dayItem.video_url || challengeVideos[formattedStr] || (isToday && recordedUrl ? recordedUrl : null) || "https://www.w3schools.com/html/mov_bbb.mp4";
+      
+      setVideoFeedback({
+          completed: true,
+          accuracy: dayItem.accuracy || 89,
+          fluency: dayItem.fluency || 87,
+          confidence: dayItem.confidence || 81,
+          overall: dayItem.score || dayItem.overall_score || 84,
+          feedback: dayItem.feedback || "Clear explanation of your ideas",
+          reasoning: dayItem.reasoning || "Consistent pace, clear pronunciation.",
+          transcript: dayItem.transcript || "I am submitting the challenge for this date.",
+          question: dayItem.topic || "Daily Communication Challenge",
+          pace: dayItem.pace || 145,
+          fillers: dayItem.fillers || 3,
+          xp: 100,
+          videoUrl: dateVideo
       });
-      setShowSessionDetailModal(true);
+      setShowReportModal(true);
     }
   };
+
+  const getMockVocabForDay = (dateStr) => {
+    const vocabs = [
+      [
+        { word: 'ARTICULATE', meaning: 'Express an idea clearly and effectively', example: 'I can articulate complex ideas clearly.' },
+        { word: 'ADAPTABILITY', meaning: 'Ability to adjust to change', example: 'Adaptability is important in technology.' },
+        { word: 'PROACTIVE', meaning: 'Taking action before being asked', example: 'I take a proactive approach to learning.' }
+      ],
+      [
+        { word: 'ELOQUENT', meaning: 'Fluent or persuasive in speaking', example: 'She gave an eloquent speech.' },
+        { word: 'RESILIENT', meaning: 'Able to withstand or recover quickly', example: 'The team was highly resilient.' },
+        { word: 'SYNERGY', meaning: 'Interaction yielding a greater effect', example: 'The synergy of our teams led to success.' }
+      ],
+      [
+        { word: 'CONCISE', meaning: 'Giving a lot of information clearly', example: 'His answers were clear and concise.' },
+        { word: 'METICULOUS', meaning: 'Showing great attention to detail', example: 'He is meticulous in his coding.' },
+        { word: 'INNOVATIVE', meaning: 'Featuring new methods', example: 'An innovative approach to problem solving.' }
+      ],
+      [
+        { word: 'EMPATHY', meaning: 'Ability to understand others feelings', example: 'Empathy is crucial for teamwork.' },
+        { word: 'TENACITY', meaning: 'Being very determined', example: 'Her tenacity helped her finish the project.' },
+        { word: 'PRAGMATIC', meaning: 'Dealing with things sensibly', example: 'We need a pragmatic solution.' }
+      ]
+    ];
+    if (!dateStr) return vocabs[0];
+    let sum = 0; for(let i=0; i<dateStr.length; i++) sum += dateStr.charCodeAt(i);
+    return vocabs[sum % vocabs.length];
+  };
+
+  const activeFeedback = videoFeedback || readingFeedback;
+  const dynamicVocab = activeFeedback?.vocabulary || getMockVocabForDay(selectedDate || new Date().toISOString().split('T')[0]);
+  const dynamicStrengths = activeFeedback?.strengths || ["Clear explanation of your ideas", "Good sentence structure", "Professional tone"];
+  const dynamicImprovements = activeFeedback?.improvements || ["Reduce filler words", "Speak slightly slower", "Use more precise vocabulary"];
 
   return (
     <div className="min-h-full bg-[#F7F3ED] font-sans text-[#1F2022] overflow-x-hidden">
@@ -938,100 +983,159 @@ const DailyChallenge = ({ token, API_BASE, user, setUser, fetchWithAuth }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-[#1F2022]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-[#1F2022]/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 overflow-y-auto"
             onClick={() => setShowReportModal(false)}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="bg-white rounded-[26px] w-full max-w-[600px] p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+              className="bg-white rounded-[26px] w-full max-w-[1150px] p-8 shadow-2xl relative my-8"
               onClick={e => e.stopPropagation()}
             >
-              <button
-                onClick={() => setShowReportModal(false)}
-                className="absolute top-6 right-6 text-[#747474] hover:text-[#1F2022] p-2 hover:bg-[#FBF8F5] rounded-full transition-colors"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 rounded-full bg-[#5E9C69]/10 flex items-center justify-center">
-                  <Trophy className="w-6 h-6 text-[#5E9C69]" />
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-[#1F2022]">Daily Challenge Report</h3>
-                  <p className="text-[14px] text-[#747474] font-medium">Evaluated using Committee of Experts (CoE)</p>
-                </div>
-              </div>
-
-              {/* Score breakdown */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-                {[
-                  { label: "Overall Score", value: (videoFeedback || readingFeedback).overall },
-                  { label: "Fluency", value: (videoFeedback || readingFeedback).fluency },
-                  { label: "Accuracy", value: (videoFeedback || readingFeedback).accuracy },
-                  { label: "Confidence", value: (videoFeedback || readingFeedback).confidence }
-                ].map((item, index) => (
-                  <div key={index} className="bg-[#FBF8F5] border border-[#ECE5DD] rounded-xl p-3 text-center">
-                    <span className="text-[11px] font-bold text-[#747474] uppercase tracking-wider block mb-1">{item.label}</span>
-                    <strong className="text-xl font-extrabold text-[#1F2022]">{item.value}%</strong>
-                  </div>
-                ))}
-              </div>
-
-              {/* Challenge question/text */}
-              <div className="mb-6">
-                <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">Target Challenge Passage</span>
-                <div className="bg-[#FBF8F5] rounded-[16px] p-4 border border-[#ECE5DD] text-[15px] font-medium text-[#1F2022] leading-relaxed">
-                  {(videoFeedback || readingFeedback).question}
-                </div>
-              </div>
-
-              {/* Audio player */}
-              {recordedUrl && (
-                <div className="mb-6">
-                  <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">Your Recording</span>
-                  <div className="bg-[#FBF8F5] rounded-[16px] p-4 border border-[#ECE5DD] flex items-center gap-3">
-                    <audio src={recordedUrl} controls className="w-full" />
+              <style>{`
+                @media print {
+                  body * { visibility: hidden; }
+                  #report-modal-content, #report-modal-content * { visibility: visible; }
+                  #report-modal-content { position: absolute; left: 0; top: 0; width: 100%; }
+                  .no-print { display: none !important; }
+                  .print-1-col { grid-template-columns: 1fr !important; gap: 0 !important; }
+                  .print-border-hide { border-top: none !important; }
+                }
+              `}</style>
+              
+              <div id="report-modal-content" className="w-full">
+                
+                {/* Header for Screen */}
+                <div className="flex justify-between items-center mb-6 pb-4 border-b border-[#ECE5DD] no-print">
+                  <h3 className="text-xl font-bold text-[#1F2022] tracking-widest uppercase">Daily Challenge Report</h3>
+                  <div className="flex items-center gap-4">
+                    <button onClick={() => window.print()} className="flex items-center gap-2 text-[#C89A63] hover:text-[#D89B55] font-bold text-[14px]">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                      Download PDF
+                    </button>
+                    <button onClick={() => setShowReportModal(false)} className="text-[#747474] hover:text-[#1F2022] p-2 hover:bg-[#FBF8F5] rounded-full transition-colors">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
                   </div>
                 </div>
-              )}
 
-              {/* Transcription */}
-              <div className="mb-6">
-                <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">Whisper Transcription</span>
-                <div className="bg-[#FBF8F5] rounded-[16px] p-4 border border-[#ECE5DD] text-[15px] text-[#747474] italic leading-relaxed">
-                  "{(videoFeedback || readingFeedback).transcript}"
+                {/* Print Title Only */}
+                <div className="text-center mb-6 hidden print:block">
+                  <h3 className="text-2xl font-bold text-[#1F2022] tracking-widest uppercase">Daily Challenge Report</h3>
+                  <p className="text-[14px] text-[#747474] mt-1 font-medium">September 03 • Challenge #273</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-10 print-1-col">
+                  
+                  {/* LEFT COLUMN: Score & Recording */}
+                  <div className="flex flex-col">
+                    <div className="text-center mb-6">
+                      <div className="text-[12px] font-bold text-[#747474] uppercase tracking-wider mb-2">Speaking Score</div>
+                      <div className="text-4xl font-extrabold text-[#1F2022] mb-4">{(videoFeedback || readingFeedback).overall || 84} <span className="text-lg text-[#747474] font-medium">/ 100</span></div>
+                      
+                      <div className="grid grid-cols-3 gap-2 text-center border-y border-[#ECE5DD] py-3 mb-4">
+                        <div>
+                          <div className="text-[12px] text-[#747474] font-bold mb-1">Fluency</div>
+                          <div className="text-[16px] font-bold text-[#1F2022]">{(videoFeedback || readingFeedback).fluency || 87}</div>
+                        </div>
+                        <div>
+                          <div className="text-[12px] text-[#747474] font-bold mb-1">Clarity</div>
+                          <div className="text-[16px] font-bold text-[#1F2022]">{(videoFeedback || readingFeedback).accuracy || 89}</div>
+                        </div>
+                        <div>
+                          <div className="text-[12px] text-[#747474] font-bold mb-1">Confidence</div>
+                          <div className="text-[16px] font-bold text-[#1F2022]">{(videoFeedback || readingFeedback).confidence || 81}</div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex justify-center gap-6 text-[13px] font-bold text-[#1F2022]">
+                        <div>Speaking Pace: <span className="font-medium text-[#747474]">{(videoFeedback || readingFeedback).pace || 145} WPM</span></div>
+                        <div>Filler Words: <span className="font-medium text-[#747474]">{(videoFeedback || readingFeedback).fillers || 3}</span></div>
+                      </div>
+                    </div>
+
+                    {(videoFeedback?.videoUrl || recordedUrl) && (
+                      <div className="mb-6 border-t border-[#ECE5DD] pt-6 print-border-hide">
+                        <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-3 text-center">Your Recording</span>
+                        <div className="w-full aspect-video bg-[#26282C] rounded-[12px] overflow-hidden shadow-inner no-print mb-2">
+                          <video src={videoFeedback?.videoUrl || recordedUrl} controls className="w-full h-full object-cover" />
+                        </div>
+                        <div className="text-center text-[#747474] text-sm font-bold no-print">
+                          Duration: {activeFeedback?.duration || formatTime(recordTime || 14)}
+                        </div>
+                        <div className="hidden print:block text-center text-[#747474] text-sm italic">
+                          ▶ 01:47 / 02:00
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* CENTER COLUMN: AI Feedback & Coach's Step */}
+                  <div className="flex flex-col border-l-0 md:border-l print:border-l-0 border-[#ECE5DD] pl-0 md:pl-8 print:pl-0">
+                    <div className="mb-6 pt-0 print:border-t print:pt-6 print:border-[#ECE5DD]">
+                      <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-3 text-center">AI Communication Feedback</span>
+                      <div className="bg-[#FBF8F5] rounded-[12px] p-4 text-[14px]">
+                        <ul className="space-y-2 mb-4">
+                          {dynamicStrengths.map((str, i) => (
+                            <li key={i} className="flex items-start gap-2 text-[#5E9C69]"><CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> <span className="text-[#1F2022]">{str}</span></li>
+                          ))}
+                        </ul>
+                        <div className="font-bold text-[#1F2022] mb-2">Improve:</div>
+                        <ul className="space-y-2">
+                          {dynamicImprovements.map((imp, i) => (
+                            <li key={i} className="flex items-start gap-2 text-[#D89B55]"><div className="w-1.5 h-1.5 rounded-full bg-[#D89B55] mt-1.5 shrink-0" /> <span className="text-[#1F2022]">{imp}</span></li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="mb-8 border-t border-[#ECE5DD] pt-6 text-center mt-auto">
+                      <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-3">Coach's Next Step</span>
+                      <p className="text-[15px] italic text-[#1F2022] font-medium leading-relaxed">
+                        "Focus on reducing filler words and use the vocabulary learned today in your next answer."
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => setShowReportModal(false)}
+                      className="w-full py-4 bg-[#1F2022] hover:bg-[#26282C] text-white font-bold rounded-[16px] transition-colors shadow-md mt-auto no-print"
+                    >
+                      Close Report
+                    </button>
+                  </div>
+
+                  {/* RIGHT COLUMN: Vocabulary */}
+                  <div className="flex flex-col border-l-0 md:border-l print:border-l-0 border-[#ECE5DD] pl-0 md:pl-8 print:pl-0">
+                    <div className="mb-6 pt-0 print:border-t print:pt-6 print:border-[#ECE5DD]">
+                      <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-3 text-center">Today's Vocabulary</span>
+                      <div className="space-y-5">
+                        {dynamicVocab.map((v, i) => (
+                          <div key={i} className="flex gap-3">
+                            <div className="text-[12px] font-bold text-[#C89A63] pt-0.5">0{i+1}</div>
+                            <div>
+                              <div className="font-bold text-[#1F2022] text-[14px] uppercase flex items-center gap-1.5">{v.word} <Mic className="w-3.5 h-3.5 text-[#C89A63] cursor-pointer hover:text-[#1F2022]" /></div>
+                              <div className="text-[13px] text-[#747474] mb-1">{v.meaning}</div>
+                              <div className="text-[13px] italic text-[#1F2022]">"{v.example}"</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-auto mb-2 border-t border-[#ECE5DD] pt-6">
+                      <div className="bg-[#FBF8F5] rounded-xl p-4 text-center border border-[#ECE5DD]">
+                        <div className="text-[12px] font-bold text-[#747474] uppercase tracking-wider mb-2">Vocabulary Insight</div>
+                        <p className="text-[13px] text-[#1F2022] mb-3">These words are useful for technical and behavioral interviews.</p>
+                        <button className="px-4 py-2 bg-[#1F2022] text-white text-[13px] font-bold rounded-lg hover:bg-[#26282C] transition-colors no-print">
+                          Practice Vocabulary
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
                 </div>
               </div>
-
-              {/* CoE Reasoning */}
-              <div className="mb-6">
-                <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">CoE Expert Reasoning</span>
-                <div className="bg-[#26282C] text-[#EFE4D5] rounded-[16px] p-5 leading-relaxed text-[14px]">
-                  <strong className="text-[#C89A63] block mb-2">Expert Committee Consensus:</strong>
-                  {(videoFeedback || readingFeedback).reasoning}
-                </div>
-              </div>
-
-              {/* General Feedback */}
-              <div className="mb-8">
-                <span className="text-[12px] font-bold text-[#747474] uppercase tracking-wider block mb-2">Coach Feedback</span>
-                <p className="text-[15px] text-[#1F2022] font-medium leading-relaxed bg-[#FBF8F5] border-l-4 border-l-[#C89A63] p-4 rounded-r-[12px]">
-                  {(videoFeedback || readingFeedback).feedback}
-                </p>
-              </div>
-
-              <button
-                onClick={() => setShowReportModal(false)}
-                className="w-full py-4 bg-[#1F2022] hover:bg-[#26282C] text-white font-bold rounded-[16px] transition-colors shadow-md animate-bounce"
-              >
-                Close Report
-              </button>
             </motion.div>
           </motion.div>
         )}

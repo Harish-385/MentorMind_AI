@@ -173,78 +173,78 @@ const ResumeTreeAnalytics = ({ latestAnalysis, onClose }) => {
           <div className="min-w-[950px] h-full flex gap-6 lg:gap-8 justify-center">
             
             {/* Tree Container (Scaled Down) */}
-            <div className="relative shrink-0 w-[646px] h-[425px] mt-4">
+            <div className="relative shrink-0 w-[646px] h-[480px] mt-4">
               <div className="absolute inset-0 transform scale-[0.85] origin-top-left">
                 {/* SVG Connectors */}
-                <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }}>
+                <svg className="absolute inset-0 w-full h-[600px] pointer-events-none" style={{ zIndex: 0 }}>
                   {/* 1st Level Links */}
-                  <path d="M 200 250 C 240 250, 240 100, 280 100" fill="none" stroke="#D1C8BA" strokeWidth="2" />
-                  <path d="M 200 250 L 280 250" fill="none" stroke="#D1C8BA" strokeWidth="2" />
-                  <path d="M 200 250 C 240 250, 240 400, 280 400" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 200 290 C 240 290, 240 110, 280 110" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 200 290 L 280 290" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 200 290 C 240 290, 240 470, 280 470" fill="none" stroke="#D1C8BA" strokeWidth="2" />
 
                   {/* 2nd Level Links - Content */}
-                  <path d="M 500 100 C 530 100, 530 40, 560 40" fill="none" stroke="#D1C8BA" strokeWidth="2" />
-                  <path d="M 500 100 L 560 100" fill="none" stroke="#D1C8BA" strokeWidth="2" />
-                  <path d="M 500 100 C 530 100, 530 160, 560 160" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 110 C 530 110, 530 50, 560 50" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 110 L 560 110" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 110 C 530 110, 530 170, 560 170" fill="none" stroke="#D1C8BA" strokeWidth="2" />
 
                   {/* 2nd Level Links - ATS */}
-                  <path d="M 500 250 C 530 250, 530 190, 560 190" fill="none" stroke="#D1C8BA" strokeWidth="2" />
-                  <path d="M 500 250 L 560 250" fill="none" stroke="#D1C8BA" strokeWidth="2" />
-                  <path d="M 500 250 C 530 250, 530 310, 560 310" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 290 C 530 290, 530 230, 560 230" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 290 L 560 290" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 290 C 530 290, 530 350, 560 350" fill="none" stroke="#D1C8BA" strokeWidth="2" />
 
                   {/* 2nd Level Links - Presentation */}
-                  <path d="M 500 400 C 530 400, 530 340, 560 340" fill="none" stroke="#D1C8BA" strokeWidth="2" />
-                  <path d="M 500 400 L 560 400" fill="none" stroke="#D1C8BA" strokeWidth="2" />
-                  <path d="M 500 400 C 530 400, 530 460, 560 460" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 470 C 530 470, 530 410, 560 410" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 470 L 560 470" fill="none" stroke="#D1C8BA" strokeWidth="2" />
+                  <path d="M 500 470 C 530 470, 530 530, 560 530" fill="none" stroke="#D1C8BA" strokeWidth="2" />
                 </svg>
 
                 {/* Col 1: Root */}
-                <div className="absolute top-[180px] left-0">
+                <div className="absolute top-[220px] left-0">
                   <RootNode score={overall} />
                 </div>
 
                 {/* Col 2: Categories */}
-                <div className="absolute top-[50px] left-[280px]">
+                <div className="absolute top-[60px] left-[280px]">
                   <CategoryNode title="Content Quality" score={contentScore} icon={ClipboardList} />
                 </div>
-                <div className="absolute top-[200px] left-[280px]">
+                <div className="absolute top-[240px] left-[280px]">
                   <CategoryNode title="ATS Optimization" score={atsScore} icon={Target} />
                 </div>
-                <div className="absolute top-[350px] left-[280px]">
+                <div className="absolute top-[420px] left-[280px]">
                   <CategoryNode title="Presentation" score={presentationScore} icon={Eye} />
                 </div>
 
                 {/* Col 3: Leaves */}
                 {/* Content Leaves */}
-                <div className="absolute top-[14px] left-[560px]">
+                <div className="absolute top-[24px] left-[560px]">
                   <LeafNode title="Skills" score={skillsScore} icon={Star} />
                 </div>
-                <div className="absolute top-[74px] left-[560px]">
+                <div className="absolute top-[84px] left-[560px]">
                   <LeafNode title="Experience" score={expScore} icon={Briefcase} />
                 </div>
-                <div className="absolute top-[134px] left-[560px]">
+                <div className="absolute top-[144px] left-[560px]">
                   <LeafNode title="Projects" score={projScore} icon={Folder} />
                 </div>
                 
                 {/* ATS Leaves */}
-                <div className="absolute top-[164px] left-[560px]">
+                <div className="absolute top-[204px] left-[560px]">
                   <LeafNode title="Keywords" score={keywordScore} icon={Search} />
                 </div>
-                <div className="absolute top-[224px] left-[560px]">
+                <div className="absolute top-[264px] left-[560px]">
                   <LeafNode title="Formatting" score={formatScore} icon={AlignLeft} />
                 </div>
-                <div className="absolute top-[284px] left-[560px]">
+                <div className="absolute top-[324px] left-[560px]">
                   <LeafNode title="Readability" score={readScore} icon={Type} />
                 </div>
 
                 {/* Presentation Leaves */}
-                <div className="absolute top-[314px] left-[560px]">
+                <div className="absolute top-[384px] left-[560px]">
                   <LeafNode title="Layout" score={layoutScore} icon={LayoutGrid} />
                 </div>
-                <div className="absolute top-[374px] left-[560px]">
+                <div className="absolute top-[444px] left-[560px]">
                   <LeafNode title="Consistency" score={consistencyScore} icon={CheckSquare} />
                 </div>
-                <div className="absolute top-[434px] left-[560px]">
+                <div className="absolute top-[504px] left-[560px]">
                   <LeafNode title="Design" score={designScore} icon={Palette} />
                 </div>
               </div>

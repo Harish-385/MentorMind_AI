@@ -6,7 +6,10 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import StudentProfile, Notification
+from django.core.mail import send_mail
+from django.conf import settings
+import random
+from .models import StudentProfile, Notification, OTPVerification
 from .serializers import (
     RegisterSerializer, LoginSerializer, UserSerializer,
     StudentProfileSerializer, NotificationSerializer
@@ -37,10 +40,54 @@ def register(request):
     user = serializer.save()
     tokens = _token_pair(user)
 
+    response_data = {"user": UserSerializer(user).data, **tokens}
+    if hasattr(user, '_raw_recovery_code'):
+        response_data['recovery_code'] = user._raw_recovery_code
+
     return Response(
-        {"user": UserSerializer(user).data, **tokens},
+        response_data,
         status=status.HTTP_201_CREATED,
     )
+
+from django.contrib.auth.hashers import check_password
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def reset_password_recovery(request):
+    """
+    POST /api/auth/reset-password-recovery/
+    Body: { register_number, recovery_code, new_password, confirm_password }
+    """
+    register_number = request.data.get("register_number", "").strip()
+    recovery_code = request.data.get("recovery_code", "").strip()
+    new_password = request.data.get("new_password", "").strip()
+    confirm_password = request.data.get("confirm_password", "").strip()
+
+    if not all([register_number, recovery_code, new_password, confirm_password]):
+        return Response({"detail": "All fields are required."}, status=status.HTTP_400_BAD_REQUEST)
+
+    if new_password != confirm_password:
+        return Response({"detail": "Passwords do not match."}, status=status.HTTP_400_BAD_REQUEST)
+
+    if len(new_password) < 6:
+        return Response({"detail": "Password must be at least 6 characters."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        profile = StudentProfile.objects.select_related("user").get(register_number=register_number)
+    except StudentProfile.DoesNotExist:
+        return Response({"detail": "Invalid register number or recovery code."}, status=status.HTTP_400_BAD_REQUEST)
+
+    if not profile.recovery_code_hash or not check_password(recovery_code, profile.recovery_code_hash):
+        return Response({"detail": "Invalid register number or recovery code."}, status=status.HTTP_400_BAD_REQUEST)
+
+    user = profile.user
+    user.set_password(new_password)
+    user.save()
+
+    # Note: As requested, the recovery code is NOT destroyed and remains active.
+
+    tokens = _token_pair(user)
+    return Response({"detail": "Password reset successfully.", "user": UserSerializer(user).data, **tokens}, status=status.HTTP_200_OK)
 
 
 @api_view(["POST"])
@@ -150,6 +197,93 @@ def change_password(request):
     # Re-issue tokens so client stays logged in
     tokens = _token_pair(user)
     return Response({"detail": "Password changed successfully.", **tokens}, status=status.HTTP_200_OK)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def send_otp(request):
+    email = request.data.get("email", "").strip()
+    if not email:
+        return Response({"detail": "Email is required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+    try:
+        user = User.objects.get(email=email)
+    except User.DoesNotExist:
+        # Prevent email enumeration: return success even if not found
+        return Response({"detail": "If this email is registered, an OTP has been sent."}, status=status.HTTP_200_OK)
+        
+    # Generate 6-digit OTP
+    otp = f"{random.randint(0, 999999):06d}"
+    
+    # Invalidate older OTPs
+    OTPVerification.objects.filter(email=email).update(is_used=True)
+    
+    OTPVerification.objects.create(email=email, otp=otp)
+    
+    try:
+        send_mail(
+            subject="Your MentorMind Password Reset OTP",
+            message=f"Your One-Time Password (OTP) for resetting your password is: {otp}\n\nThis OTP will expire in 10 minutes.\nIf you did not request this, please ignore this email.",
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception as e:
+        return Response({"detail": "Failed to send email. Please try again later."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+    return Response({"detail": "If this email is registered, an OTP has been sent."}, status=status.HTTP_200_OK)
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def verify_otp(request):
+    email = request.data.get("email", "").strip()
+    otp = request.data.get("otp", "").strip()
+    
+    if not email or not otp:
+        return Response({"detail": "Email and OTP are required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+    try:
+        otp_record = OTPVerification.objects.filter(email=email, otp=otp).latest('created_at')
+        if not otp_record.is_valid():
+            return Response({"detail": "OTP has expired or already been used."}, status=status.HTTP_400_BAD_REQUEST)
+            
+        token = otp_record.generate_reset_token()
+        return Response({"reset_token": token}, status=status.HTTP_200_OK)
+    except OTPVerification.DoesNotExist:
+        return Response({"detail": "Invalid OTP."}, status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def reset_password_otp(request):
+    reset_token = request.data.get("reset_token", "").strip()
+    new_password = request.data.get("new_password", "").strip()
+    
+    if not reset_token or not new_password:
+        return Response({"detail": "Token and new password are required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+    if len(new_password) < 6:
+        return Response({"detail": "Password must be at least 6 characters."}, status=status.HTTP_400_BAD_REQUEST)
+        
+    try:
+        otp_record = OTPVerification.objects.get(reset_token=reset_token)
+        # Manual expiry check
+        from django.utils import timezone
+        if timezone.now() > otp_record.expires_at:
+            return Response({"detail": "Token has expired."}, status=status.HTTP_400_BAD_REQUEST)
+            
+        user = User.objects.get(email=otp_record.email)
+        user.set_password(new_password)
+        user.save()
+        
+        # Clear token so it can't be reused
+        otp_record.reset_token = None
+        otp_record.save(update_fields=['reset_token'])
+        
+        return Response({"detail": "Password successfully reset."}, status=status.HTTP_200_OK)
+    except OTPVerification.DoesNotExist:
+        return Response({"detail": "Invalid token."}, status=status.HTTP_400_BAD_REQUEST)
+    except User.DoesNotExist:
+        return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
 
 
 @api_view(["POST"])

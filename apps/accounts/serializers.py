@@ -72,8 +72,14 @@ class RegisterSerializer(serializers.Serializer):
         return attrs
 
     def create(self, validated_data):
+        import string
+        import random
+        from django.contrib.auth.hashers import make_password
+
         validated_data.pop("confirm_password")
         register_number = validated_data.pop("register_number")
+
+        raw_code = '-'.join(''.join(random.choices(string.ascii_uppercase + string.digits, k=4)) for _ in range(3))
 
         user = User.objects.create_user(
             username=validated_data["username"],
@@ -83,7 +89,9 @@ class RegisterSerializer(serializers.Serializer):
         StudentProfile.objects.create(
             user=user,
             register_number=register_number,
+            recovery_code_hash=make_password(raw_code)
         )
+        user._raw_recovery_code = raw_code
         return user
 
 

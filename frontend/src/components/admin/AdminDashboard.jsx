@@ -448,7 +448,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
                     <div style={{ fontSize: '12px', color: 'var(--mm-muted)', marginTop: '4px' }}>Preserved</div>
                   </div>
                 </div>
-                <button onClick={() => { setShowDeleteModal(false); setDeleteResult(null); }} className="btn-premium-primary" style={{ width: '100%', marginTop: '20px', padding: '12px' }}>Close & Upload New Students</button>
+                <button onClick={() => { setShowDeleteModal(false); setDeleteResult(null); if (onUploadSuccess) onUploadSuccess(); }} className="btn-premium-primary" style={{ width: '100%', marginTop: '20px', padding: '12px' }}>Close & Upload New Students</button>
               </>
             ) : (
               <>
@@ -2116,6 +2116,30 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
             }
           };
 
+          const bulkRecoveryCode = async () => {
+            const names = students.filter(s => selectedStudents.includes(s.id)).map(s => s.name).join(', ');
+            if (window.confirm(`Generate Recovery Codes for ${selectedStudents.length} student(s)?\n${names}`)) {
+              try {
+                const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/bulk-action/`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ids: selectedStudents, action: 'recovery_code' }),
+                });
+                if (res.ok) {
+                  const data = await res.json();
+                  const codesText = data.recovery_codes.map(c => `${c.register_number} (${c.name}): ${c.recovery_code}`).join('\n');
+                  alert(`Recovery Codes generated successfully! Please copy and save them securely:\n\n${codesText}`);
+                  clearSelection();
+                } else {
+                  const data = await res.json();
+                  alert(data.detail || 'Recovery code generation failed.');
+                }
+              } catch {
+                alert('Network error.');
+              }
+            }
+          };
+
           const bulkDelete = async () => {
             const names = students.filter(s => selectedStudents.includes(s.id)).map(s => s.name).join(', ');
             if (window.confirm(`Permanently delete ${selectedStudents.length} student(s)?\n${names}`)) {
@@ -2199,6 +2223,13 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                   Reset Password
                 </button>
                 <button
+                  onClick={bulkRecoveryCode}
+                  style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(16,185,129,0.4)', background: 'rgba(16,185,129,0.15)', color: '#6EE7B7', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                  Recovery Codes
+                </button>
+                <button
                   onClick={bulkDelete}
                   style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.15)', color: '#FCA5A5', display: 'flex', alignItems: 'center', gap: '6px' }}
                 >
@@ -2273,11 +2304,12 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                       <th>#</th>
                       <th>Register Number</th>
                       <th>Name</th>
-                      <th>Dept</th>
                       <th>Batch</th>
                       <th>Section</th>
+                      <th>Title</th>
+                      <th>Personal Email</th>
+                      <th>Mobile Number</th>
                       <th>Gender</th>
-                      <th>Mobile</th>
                       <th>Account Status</th>
                       <th>XP</th>
                       <th style={{ textAlign: 'right' }}>Actions</th>
@@ -2317,15 +2349,12 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                               <span title="Must change password" style={{ marginLeft: '6px', fontSize: '10px', background: 'rgba(245,158,11,0.12)', color: '#D97706', padding: '1px 6px', borderRadius: '4px', fontWeight: '700', verticalAlign: 'middle' }}>⚠ First Login</span>
                             )}
                           </td>
-                          <td>
-                            <span style={{ fontSize: '11px', fontWeight: '700', background: 'rgba(14,165,233,0.08)', color: '#0369A1', padding: '2px 8px', borderRadius: '20px' }}>
-                              {s.dept}
-                            </span>
-                          </td>
                           <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.batch}</td>
                           <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.section}</td>
-                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.gender}</td>
+                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.title || '—'}</td>
+                          <td style={{ fontSize: '12px', color: '#5C6E6D', fontFamily: 'monospace' }}>{s.email}</td>
                           <td style={{ fontSize: '12px', color: '#5C6E6D', fontFamily: 'monospace' }}>{s.mobile}</td>
+                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.gender}</td>
                           <td>
                             <span style={{
                               fontSize: '11px', fontWeight: '700', padding: '2px 10px', borderRadius: '20px',
@@ -3505,24 +3534,17 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                     <option value="">Select Department</option>
                     {DEPT_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
-                  <select required className="admin-input" value={formData.year || ''} onChange={e => setFormData({ ...formData, year: e.target.value })}>
-                    <option value="">Select Year</option>
-                    {YEAR_OPTIONS.map(y => <option key={y.value} value={y.value}>{y.label}</option>)}
+                  <input type="text" placeholder="Title (e.g. Mr, Ms)" required className="admin-input" value={formData.title || ''} onChange={e => setFormData({ ...formData, title: e.target.value })} />
+                  <input type="text" placeholder="Batch (e.g. 23-27)" required className="admin-input" value={formData.batch || formData.year || ''} onChange={e => setFormData({ ...formData, batch: e.target.value, year: e.target.value })} />
+                  <input type="text" placeholder="Section" required className="admin-input" value={formData.section || ''} onChange={e => setFormData({ ...formData, section: e.target.value })} />
+                  <input type="email" placeholder="Personal Email" required className="admin-input" value={formData.email || ''} onChange={e => setFormData({ ...formData, email: e.target.value })} />
+                  <input type="text" placeholder="Mobile Number" required className="admin-input" value={formData.mobile || ''} onChange={e => setFormData({ ...formData, mobile: e.target.value })} />
+                  <select required className="admin-input" value={formData.gender || ''} onChange={e => setFormData({ ...formData, gender: e.target.value })}>
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
                   </select>
-                  <select required className="admin-input" value={formData.section || ''} onChange={e => setFormData({ ...formData, section: e.target.value })}>
-                    <option value="">Select Section</option>
-                    {SECTION_OPTIONS.map(s => <option key={s} value={s}>Section {s}</option>)}
-                  </select>
-                  <select className="admin-input" value={formData.status || 'Ready'} onChange={e => setFormData({ ...formData, status: e.target.value })}>
-                    <option value="Ready">Ready</option>
-                    <option value="Near Ready">Near Ready</option>
-                    <option value="Needs Focus">Needs Focus</option>
-                  </select>
-                  <input type="number" placeholder="Resume Score" className="admin-input" value={formData.resumeScore || ''} onChange={e => setFormData({ ...formData, resumeScore: Number(e.target.value) })} />
-                  <input type="number" placeholder="Comm Score" className="admin-input" value={formData.commScore || ''} onChange={e => setFormData({ ...formData, commScore: Number(e.target.value) })} />
-                  <input type="number" placeholder="Interview Score" className="admin-input" value={formData.interviewScore || ''} onChange={e => setFormData({ ...formData, interviewScore: Number(e.target.value) })} />
-                  <input type="number" placeholder="CGPA" className="admin-input" step="0.01" value={formData.cgpa || ''} onChange={e => setFormData({ ...formData, cgpa: Number(e.target.value) })} />
-                  <input type="number" placeholder="XP" className="admin-input" value={formData.xp || ''} onChange={e => setFormData({ ...formData, xp: Number(e.target.value) })} />
                   <button type="submit" className="btn-premium-primary" style={{ marginTop: '10px' }}>Save Student</button>
                 </div>
               </form>

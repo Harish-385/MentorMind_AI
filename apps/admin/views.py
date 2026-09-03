@@ -1106,6 +1106,12 @@ class BulkStudentUploadView(APIView):
 
             regno = cell('register_number')
             name = cell('name')
+            personal_email = cell('personal_email')
+
+            if regno and len(regno) < 9 and personal_email:
+                email_prefix = personal_email.split('@')[0]
+                if email_prefix.isdigit() and len(email_prefix) >= 9:
+                    regno = email_prefix
 
             if not (name and regno):
                 skipped_list.append({'row': row_num, 'regno': regno or '—', 'reason': 'Missing name or register_number'})
@@ -1487,6 +1493,30 @@ class StudentProfileBulkActionView(APIView):
             profile_ids = [p.id for p in safe_profiles]
             StudentProfile.objects.filter(id__in=profile_ids).delete()
             User.objects.filter(pk__in=user_ids).delete()
+        elif action_type == 'recovery_code':
+            from django.contrib.auth.hashers import make_password
+            from apps.accounts.models import _generate_code
+            recovery_codes = []
+            
+            # Generate and save a new code for each safe profile
+            for p in safe_profiles:
+                raw_code = _generate_code()
+                p.recovery_code_hash = make_password(raw_code)
+                p.save(update_fields=['recovery_code_hash'])
+                
+                recovery_codes.append({
+                    'register_number': p.register_number,
+                    'name': p.full_name,
+                    'recovery_code': raw_code
+                })
+                
+            return Response({
+                'success': True,
+                'modified': modified_count,
+                'skipped': skipped_count,
+                'recovery_codes': recovery_codes,
+                'detail': f'Generated recovery codes for {modified_count} students.'
+            })
         else:
             return Response(
                 {'detail': f'Unknown action "{action_type}".'},
@@ -1638,6 +1668,12 @@ class BulkStudentUploadPreviewView(APIView):
 
             regno = cell('register_number')
             name = cell('name')
+            personal_email = cell('personal_email')
+
+            if regno and len(regno) < 9 and personal_email:
+                email_prefix = personal_email.split('@')[0]
+                if email_prefix.isdigit() and len(email_prefix) >= 9:
+                    regno = email_prefix
 
             if not regno or not name:
                 errors.append({'row': row_num, 'reason': 'Missing register_number or name'})

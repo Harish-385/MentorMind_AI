@@ -1769,7 +1769,7 @@ function App() {
                       {[
                         { icon: '🔍', label: 'ATS Analysis', tab: 'resume_analysis' },
                         { icon: '📝', label: 'Resume Builder', tab: 'resume_builder' },
-                        { icon: '🎯', label: 'JD Matching', tab: 'resume_analysis' },
+                        { icon: '💻', label: 'LaTeX Editor', tab: 'latex_editor' },
                         { icon: '📊', label: 'Score Report', tab: 'resume_dashboard' }
                       ].map(f => (
                         <button

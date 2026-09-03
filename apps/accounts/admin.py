@@ -334,6 +334,19 @@ class StudentProfileAdmin(admin.ModelAdmin):
                     "academic_year_display", "graduation_year", "is_active_display", "created_at"]
     search_fields = ["register_number", "user__username", "user__email", "full_name"]
     list_filter = ["department", "graduation_year"]
+    actions = ["generate_recovery_code"]
+
+    def generate_recovery_code(self, request, queryset):
+        import string
+        import random
+        from django.contrib.auth.hashers import make_password
+        
+        for profile in queryset:
+            raw_code = '-'.join(''.join(random.choices(string.ascii_uppercase + string.digits, k=4)) for _ in range(3))
+            profile.recovery_code_hash = make_password(raw_code)
+            profile.save(update_fields=['recovery_code_hash'])
+            self.message_user(request, f"Recovery code for {profile.user.username}: {raw_code}", level=messages.SUCCESS)
+    generate_recovery_code.short_description = "Generate Recovery Code for selected students"
 
     def academic_year_display(self, obj):
         """Compute I/II/III/IV from graduation_year at runtime."""

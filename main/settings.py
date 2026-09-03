@@ -315,3 +315,12 @@ LLM_CONFIG = {
         },
     },
 }
+
+# ── Email Configuration ───────────────────────────────────────────────────────
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'leanr2leadrit@gmail.com'
+EMAIL_HOST_PASSWORD = 'qycfkmmenxzhdgju'
+DEFAULT_FROM_EMAIL = 'MentorMind <leanr2leadrit@gmail.com>'

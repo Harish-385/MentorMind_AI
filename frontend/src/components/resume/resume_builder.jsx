@@ -110,28 +110,56 @@ Higher Secondary \\hfill 12/2023
     let clean = latex || '';
     clean = clean.replace(/%.*$/gm, ''); // strip comments
     
-    let name = 'Harish S';
+    // Global LaTeX tag cleanup
+    clean = clean.replace(/\\vspace\{[^}]+\}/g, '');
+    clean = clean.replace(/\\noindent\s*/g, '');
+    clean = clean.replace(/\\(Huge|LARGE|Large|large|normalsize|small)\s*/g, '');
+    clean = clean.replace(/\\bfseries\s*/g, '');
+    clean = clean.replace(/\\quad/g, '&nbsp;&nbsp;&nbsp;&nbsp;');
+    clean = clean.replace(/\\sim/g, '~');
+    // Remove isolated curly braces left behind (e.g., { VISHAL R B } -> VISHAL R B), but not for LaTeX commands.
+    clean = clean.replace(/(?<![A-Za-z])\{\s*([A-Za-z0-9\s|]+)\s*\}/g, '$1');
+    
+    let name = (resumeFormData && resumeFormData.fullName) ? resumeFormData.fullName : 'Your Name';
     let contactLines = [];
     const centerMatch = clean.match(/\\begin\{center\}([\s\S]+?)\\end\{center\}/);
     if (centerMatch) {
       const centerContent = centerMatch[1];
-      const nameMatch = centerContent.match(/\\LARGE\s+\\textbf\{([^}]+)\}/) || centerContent.match(/\\LARGE\s+([^}\n\\#]+)/);
+      const nameMatch = centerContent.match(/\\textbf\{([^}]+)\}/) || centerContent.match(/([A-Za-z\s]{4,})/);
       if (nameMatch) name = nameMatch[1].trim();
       
-      const lines = centerContent.replace(/\\LARGE\s+\\textbf\{[^}]+\}/, '').replace(/\\LARGE\s+[^}\n\\#]+/, '').split('\\\\');
+      const lines = centerContent.split('\\\\');
       for (let l of lines) {
         let text = l.trim();
-        if (!text) continue;
+        if (!text || text.includes(name)) continue;
         text = text.replace(/\\href\{[^}]+\}\{([^}]+)\}/g, '$1');
         text = text.replace(/\\textbf\{([^}]+)\}/g, '$1');
+        text = text.replace(/\\&/g, '&');
         contactLines.push(text);
       }
     }
 
     let bodyHtml = '';
-    const docBodyMatch = clean.match(/\\begin\{document\}([\s\S]+)\\end\{document\}/);
+    
+    let bodyText = '';
+    const docBodyMatch = clean.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
     if (docBodyMatch) {
-      let bodyText = docBodyMatch[1];
+      bodyText = docBodyMatch[1];
+    } else {
+      const beginDocIndex = clean.indexOf('\\begin{document}');
+      const endDocIndex = clean.indexOf('\\end{document}');
+      if (beginDocIndex !== -1 && endDocIndex !== -1) {
+         bodyText = clean.substring(beginDocIndex + 16, endDocIndex);
+      } else if (beginDocIndex !== -1) {
+         bodyText = clean.substring(beginDocIndex + 16);
+      } else if (endDocIndex !== -1) {
+         bodyText = clean.substring(0, endDocIndex);
+      } else {
+         bodyText = clean.replace(/\\documentclass[\s\S]*?(?=\\section|\\begin|\\textbf)/, '');
+      }
+    }
+
+    if (bodyText) {
       bodyText = bodyText.replace(/\\begin\{center\}[\s\S]+?\\end\{center\}/g, '');
       
       const lines = bodyText.split('\n');
@@ -1844,7 +1872,7 @@ Higher Secondary \\hfill 12/2023
 
       {/* STEP: LATEX RESUME CODE EDITOR */}
       {builderStep === 'latex_editor' && (
-        <div style={{ background: '#111213', borderRadius: 0, overflow: 'hidden', border: 'none', animation: 'fadeIn 0.3s', height: 'calc(100vh - 56px)', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, background: '#111213', borderRadius: 0, overflow: 'hidden', border: 'none', animation: 'fadeIn 0.3s', display: 'flex', flexDirection: 'column' }}>
           
           {/* Top IDE Header Bar */}
           <div style={{ background: '#1B1C1D', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

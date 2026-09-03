@@ -9,7 +9,9 @@ export default function PremiumSignUp({ onAuthSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
   const [loginRole, setLoginRole] = useState('student'); // 'student' or 'staff'
   const [isForgotPassword, setIsForgotPassword] = useState(false);
-
+  const [resetMethod, setResetMethod] = useState('recovery_code'); // 'recovery_code' or 'email'
+  const [emailOtpStep, setEmailOtpStep] = useState(1); // 1: email, 2: otp, 3: password
+  const [resetToken, setResetToken] = useState('');
   // Form states
   const [formData, setFormData] = useState({
     firstName: '',
@@ -23,10 +25,11 @@ export default function PremiumSignUp({ onAuthSuccess }) {
   // Forgot password form states
   const [forgotFormData, setForgotFormData] = useState({
     registerNumber: '',
-    email: '',
-    mobileNumber: '',
+    recoveryCode: '',
     newPassword: '',
     confirmPassword: '',
+    email: '',
+    otp: '',
   });
 
   const [errors, setErrors] = useState({});
@@ -116,6 +119,9 @@ export default function PremiumSignUp({ onAuthSuccess }) {
       const data = await response.json();
 
       if (response.ok) {
+        if (!isLogin && data.recovery_code) {
+          alert(`IMPORTANT:\nPlease save your Recovery Code: ${data.recovery_code}\n\nYou will need this code to reset your password if you ever forget it. Do not share this code with anyone.`);
+        }
         if (onAuthSuccess) onAuthSuccess(data);
       } else {
         if (response.status === 401 || response.status === 400) {
@@ -179,58 +185,140 @@ export default function PremiumSignUp({ onAuthSuccess }) {
 
   const handleForgotSubmit = async (e) => {
     e.preventDefault();
-    const newErrors = {};
-    if (!forgotFormData.registerNumber.trim()) newErrors.registerNumber = 'Register number is required';
-    if (!forgotFormData.email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(forgotFormData.email)) {
-      newErrors.email = 'Please enter a valid email';
-    }
-    if (!forgotFormData.mobileNumber.trim()) newErrors.mobileNumber = 'Mobile number is required';
-    if (!forgotFormData.newPassword) newErrors.newPassword = 'New password is required';
-    if (forgotFormData.newPassword !== forgotFormData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setForgotErrors(newErrors);
-      return;
-    }
-
-    setForgotLoading(true);
-    setForgotNonFieldErrors('');
-    setForgotSuccess('');
-
-    try {
-      const response = await fetch(`${API_BASE}/api/auth/reset-password/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          register_number: forgotFormData.registerNumber,
-          email: forgotFormData.email,
-          mobile_number: forgotFormData.mobileNumber,
-          new_password: forgotFormData.newPassword,
-        }),
-      });
-
-      const data = await response.json();
-      if (response.ok) {
-        setForgotSuccess(data.detail || 'Password reset successfully!');
-        setForgotFormData({
-          registerNumber: '',
-          email: '',
-          mobileNumber: '',
-          newPassword: '',
-          confirmPassword: '',
-        });
-      } else {
-        setForgotNonFieldErrors(data.detail || 'Failed to reset password.');
+    if (resetMethod === 'recovery_code') {
+      const newErrors = {};
+      if (!forgotFormData.registerNumber.trim()) newErrors.registerNumber = 'Register number is required';
+      if (!forgotFormData.recoveryCode.trim()) newErrors.recoveryCode = 'Recovery code is required';
+      if (!forgotFormData.newPassword) newErrors.newPassword = 'New password is required';
+      if (forgotFormData.newPassword !== forgotFormData.confirmPassword) {
+        newErrors.confirmPassword = 'Passwords do not match';
       }
-    } catch (err) {
-      setForgotNonFieldErrors('Failed to connect to server. Please try again.');
-      console.error(err);
-    } finally {
-      setForgotLoading(false);
+
+      if (Object.keys(newErrors).length > 0) {
+        setForgotErrors(newErrors);
+        return;
+      }
+
+      setForgotLoading(true);
+      setForgotNonFieldErrors('');
+      setForgotSuccess('');
+
+      try {
+        const response = await fetch(`${API_BASE}/api/auth/reset-password-recovery/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            register_number: forgotFormData.registerNumber,
+            recovery_code: forgotFormData.recoveryCode,
+            new_password: forgotFormData.newPassword,
+            confirm_password: forgotFormData.confirmPassword,
+          })
+        });
+        const data = await response.json();
+        if (response.ok) {
+          setForgotSuccess('Password successfully reset! You can now log in.');
+          setForgotFormData({ registerNumber: '', recoveryCode: '', newPassword: '', confirmPassword: '', email: '', otp: '' });
+          setTimeout(() => {
+            setIsForgotPassword(false);
+            setForgotSuccess('');
+          }, 3000);
+        } else {
+          setForgotNonFieldErrors(data.detail || 'Reset failed.');
+        }
+      } catch (err) {
+        setForgotNonFieldErrors('Failed to connect to server.');
+      } finally {
+        setForgotLoading(false);
+      }
+    } else if (resetMethod === 'email') {
+      if (emailOtpStep === 1) {
+        if (!forgotFormData.email.trim()) {
+          setForgotErrors({ email: 'Email is required' });
+          return;
+        }
+        setForgotLoading(true);
+        setForgotNonFieldErrors('');
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/send-otp/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: forgotFormData.email })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setEmailOtpStep(2);
+            setForgotSuccess('OTP sent to your email.');
+          } else {
+            setForgotNonFieldErrors(data.detail || 'Failed to send OTP.');
+          }
+        } catch (e) {
+          setForgotNonFieldErrors('Failed to connect to server.');
+        } finally {
+          setForgotLoading(false);
+        }
+      } else if (emailOtpStep === 2) {
+        if (!forgotFormData.otp.trim()) {
+          setForgotErrors({ otp: 'OTP is required' });
+          return;
+        }
+        setForgotLoading(true);
+        setForgotNonFieldErrors('');
+        setForgotSuccess('');
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/verify-otp/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: forgotFormData.email, otp: forgotFormData.otp })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setResetToken(data.reset_token);
+            setEmailOtpStep(3);
+            setForgotSuccess('OTP verified. Set your new password.');
+          } else {
+            setForgotNonFieldErrors(data.detail || 'Invalid OTP.');
+          }
+        } catch (e) {
+          setForgotNonFieldErrors('Failed to connect to server.');
+        } finally {
+          setForgotLoading(false);
+        }
+      } else if (emailOtpStep === 3) {
+        if (!forgotFormData.newPassword) {
+          setForgotErrors({ newPassword: 'New password is required' });
+          return;
+        }
+        if (forgotFormData.newPassword !== forgotFormData.confirmPassword) {
+          setForgotErrors({ confirmPassword: 'Passwords do not match' });
+          return;
+        }
+        setForgotLoading(true);
+        setForgotNonFieldErrors('');
+        setForgotSuccess('');
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/reset-password-otp/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reset_token: resetToken, new_password: forgotFormData.newPassword })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setForgotSuccess('Password successfully reset! You can now log in.');
+            setForgotFormData({ registerNumber: '', recoveryCode: '', newPassword: '', confirmPassword: '', email: '', otp: '' });
+            setEmailOtpStep(1);
+            setTimeout(() => {
+              setIsForgotPassword(false);
+              setForgotSuccess('');
+            }, 3000);
+          } else {
+            setForgotNonFieldErrors(data.detail || 'Reset failed.');
+          }
+        } catch (e) {
+          setForgotNonFieldErrors('Failed to connect to server.');
+        } finally {
+          setForgotLoading(false);
+        }
+      }
     }
   };
 
@@ -359,9 +447,28 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                   </div>
                 )}
 
+                <div className="flex gap-4 mb-6 border-b border-[#ECE5DD] pb-2">
+                  <button
+                    type="button"
+                    onClick={() => { setResetMethod('recovery_code'); setForgotErrors({}); setForgotNonFieldErrors(''); setForgotSuccess(''); }}
+                    className={`pb-2 text-[14px] font-semibold transition-colors ${resetMethod === 'recovery_code' ? 'text-[#C89A63] border-b-2 border-[#C89A63]' : 'text-[#6E6E6E] hover:text-[#1F2022]'}`}
+                  >
+                    Use Recovery Code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setResetMethod('email'); setForgotErrors({}); setForgotNonFieldErrors(''); setForgotSuccess(''); setEmailOtpStep(1); }}
+                    className={`pb-2 text-[14px] font-semibold transition-colors ${resetMethod === 'email' ? 'text-[#C89A63] border-b-2 border-[#C89A63]' : 'text-[#6E6E6E] hover:text-[#1F2022]'}`}
+                  >
+                    Reset via Email OTP
+                  </button>
+                </div>
+
                 <form className="space-y-4" onSubmit={handleForgotSubmit}>
-                  <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#1F2022]">Register Number</label>
+                  {resetMethod === 'recovery_code' ? (
+                    <>
+                      <div className="space-y-1.5">
+                        <label className="text-[13px] font-semibold text-[#1F2022]">Register Number</label>
                     <input
                       type="text"
                       name="registerNumber"
@@ -375,31 +482,17 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#1F2022]">Email Address</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={forgotFormData.email}
-                      onChange={handleForgotInputChange}
-                      disabled={forgotLoading}
-                      className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
-                      placeholder="john@example.com"
-                    />
-                    {forgotErrors.email && <span className="text-red-500 text-xs block mt-1">{forgotErrors.email}</span>}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#1F2022]">Mobile Number</label>
+                    <label className="text-[13px] font-semibold text-[#1F2022]">Recovery Code</label>
                     <input
                       type="text"
-                      name="mobileNumber"
-                      value={forgotFormData.mobileNumber}
+                      name="recoveryCode"
+                      value={forgotFormData.recoveryCode}
                       onChange={handleForgotInputChange}
                       disabled={forgotLoading}
                       className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
-                      placeholder="e.g. 9123456789"
+                      placeholder="e.g. 8K7P-X2MQ-91RT"
                     />
-                    {forgotErrors.mobileNumber && <span className="text-red-500 text-xs block mt-1">{forgotErrors.mobileNumber}</span>}
+                    {forgotErrors.recoveryCode && <span className="text-red-500 text-xs block mt-1">{forgotErrors.recoveryCode}</span>}
                   </div>
 
                   <div className="space-y-1.5">
@@ -447,6 +540,91 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                     </div>
                     {forgotErrors.confirmPassword && <span className="text-red-500 text-xs block mt-1">{forgotErrors.confirmPassword}</span>}
                   </div>
+                    </>
+                  ) : (
+                    <>
+                      {emailOtpStep === 1 && (
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#1F2022]">Email Address</label>
+                          <input
+                            type="email"
+                            name="email"
+                            value={forgotFormData.email}
+                            onChange={handleForgotInputChange}
+                            disabled={forgotLoading}
+                            className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                            placeholder="Registered email address"
+                          />
+                          {forgotErrors.email && <span className="text-red-500 text-xs block mt-1">{forgotErrors.email}</span>}
+                        </div>
+                      )}
+                      {emailOtpStep === 2 && (
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#1F2022]">6-Digit OTP</label>
+                          <input
+                            type="text"
+                            name="otp"
+                            value={forgotFormData.otp}
+                            onChange={handleForgotInputChange}
+                            disabled={forgotLoading}
+                            className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] px-4 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50 tracking-widest text-center"
+                            placeholder="000000"
+                            maxLength={6}
+                          />
+                          {forgotErrors.otp && <span className="text-red-500 text-xs block mt-1">{forgotErrors.otp}</span>}
+                        </div>
+                      )}
+                      {emailOtpStep === 3 && (
+                        <>
+                          <div className="space-y-1.5">
+                            <label className="text-[13px] font-semibold text-[#1F2022]">New Password</label>
+                            <div className="relative">
+                              <input
+                                type={showNewPassword ? "text" : "password"}
+                                name="newPassword"
+                                value={forgotFormData.newPassword}
+                                onChange={handleForgotInputChange}
+                                disabled={forgotLoading}
+                                className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] pl-4 pr-12 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                                placeholder="••••••••"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowNewPassword(!showNewPassword)}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8BA1A0] hover:text-[#C89A63] transition-colors"
+                              >
+                                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                              </button>
+                            </div>
+                            {forgotErrors.newPassword && <span className="text-red-500 text-xs block mt-1">{forgotErrors.newPassword}</span>}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-[13px] font-semibold text-[#1F2022]">Confirm New Password</label>
+                            <div className="relative">
+                              <input
+                                type={showForgotConfirmPassword ? "text" : "password"}
+                                name="confirmPassword"
+                                value={forgotFormData.confirmPassword}
+                                onChange={handleForgotInputChange}
+                                disabled={forgotLoading}
+                                className="w-full h-[50px] rounded-[14px] border border-[#ECE5DD] pl-4 pr-12 text-[14px] text-[#1F2022] outline-none transition-all focus:border-[#C89A63] focus:ring-4 focus:ring-[#C89A63]/10 bg-[#FAFAFA] hover:bg-white disabled:opacity-50"
+                                placeholder="••••••••"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowForgotConfirmPassword(!showForgotConfirmPassword)}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8BA1A0] hover:text-[#C89A63] transition-colors"
+                              >
+                                {showForgotConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                              </button>
+                            </div>
+                            {forgotErrors.confirmPassword && <span className="text-red-500 text-xs block mt-1">{forgotErrors.confirmPassword}</span>}
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )}
 
                   <div className="pt-2">
                     <motion.button
@@ -456,7 +634,7 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                       whileTap={!forgotLoading ? { y: 0 } : {}}
                       className={`w-full h-[54px] bg-[#26282C] text-white rounded-[14px] text-[15px] font-bold transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] flex items-center justify-center gap-2 ${forgotLoading ? 'opacity-80 cursor-not-allowed' : ''}`}
                     >
-                      {forgotLoading ? 'Please wait...' : 'Reset Password →'}
+                      {forgotLoading ? 'Please wait...' : (resetMethod === 'recovery_code' || emailOtpStep === 3) ? 'Reset Password →' : emailOtpStep === 1 ? 'Send OTP →' : 'Verify OTP →'}
                     </motion.button>
                   </div>
                 </form>

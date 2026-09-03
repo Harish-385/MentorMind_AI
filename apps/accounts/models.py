@@ -12,6 +12,7 @@ class StudentProfile(models.Model):
     )
     # Unique college register number used for login
     register_number = models.CharField(max_length=50, unique=True)
+    recovery_code_hash = models.CharField(max_length=128, blank=True, null=True)
 
     # Academic details
     full_name = models.CharField(max_length=255, blank=True)
@@ -30,7 +31,7 @@ class StudentProfile(models.Model):
     # Additional profile fields (from bulk upload)
     batch = models.CharField(max_length=20, blank=True)        # e.g. "23-27"
     section = models.CharField(max_length=10, blank=True)      # e.g. "A", "B"
-    title = models.CharField(max_length=20, blank=True)        # e.g. "Mr.", "Ms."
+    title = models.CharField(max_length=100, blank=True)        # e.g. "Mr.", "Ms."
     personal_email = models.EmailField(blank=True)
     mobile_number = models.CharField(max_length=20, blank=True)
     gender = models.CharField(max_length=20, blank=True)
@@ -94,3 +95,29 @@ class StaffProfile(models.Model):
         verbose_name_plural = "Staff Profiles"
 
 
+import uuid
+from django.utils import timezone
+from datetime import timedelta
+
+class OTPVerification(models.Model):
+    email = models.EmailField(db_index=True)
+    otp = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    is_used = models.BooleanField(default=False)
+    # A temporary secure token generated after successful OTP verification
+    reset_token = models.CharField(max_length=64, blank=True, null=True, unique=True)
+    
+    def save(self, *args, **kwargs):
+        if not self.expires_at:
+            self.expires_at = timezone.now() + timedelta(minutes=10)
+        super().save(*args, **kwargs)
+        
+    def is_valid(self):
+        return not self.is_used and timezone.now() <= self.expires_at
+
+    def generate_reset_token(self):
+        self.reset_token = uuid.uuid4().hex
+        self.is_used = True
+        self.save(update_fields=['reset_token', 'is_used'])
+        return self.reset_token
