@@ -216,6 +216,8 @@ const DEPT_COLORS = {
   'AI&ML': { bg: 'rgba(99,102,241,0.1)', color: '#4F46E5', border: 'rgba(99,102,241,0.25)' },
   'MECH': { bg: 'rgba(234,88,12,0.1)', color: '#C2410C', border: 'rgba(234,88,12,0.25)' },
   'CIVIL': { bg: 'rgba(75,85,99,0.1)', color: '#374151', border: 'rgba(75,85,99,0.25)' },
+  'GENERAL': { bg: 'rgba(100,116,139,0.1)', color: '#475569', border: 'rgba(100,116,139,0.25)' },
+  'General': { bg: 'rgba(100,116,139,0.1)', color: '#475569', border: 'rgba(100,116,139,0.25)' },
   'Unknown': { bg: 'rgba(107,114,128,0.1)', color: '#6B7280', border: 'rgba(107,114,128,0.25)' },
 };
 const deptStyle = (d) => DEPT_COLORS[d] || DEPT_COLORS['Unknown'];
@@ -1239,7 +1241,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
   const [entriesPerPage, setEntriesPerPage] = useState(25);
 
   // Dropdown constants
-  const DEPT_OPTIONS = ['AI&ML', 'CSE', 'IT', 'ECE', 'EEE', 'AD', 'CSBS', 'CIVIL', 'MECH'];
+  const DEPT_OPTIONS = ['AI&ML', 'CSE', 'IT', 'ECE', 'EEE', 'AD', 'CSBS', 'CIVIL', 'MECH', 'GENERAL'];
   const YEAR_OPTIONS = [{ value: '1', label: 'I Year' }, { value: '2', label: 'II Year' }, { value: '3', label: 'III Year' }, { value: '4', label: 'IV Year' }];
   const SECTION_OPTIONS = ['A', 'B', 'C', 'D', 'E'];
   const TEMPLATE_CATEGORIES = ['Tech/Software', 'Business/Consulting', 'Creative/Design', 'Academic/Research'];
@@ -2266,6 +2268,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                     <option value="EEE">EEE</option>
                     <option value="CIVIL">CIVIL</option>
                     <option value="MECH">MECH</option>
+                    <option value="GENERAL">GENERAL</option>
                   </select>
 
                   <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
@@ -2636,6 +2639,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                     <option value="EEE">EEE</option>
                     <option value="CIVIL">CIVIL</option>
                     <option value="MECH">MECH</option>
+                    <option value="GENERAL">GENERAL</option>
                   </select>
                   <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
                     <option value="All">All Statuses</option>
