@@ -624,7 +624,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
       <div className="admin-title-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <h1>Bulk {uploadType === 'student' ? 'Student' : 'Staff'} Upload</h1>
-          <p>Upload an Excel or CSV file to create multiple {uploadType === 'student' ? 'student' : 'staff'} accounts. Default password: <strong>123</strong>.</p>
+          <p>Upload an Excel or CSV file to create multiple {uploadType === 'student' ? 'student' : 'staff'} accounts. Default password: <strong>123456</strong>.</p>
         </div>
         {uploadType === 'student' && (
           <button
@@ -734,7 +734,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
           </table>
         </div>
         <p style={{ margin: '10px 0 0', fontSize: '11px', color: 'var(--mm-muted)' }}>
-          * Required columns &nbsp;|&nbsp; {uploadType === 'student' ? 'Dept auto-detected from register number' : 'Roles: HOD or JA'} &nbsp;|&nbsp; Default password: <strong style={{ color: '#D97706' }}>123</strong>
+          * Required columns &nbsp;|&nbsp; {uploadType === 'student' ? 'Dept auto-detected from register number' : 'Roles: HOD or JA'} &nbsp;|&nbsp; Default password: <strong style={{ color: '#D97706' }}>123456</strong>
         </p>
       </div>
 
@@ -2098,12 +2098,12 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
 
           const bulkResetPwd = async () => {
             const names = students.filter(s => selectedStudents.includes(s.id)).map(s => s.name).join(', ');
-            if (window.confirm(`Reset password to "123" for ${selectedStudents.length} student(s)?\n${names}`)) {
+            if (window.confirm(`Reset password to "123456" for ${selectedStudents.length} student(s)?\n${names}`)) {
               try {
                 const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/bulk-action/`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ ids: selectedStudents, action: 'reset_password', password: '123' }),
+                  body: JSON.stringify({ ids: selectedStudents, action: 'reset_password', password: '123456' }),
                 });
                 if (res.ok) {
                   alert('Passwords reset successfully!');
@@ -2493,12 +2493,12 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
           };
 
           const bulkResetPwdStaff = async () => {
-            if (window.confirm(`Reset password to "123" for ${selectedStaff.length} staff member(s)?`)) {
+            if (window.confirm(`Reset password to "123456" for ${selectedStaff.length} staff member(s)?`)) {
               try {
                 const res = await fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ ids: selectedStaff, action: 'reset_password', password: '123' }),
+                  body: JSON.stringify({ ids: selectedStaff, action: 'reset_password', password: '123456' }),
                 });
                 if (res.ok) {
                   alert('Passwords reset successfully!');
@@ -2723,11 +2723,11 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                                 handleOpenEditModal('edit_staff', formattedItem);
                               }} title="Edit Details"><Icon name="pencil" size={14} color="#3B82F6" /></button>
                               <button className="btn-action" onClick={() => {
-                                if (window.confirm('Reset this staff password to "123"?')) {
+                                if (window.confirm('Reset this staff password to "123456"?')) {
                                   fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ ids: [st.id], action: 'reset_password', password: '123' })
+                                    body: JSON.stringify({ ids: [st.id], action: 'reset_password', password: '123456' })
                                   }).then(res => { if (res.ok) alert('Password reset successfully!'); });
                                 }
                               }} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>

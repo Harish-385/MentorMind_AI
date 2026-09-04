@@ -152,7 +152,7 @@ def login(request):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-    if password == '123':
+    if password in ('123', '123456'):
         must_change = True
 
     tokens = _token_pair(authenticated_user)

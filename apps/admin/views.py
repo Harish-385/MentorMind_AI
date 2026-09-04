@@ -1021,12 +1021,13 @@ class BulkStudentUploadView(APIView):
         gender           — Male / Female (optional)
 
     Default password '123' is assigned to every student.
+    Default password '123456' is assigned to every student.
     must_change_password is set to True so students are prompted to
     set a new password on their first login.
     """
     permission_classes = [IsAdminStaff]
 
-    DEFAULT_PASSWORD = '123'
+    DEFAULT_PASSWORD = '123456'
 
     def post(self, request):
         from apps.accounts.models import StudentProfile
@@ -1417,7 +1418,7 @@ class StudentProfileListView(APIView):
                 username=register_number,
                 first_name=full_name,
                 email=personal_email or f"{register_number}@temp.com",
-                password=make_password('123')
+                password=make_password('123456')
             )
             profile = StudentProfile.objects.create(
                 user=user,
@@ -1915,7 +1916,7 @@ class StaffProfileListView(APIView):
             user = User.objects.create(
                 username=username,
                 first_name=full_name,
-                password=make_password('123'),
+                password=make_password('123456'),
                 is_staff=True
             )
             profile = StaffProfile.objects.create(
@@ -2048,7 +2049,7 @@ class BulkStaffUploadView(APIView):
             user, u_created = User.objects.get_or_create(username=username)
             user.first_name = name
             user.is_staff = True
-            user.password = make_password('123')
+            user.password = make_password('123456')
             user.save()
 
             # Create or update StaffProfile
