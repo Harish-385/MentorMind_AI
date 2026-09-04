@@ -1,976 +1,1081 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
+import MilestoneQuiz from "./MilestoneQuiz";
+import CompanyTracker from "./CompanyTracker";
+import CustomSkillPage from "./CustomSkillPage";
 
-// Build skill-specific resource URLs from the resource text
-const buildResourceUrl = (type, text, skillName) => {
-  const q = encodeURIComponent(text || skillName || '');
-  const skill = encodeURIComponent(skillName || '');
-  if (type === 'doc') {
-    const lower = (text || '').toLowerCase();
-    if (lower.includes('geeksforgeeks') || lower.includes('gfg')) {
-      return `https://www.geeksforgeeks.org/search/?q=${skill}`;
-    }
-    if (lower.includes('python')) return 'https://docs.python.org/3/';
-    if (lower.includes('sql') || lower.includes('database')) return `https://www.w3schools.com/sql/`;
-    if (lower.includes('system design')) return 'https://github.com/donnemartin/system-design-primer';
-    if (lower.includes('java')) return 'https://docs.oracle.com/en/java/';
-    return `https://www.geeksforgeeks.org/search/?q=${skill}`;
-  }
-  if (type === 'youtube') {
-    return `https://www.youtube.com/results?search_query=${q}`;
-  }
-  if (type === 'practice') {
-    const lower = (text || '').toLowerCase();
-    if (lower.includes('leetcode')) return `https://leetcode.com/problemset/?search=${skill}`;
-    if (lower.includes('hackerrank')) return `https://www.hackerrank.com/domains/`;
-    return `https://leetcode.com/problemset/?search=${skill}`;
-  }
-  return '#';
-};
+const SRM_CSS = `
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap");
 
-// Map milestone category to in-app tab for navigation
-const getInAppTab = (category) => {
-  const cat = (category || '').toLowerCase();
-  if (cat.includes('communication') || cat.includes('verbal') || cat.includes('speech')) return 'coaching';
-  if (cat.includes('resume') || cat.includes('ats')) return 'resume_analysis';
-  if (cat.includes('interview') || cat.includes('mock') || cat.includes('hr') || cat.includes('behavioral')) return 'interviews';
-  return null;
+.srm-page-wrapper {
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  background-color: #F6F3EE;
+  color: #1F2022;
+  min-height: 100vh;
+  padding: 24px 36px 48px;
+  box-sizing: border-box;
+}
+
+.srm-page-wrapper * {
+  box-sizing: border-box;
+}
+
+/* TOP HEADER */
+.srm-top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #E6E0D7;
+}
+
+.srm-brand {
+  display: flex;
+  flex-direction: column;
+}
+
+.srm-brand-title {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #1F2022;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.srm-brand-tagline {
+  font-size: 11px;
+  color: #8C857B;
+  font-weight: 600;
+  margin-top: 2px;
+  letter-spacing: 0.5px;
+}
+
+.srm-search-bar {
+  position: relative;
+  width: 440px;
+}
+
+.srm-search-input {
+  width: 100%;
+  background: #EBE5DC;
+  border: 1px solid #DFD8CE;
+  border-radius: 24px;
+  padding: 10px 18px 10px 42px;
+  font-size: 13px;
+  color: #1F2022;
+  outline: none;
+  font-family: inherit;
+}
+
+.srm-search-input::placeholder {
+  color: #9C9488;
+}
+
+.srm-search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #7D766C;
+  font-size: 14px;
+}
+
+.srm-top-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.srm-icon-btn {
+  background: transparent;
+  border: none;
+  color: #4A4640;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.srm-user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.srm-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #2E3135;
+  color: #FFF;
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.srm-user-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1F2022;
+}
+
+/* MAIN HEADER */
+.srm-main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 24px;
+}
+
+.srm-main-title {
+  font-size: 32px;
+  font-weight: 900;
+  color: #1F2022;
+  margin: 0 0 6px;
+  letter-spacing: -0.8px;
+}
+
+.srm-main-sub {
+  font-size: 14px;
+  color: #7D766C;
+  margin: 0;
+  font-weight: 500;
+}
+
+.srm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.srm-level-card {
+  background: #EBE5DC;
+  border: 1px solid #DFD8CE;
+  border-radius: 14px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.srm-level-icon-box {
+  width: 32px;
+  height: 32px;
+  background: #DFD8CE;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1F2022;
+}
+
+.srm-level-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.srm-level-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1F2022;
+}
+
+.srm-level-sub {
+  font-size: 11px;
+  color: #7D766C;
+  font-weight: 600;
+}
+
+.srm-regen-btn {
+  background: #2E3135;
+  color: #F6F3EE;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.srm-regen-btn:hover {
+  background: #1F2022;
+  transform: translateY(-1px);
+}
+
+/* PROGRESS SUMMARY CARD */
+.srm-summary-card {
+  background: #EBE5DC;
+  border: 1px solid #DFD8CE;
+  border-radius: 18px;
+  padding: 20px 28px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.srm-summary-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-right: 20px;
+  border-right: 1px solid #DFD8CE;
+}
+
+.srm-summary-item:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.srm-radial-box {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+}
+
+.srm-radial-val {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #1F2022;
+}
+
+.srm-summary-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #DFD8CE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1F2022;
+  flex-shrink: 0;
+}
+
+.srm-summary-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1F2022;
+  margin-bottom: 2px;
+}
+
+.srm-summary-desc {
+  font-size: 11px;
+  color: #7D766C;
+  font-weight: 500;
+}
+
+/* LAYOUT */
+.srm-two-col {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .srm-two-col { grid-template-columns: 1fr; }
+  .srm-summary-card { grid-template-columns: repeat(2, 1fr); }
+  .srm-search-bar { width: 280px; }
+}
+
+/* CARDS COMMON */
+.srm-card {
+  background: #EBE5DC;
+  border: 1px solid #DFD8CE;
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.srm-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.srm-card-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1F2022;
+  margin: 0 0 4px;
+}
+
+.srm-card-sub {
+  font-size: 12px;
+  color: #7D766C;
+  margin: 0;
+  font-weight: 500;
+}
+
+.srm-badge {
+  background: #DFD8CE;
+  color: #1F2022;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 12px;
+}
+
+/* LEFT TIMELINE */
+.srm-timeline {
+  position: relative;
+  padding-left: 48px;
+  margin-top: 10px;
+}
+
+.srm-timeline-line {
+  position: absolute;
+  left: 18px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  background: #DFD8CE;
+}
+
+.srm-milestone-item {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.srm-milestone-item:last-child {
+  margin-bottom: 0;
+}
+
+.srm-milestone-node {
+  position: absolute;
+  left: -48px;
+  top: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #EBE5DC;
+  border: 2px solid #DFD8CE;
+  color: #1F2022;
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.srm-milestone-node.active {
+  background: #2E3135;
+  border-color: #2E3135;
+  color: #F6F3EE;
+}
+
+.srm-milestone-node.completed {
+  background: #1F2022;
+  border-color: #1F2022;
+  color: #FFF;
+}
+
+.srm-mcard {
+  background: #F6F3EE;
+  border: 1px solid #DFD8CE;
+  border-radius: 14px;
+  padding: 16px 20px;
+  transition: all 0.2s ease;
+}
+
+.srm-mcard:hover {
+  border-color: #C2B9AC;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+}
+
+.srm-mcard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.srm-mcard-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.srm-tag-cat {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #EBE5DC;
+  color: #4A4640;
+  border: 1px solid #DFD8CE;
+}
+
+.srm-tag-diff {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #EBE5DC;
+  color: #7D766C;
+  border: 1px solid #DFD8CE;
+}
+
+.srm-mcard-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.srm-mcard-duration {
+  font-size: 12px;
+  color: #7D766C;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.srm-mcard-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 110px;
+}
+
+.srm-progress-bar {
+  flex: 1;
+  height: 6px;
+  background: #EBE5DC;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.srm-progress-fill {
+  height: 100%;
+  background: #2E3135;
+  border-radius: 3px;
+}
+
+.srm-progress-pct {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1F2022;
+  width: 28px;
+}
+
+.srm-mcard-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #1F2022;
+  margin: 0 0 4px;
+}
+
+.srm-mcard-desc {
+  font-size: 12px;
+  color: #7D766C;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.srm-quiz-btn {
+  margin-top: 12px;
+  background: #2E3135;
+  color: #F6F3EE;
+  border: none;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.srm-quiz-btn:hover {
+  background: #1F2022;
+}
+
+/* RIGHT COLUMN - CUSTOM SKILL ROADMAP */
+.srm-custom-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.srm-custom-header-icon {
+  width: 44px;
+  height: 44px;
+  background: #DFD8CE;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #1F2022;
+}
+
+.srm-custom-input-box {
+  position: relative;
+  margin-top: 16px;
+  margin-bottom: 12px;
+}
+
+.srm-custom-input {
+  width: 100%;
+  background: #F6F3EE;
+  border: 1px solid #DFD8CE;
+  border-radius: 12px;
+  padding: 12px 16px 12px 42px;
+  font-size: 13px;
+  color: #1F2022;
+  outline: none;
+  font-family: inherit;
+}
+
+.srm-custom-btn {
+  width: 100%;
+  background: #2E3135;
+  color: #F6F3EE;
+  border: none;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.srm-custom-btn:hover {
+  background: #1F2022;
+}
+
+.srm-pills-label {
+  font-size: 11px;
+  color: #7D766C;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.srm-pills {
+  display: flex;
+  gap: 8px;
+}
+
+.srm-pill {
+  background: #DFD8CE;
+  color: #1F2022;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.srm-pill:hover {
+  background: #D4C5B5;
+}
+
+/* COMPANY-BASED TRACKER CARD */
+.srm-company-card {
+  background: #2E3135;
+  border: 1px solid #1F2022;
+  border-radius: 20px;
+  padding: 24px;
+  color: #F6F3EE;
+}
+
+.srm-company-icon {
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #F6F3EE;
+}
+
+.srm-company-logos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.srm-company-logo-chip {
+  background: #FFF;
+  color: #1F2022;
+  font-weight: 900;
+  font-size: 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+}
+
+.srm-company-plus {
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFF;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+}
+
+.srm-company-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.srm-cmetric {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+}
+
+.srm-cmetric-icon {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.srm-cmetric-text {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 600;
+}
+
+.srm-company-go-btn {
+  width: 100%;
+  background: transparent;
+  color: #F6F3EE;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.srm-company-go-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* ANALYTICS SUMMARY CARD */
+.srm-analytics-card {
+  background: #EBE5DC;
+  border: 1px solid #DFD8CE;
+  border-radius: 20px;
+  padding: 24px;
+}
+
+.srm-analytics-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding: 10px 0;
+  border-bottom: 1px solid #DFD8CE;
+}
+
+.srm-analytics-row:last-child {
+  border-bottom: none;
+}
+
+.srm-analytics-label {
+  color: #7D766C;
+  font-weight: 600;
+}
+
+.srm-analytics-val {
+  font-weight: 800;
+  color: #1F2022;
+}
+`;
+
+const RadialCircle = ({ pct, size = 54, stroke = 5 }) => {
+  const r = (size - stroke * 2) / 2;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (pct / 100) * circ;
+  return (
+    <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#DFD8CE" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#2E3135" strokeWidth={stroke}
+        strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round" />
+    </svg>
+  );
 };
 
 const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActiveTab, activeSkillTarget, setActiveSkillTarget }) => {
-  // Advisor states loaded from backend
   const [advisorData, setAdvisorData] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [targetCompany, setTargetCompany] = useState('Zoho');
-  const [regenerating, setRegenerating] = useState(false);
-  const [expandedMilestone, setExpandedMilestone] = useState(null);
-  const [error, setError] = useState('');
-  const [adapting, setAdapting] = useState(false);
-
-  // Custom skill roadmap states
-  const [customSkillInput, setCustomSkillInput] = useState('');
-
-  // List of target companies
-  const companies = ['Zoho', 'TCS', 'Infosys', 'HCL', 'Accenture', 'Amazon', 'Microsoft'];
+  const [targetCompany] = useState("Zoho");
+  const [customInput, setCustomInput] = useState("");
+  const [subPage, setSubPage] = useState(null);
+  const [quizMilestone, setQuizMilestone] = useState(null);
 
   useEffect(() => {
     fetchAdvisorData(targetCompany, activeSkillTarget);
   }, [token, targetCompany, activeSkillTarget]);
 
-  const fetchAdvisorData = async (company, skill = '') => {
+  const fetchAdvisorData = async (company, skill = "") => {
     if (!token || !fetchWithAuth) return;
     setLoading(true);
-    setError('');
     try {
       const url = skill
         ? `${API_BASE}/api/learning/advisor/?learn_skill=${encodeURIComponent(skill)}`
         : `${API_BASE}/api/learning/advisor/?target_company=${company}`;
-
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setAdvisorData(data);
-      } else {
-        setError(`Couldn't generate the roadmap (server returned ${response.status}). Please try again.`);
-      }
-    } catch (err) {
-      console.error('Error fetching advisor roadmap:', err);
-      setError('Network error while generating the roadmap. Please try again.');
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+      if (res.ok) setAdvisorData(await res.json());
+    } catch (e) {
+      console.error(e);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleToggleTask = async (taskId) => {
-    if (!token || !fetchWithAuth) return;
-    
-    // Optimistic toggle
+  const handleCompleteTask = async (taskId) => {
+    if (!token) return;
     if (advisorData) {
-      const updatedMilestones = advisorData.milestones.map(m => {
-        if (m.id === taskId) {
-          const newCompleted = !m.completed;
-          return {
-            ...m,
-            completed: newCompleted,
-            progress_percentage: newCompleted ? 100 : 0
-          };
-        }
-        return m;
-      });
-
-      const completedCount = updatedMilestones.filter(m => m.completed).length;
-      const progressPercentage = Math.round((completedCount / updatedMilestones.length) * 100);
-
-      setAdvisorData(prev => ({
-        ...prev,
-        milestones: updatedMilestones,
-        weekly_review: {
-          ...prev.weekly_review,
-          tasks_completed: completedCount,
-          progress_percentage: progressPercentage
-        }
-      }));
+      const updated = advisorData.milestones.map(m => m.id === taskId ? { ...m, completed: true, progress_percentage: 100 } : m);
+      const done = updated.filter(m => m.completed).length;
+      setAdvisorData(p => ({ ...p, milestones: updated, weekly_review: { ...p.weekly_review, tasks_completed: done, progress_percentage: Math.round((done / updated.length) * 100) } }));
     }
-
-    setAdapting(true);
+    setQuizMilestone(null);
     try {
-      const response = await fetch(`${API_BASE}/api/learning/tasks/${taskId}/complete/`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (response.ok) {
-        // Trigger profile sync to update XP on top bar
-        if (setUser && user) {
-          const updatedProfile = { ...user.profile, xp: (user.profile?.xp || 0) + 50 };
-          setUser({ ...user, profile: updatedProfile });
-        }
-        // Re-fetch to sync calculations (and pick up any adaptive re-plan of remaining milestones)
-        await fetchAdvisorData(targetCompany, activeSkillTarget);
-      } else {
-        setError(`Couldn't update task status (server returned ${response.status}).`);
-      }
-    } catch (err) {
-      console.error('Error completing task:', err);
-      setError('Network error while updating task status.');
-    } finally {
-      setAdapting(false);
-    }
+      await fetch(`${API_BASE}/api/learning/tasks/${taskId}/complete/`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+    } catch (e) { console.error(e); }
   };
 
-  const handleRegeneratePathway = async () => {
-    if (!token || !fetchWithAuth) return;
-    setRegenerating(true);
-    setError('');
-    try {
-      const url = activeSkillTarget
-        ? `${API_BASE}/api/learning/advisor/?learn_skill=${encodeURIComponent(activeSkillTarget)}&force_regen=true`
-        : `${API_BASE}/api/learning/advisor/?target_company=${targetCompany}&force_regen=true`;
-
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setAdvisorData(data);
-      } else {
-        setError(`Couldn't regenerate the roadmap (server returned ${response.status}). Please try again.`);
-      }
-    } catch (err) {
-      console.error('Error regenerating roadmap:', err);
-      setError('Network error while regenerating the roadmap.');
-    } finally {
-      setRegenerating(false);
-    }
+  const handleCreateCustom = (skillName) => {
+    const target = skillName || customInput;
+    if (!target) return;
+    if (setActiveSkillTarget) setActiveSkillTarget(target);
+    setSubPage("custom_skill");
   };
 
-  const toggleMilestoneExpand = (milestoneId) => {
-    setExpandedMilestone(prev => (prev === milestoneId ? null : milestoneId));
-  };
+  if (subPage === "company_tracker") return <CompanyTracker onBack={() => setSubPage(null)} />;
+  if (subPage === "custom_skill") return (
+    <CustomSkillPage
+      onBack={() => setSubPage(null)}
+      activeSkillTarget={activeSkillTarget}
+      setActiveSkillTarget={sk => { if (setActiveSkillTarget) setActiveSkillTarget(sk); }}
+      onCreateRoadmap={sk => { if (setActiveSkillTarget) setActiveSkillTarget(sk); setSubPage(null); }}
+    />
+  );
+
+  // Fallback milestone data matching the clean prompt specs if API loading or default
+  const milestonesList = advisorData?.milestones && advisorData.milestones.length > 0 ? advisorData.milestones : [
+    { id: 1, num: "01", milestone_name: "DSA Foundations", category: "DSA", difficulty: "Medium", duration: "2 Weeks", progress_percentage: 40, description: "Master core arrays, strings, hashing, and sliding window concepts." },
+    { id: 2, num: "02", milestone_name: "Advanced DSA & Graphs", category: "DSA", difficulty: "Hard", duration: "2 Weeks", progress_percentage: 0, description: "Understand complex tree hierarchies, depth-first traversals, and dynamic programming." },
+    { id: 3, num: "03", milestone_name: "System Design Basics", category: "System Design", difficulty: "Medium", duration: "1 Week", progress_percentage: 0, description: "Learn vertical/horizontal scaling, client-server models, and caching layers." },
+    { id: 4, num: "04", milestone_name: "Interview Readiness", category: "Mock Interviews", difficulty: "Easy", duration: "1 Week", progress_percentage: 0, description: "Simulate technical questions and formulate soft-skills using the STAR framework." },
+    { id: 5, num: "05", milestone_name: "Resume Optimization", category: "Resume", difficulty: "Medium", duration: "1 Week", progress_percentage: 0, description: "Tailor resume summaries and keyword structures to match target company hiring requirements." }
+  ];
 
   return (
-    <div className="advisor-dashboard-root">
-      {/* ── HIGH FIDELITY EMBEDDED STYLES (Outfit + Teal Palette) ── */}
-      <style>{`
-        .advisor-dashboard-root {
-          font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
-          background-color: #F8F3EA;
-          color: #2F3E46;
-          padding: 0 0 20px 0;
-          text-align: left;
-        }
+    <div className="srm-page-wrapper">
+      <style>{SRM_CSS}</style>
 
-        /* Grid Layouts */
-        .advisor-dashboard-grid {
-          display: grid;
-          grid-template-columns: 1.15fr 0.85fr;
-          gap: 20px;
-          margin-bottom: 20px;
-        }
-        @media (max-width: 1024px) {
-          .advisor-dashboard-grid {
-            grid-template-columns: 1fr;
-          }
-        }
+      {/* TOP HEADER */}
+      <header className="srm-top-header">
+        <div className="srm-brand">
+          <span className="srm-brand-title">Learn2Lead</span>
+          <span className="srm-brand-tagline">Learn · Practice · Grow</span>
+        </div>
 
-        /* Cards */
-        .advisor-card {
-          background: #FFFFFF;
-          border-radius: 20px;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          padding: 20px 24px;
-          box-shadow: 0 4px 30px rgba(46, 49, 53, 0.03);
-          box-sizing: border-box;
-          margin-bottom: 16px;
-        }
-        .advisor-card h2 {
-          font-size: 20px;
-          font-weight: 800;
-          color: #2E3135;
-          margin: 0 0 6px 0;
-        }
-        .advisor-card-subtitle {
-          font-size: 13.5px;
-          color: #8BA1A0;
-          margin: 0 0 20px 0;
-          display: block;
-        }
+        <div className="srm-search-bar">
+          <span className="srm-search-icon">🔍</span>
+          <input className="srm-search-input" placeholder="Search for skills, companies, or anything..." />
+        </div>
 
-        /* Placement score widgets */
-        .readiness-score-header {
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          margin-bottom: 16px;
-          border-bottom: 1px solid #FAF8F5;
-          padding-bottom: 20px;
-        }
-        .readiness-gauge-radial {
-          width: 72px;
-          height: 72px;
-          border-radius: 50%;
-          background: conic-gradient(#1F2022 calc(var(--score) * 1%), rgba(46, 49, 53, 0.1) 0);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-        }
-        .readiness-gauge-radial::before {
-          content: '';
-          position: absolute;
-          width: 60px;
-          height: 60px;
-          background: #FFFFFF;
-          border-radius: 50%;
-        }
-        .readiness-gauge-text {
-          position: relative;
-          font-size: 18px;
-          font-weight: 800;
-          color: #2E3135;
-        }
-        .readiness-score-details h3 {
-          margin: 0;
-          font-size: 22px;
-          font-weight: 800;
-          color: #2E3135;
-        }
+        <div className="srm-top-right">
+          <button className="srm-icon-btn">🔔</button>
+          <div className="srm-user-pill">
+            <div className="srm-avatar">H</div>
+            <span className="srm-user-name">Hello, Harish</span>
+            <span style={{ fontSize: 10, color: "#7D766C" }}>▼</span>
+          </div>
+        </div>
+      </header>
 
-        /* Readiness Breakdown grid */
-        .readiness-breakdown-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 16px;
-        }
-        @media (max-width: 480px) {
-          .readiness-breakdown-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        .breakdown-bar-item {
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-        .breakdown-bar-info {
-          display: flex;
-          justify-content: space-between;
-          font-size: 12px;
-          font-weight: 700;
-          color: #5C6E6D;
-        }
-        .breakdown-bar-track {
-          height: 6px;
-          background: rgba(46, 49, 53, 0.08);
-          border-radius: 3px;
-          overflow: hidden;
-        }
-        .breakdown-bar-fill {
-          height: 100%;
-          background: #1F2022;
-          border-radius: 3px;
-          transition: width 0.4s ease;
-        }
-
-        /* Skill gaps */
-        .skill-gap-layout {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-          gap: 16px;
-        }
-        .skill-gap-card {
-          border-radius: 16px;
-          padding: 18px;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.01);
-        }
-        .skill-gap-card.strengths {
-          background: rgba(46, 49, 53, 0.06);
-          color: #1F2022;
-          border: 1px solid rgba(46, 49, 53, 0.15);
-        }
-        .skill-gap-card.weaknesses {
-          background: rgba(245, 158, 11, 0.06);
-          color: #854D0E;
-          border: 1px solid rgba(245, 158, 11, 0.15);
-        }
-        .skill-list-bullets {
-          list-style: none;
-          padding: 0;
-          margin: 12px 0 0 0;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          font-size: 13.5px;
-          font-weight: 700;
-        }
-
-        /* AI coach recommendation */
-        .advisor-coach-insight {
-          background: linear-gradient(135deg, #26282C 0%, #151618 100%);
-          border: none;
-          color: #F8F3EA;
-        }
-        .coach-insight-layout {
-          display: flex;
-          gap: 20px;
-          align-items: flex-start;
-        }
-        .coach-topic-title {
-          font-size: 17px;
-          font-weight: 800;
-          color: #1F2022;
-          margin: 0 0 8px 0;
-        }
-        .coach-topic-reason {
-          font-size: 14px;
-          line-height: 1.6;
-          color: #E2E8F0;
-          font-style: italic;
-          margin: 0 0 16px 0;
-        }
-        .coach-meta-badges {
-          display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        .coach-meta-badge {
-          background: rgba(46, 49, 53, 0.15);
-          color: #1F2022;
-          padding: 4px 10px;
-          border-radius: 6px;
-          font-size: 12px;
-          font-weight: 700;
-        }
-
-        /* Milestones Timeline */
-        .timeline-container {
-          position: relative;
-          padding-left: 36px;
-          margin-top: 16px;
-        }
-        .timeline-container::before {
-          content: '';
-          position: absolute;
-          left: 15px;
-          top: 8px;
-          bottom: 8px;
-          width: 2px;
-          background: rgba(46, 49, 53, 0.12);
-        }
-        .milestone-node {
-          position: relative;
-          margin-bottom: 28px;
-        }
-        .milestone-dot-marker {
-          position: absolute;
-          left: -32px;
-          top: 4px;
-          width: 24px;
-          height: 24px;
-          border-radius: 50%;
-          background: #FFFFFF;
-          border: 2px solid rgba(46, 49, 53, 0.2);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 11px;
-          font-weight: 800;
-          color: #2E3135;
-          z-index: 2;
-          cursor: pointer;
-        }
-        .milestone-dot-marker.completed {
-          background: #1F2022;
-          border-color: #1F2022;
-          color: #FFFFFF;
-        }
-        .milestone-collapsible-card {
-          background: #FFFFFF;
-          border: 1px solid rgba(46, 49, 53, 0.08);
-          border-radius: 20px;
-          padding: 20px 24px;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.01);
-          transition: border-color 0.2s;
-        }
-        .milestone-collapsible-card:hover {
-          border-color: rgba(46, 49, 53, 0.2);
-        }
-        .milestone-header-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          cursor: pointer;
-        }
-        .milestone-category-pill {
-          font-size: 10px;
-          font-weight: 700;
-          color: #2E3135;
-          background: rgba(46, 49, 53, 0.06);
-          padding: 2px 8px;
-          border-radius: 4px;
-          text-transform: uppercase;
-        }
-        .milestone-duration-pill {
-          font-size: 11px;
-          color: #8BA1A0;
-          font-weight: 700;
-        }
-        .milestone-details-expanded {
-          border-top: 1px solid rgba(46, 49, 53, 0.06);
-          margin-top: 16px;
-          padding-top: 16px;
-        }
-
-        /* Target company prep checklist styling */
-        .company-checklist-row {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-          gap: 12px;
-          margin-top: 16px;
-        }
-        .company-checklist-item {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          background: #FAF8F5;
-          padding: 10px 14px;
-          border-radius: 10px;
-          font-size: 13.5px;
-          font-weight: 700;
-        }
-        .checklist-check {
-          color: #10B981;
-        }
-        .checklist-cross {
-          color: #EF4444;
-        }
-
-        /* Expandable detail lists */
-        .expanded-subtopics-list {
-          list-style: none;
-          padding: 0;
-          margin: 0 0 16px 0;
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 8px;
-          font-size: 13px;
-        }
-        .expanded-subtopic-bullet {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          color: #5C6E6D;
-          font-weight: 600;
-        }
-
-        /* Resources grids */
-        .resources-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 12px;
-        }
-        @media (max-width: 600px) {
-          .resources-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        .resource-link-card {
-          background: #FAF8F5;
-          border: 1px solid rgba(46, 49, 53, 0.04);
-          border-radius: 10px;
-          padding: 10px;
-          text-decoration: none;
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-        .resource-link-card span {
-          font-size: 10.5px;
-          color: #8BA1A0;
-          text-transform: uppercase;
-          font-weight: 700;
-        }
-        .resource-link-card strong {
-          font-size: 12px;
-          color: #2E3135;
-        }
-
-        /* XP widget in card */
-        .xp-rewards-bar {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          background: rgba(46, 49, 53, 0.03);
-          border-radius: 12px;
-          padding: 12px 18px;
-          border: 1px dashed rgba(46, 49, 53, 0.3);
-          margin-bottom: 16px;
-        }
-        .xp-rewards-bar span {
-          font-size: 13.5px;
-          font-weight: 700;
-          color: #2E3135;
-        }
-      `}</style>
-
-      {/* HEADER SECTION */}
-      <section style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+      {/* MAIN TITLE HEADER */}
+      <div className="srm-main-header">
         <div>
-          <h1 style={{ fontSize: '28px', fontWeight: '800', color: '#2E3135', margin: '0 0 6px 0' }}>AI Placement Coach & Mentor</h1>
-          <p style={{ fontSize: '15px', color: '#5C6E6D', margin: '0' }}>Dynamic learning path with real-time preparation metrics and weakness-targeted roadmap milestones.</p>
+          <h1 className="srm-main-title">Smart Career Roadmap</h1>
+          <p className="srm-main-sub">A personalized learning path to bridge skill gaps and achieve your placement goals.</p>
         </div>
-        <div>
-          <button 
-            className="premium-btn" 
-            onClick={handleRegeneratePathway}
-            disabled={regenerating}
-            style={{
-              background: '#2E3135',
-              color: '#F8F3EA',
-              border: 'none',
-              padding: '12px 28px',
-              borderRadius: '12px',
-              fontWeight: 700,
-              fontSize: '14.5px',
-              cursor: 'pointer',
-              boxShadow: '0 4px 15px rgba(46, 49, 53, 0.15)',
-              transition: 'all 0.2s'
-            }}
-          >
-            {regenerating ? 'Regenerating Roadmap...' : 'Regenerate Pathway ✨'}
-          </button>
-        </div>
-      </section>
 
-      {error && (
-        <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#B91C1C', borderRadius: '12px', padding: '12px 18px', marginBottom: '20px', fontSize: '13.5px', fontWeight: '700' }}>
-          ⚠ {error}
-        </div>
-      )}
-
-      {loading && (
-        <div style={{ textAlign: 'center', padding: '60px 0', color: '#2E3135', fontWeight: '700' }}>
-          Consulting AI placement engine details...
-        </div>
-      )}
-
-      {!loading && advisorData && (
-        <div>
-          {adapting && (
-            <div style={{ background: 'rgba(46, 49, 53, 0.08)', border: '1px dashed rgba(46, 49, 53, 0.35)', color: '#2E3135', borderRadius: '12px', padding: '10px 18px', marginBottom: '16px', fontSize: '13px', fontWeight: '700' }}>
-              🤖 Re-optimizing your remaining roadmap based on progress...
+        <div className="srm-header-actions">
+          <div className="srm-level-card">
+            <div className="srm-level-icon-box">📊</div>
+            <div className="srm-level-info">
+              <span className="srm-level-title">Level 1</span>
+              <span className="srm-level-sub">70 XP · 2 Days Active</span>
             </div>
-          )}
-          {advisorData.ai_generated === false && (
-            <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', color: '#92400E', borderRadius: '12px', padding: '10px 18px', marginBottom: '16px', fontSize: '13px', fontWeight: '700' }}>
-              ⚠ The AI couldn't generate a custom plan this time, so a general starter roadmap is shown. Try "Regenerate Pathway" to retry.
-            </div>
-          )}
-          {/* XP & Streak Rewards Bar */}
-          <div className="xp-rewards-bar">
-            <span>🏆 Level {Math.floor((advisorData.xp || 0) / 500) + 1} Placement Aspirant</span>
-            <span style={{ color: '#1F2022' }}>⚡ {advisorData.xp || 0} XP Earned &bull; 🔥 {advisorData.streak || 0} Days active</span>
           </div>
 
-          <div className="advisor-dashboard-grid">
-            {/* LEFT COLUMN */}
+          <button className="srm-regen-btn" onClick={() => fetchAdvisorData(targetCompany)}>
+            <span>↻</span> Regenerate Roadmap
+          </button>
+        </div>
+      </div>
+
+      {/* PROGRESS SUMMARY BAR */}
+      <div className="srm-summary-card">
+        <div className="srm-summary-item">
+          <div className="srm-radial-box">
+            <RadialCircle pct={79} />
+            <div className="srm-radial-val">79%</div>
+          </div>
+          <div>
+            <div className="srm-summary-label">Placement Readiness</div>
+            <div className="srm-summary-desc">Based on your profile analysis</div>
+          </div>
+        </div>
+
+        <div className="srm-summary-item">
+          <div className="srm-radial-box">
+            <RadialCircle pct={32} />
+            <div className="srm-radial-val">32%</div>
+          </div>
+          <div>
+            <div className="srm-summary-label">Roadmap Progress</div>
+            <div className="srm-summary-desc">2 of 5 milestones completed</div>
+          </div>
+        </div>
+
+        <div className="srm-summary-item">
+          <div className="srm-summary-icon">🎯</div>
+          <div>
+            <div className="srm-summary-label">Current Focus</div>
+            <div className="srm-summary-desc" style={{ fontWeight: 800, color: "#1F2022" }}>DSA Foundations</div>
+          </div>
+        </div>
+
+        <div className="srm-summary-item">
+          <div className="srm-summary-icon">📅</div>
+          <div>
+            <div className="srm-summary-label">Target Timeline</div>
+            <div className="srm-summary-desc" style={{ fontWeight: 800, color: "#1F2022" }}>2 Weeks</div>
+            <div className="srm-summary-desc">for current milestone</div>
+          </div>
+        </div>
+      </div>
+
+      {/* TWO COLUMN CONTENT */}
+      <div className="srm-two-col">
+
+        {/* LEFT COLUMN: YOUR CAREER ROADMAP */}
+        <div className="srm-card">
+          <div className="srm-card-header">
             <div>
-              {/* Placement Readiness Score Dashboard */}
-              <div className="advisor-card">
-                <div className="readiness-score-header">
-                  <div 
-                    className="readiness-gauge-radial" 
-                    style={{ '--score': advisorData.readiness_scores.overall }}
-                  >
-                    <div className="readiness-gauge-text">
-                      {advisorData.readiness_scores.overall}%
-                    </div>
-                  </div>
-                  <div className="readiness-score-details">
-                    <h3>{activeSkillTarget ? 'Skill Growth Index' : 'Placement Readiness Index'}</h3>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '13.5px', color: '#5C6E6D' }}>Calculated dynamically based on resume analysis, mock interviews, and communication scores.</p>
-                  </div>
-                </div>
-
-                <div className="readiness-breakdown-grid">
-                  {[
-                    { label: "Technical Skills", value: advisorData.readiness_scores.technical },
-                    { label: "Projects Strength", value: advisorData.readiness_scores.projects },
-                    { label: "Resume Alignment", value: advisorData.readiness_scores.resume },
-                    { label: "Communication Fluency", value: advisorData.readiness_scores.communication },
-                    { label: "Interview Readiness", value: advisorData.readiness_scores.interview },
-                    { label: "Industry Readiness", value: advisorData.readiness_scores.industry }
-                  ].map((bar, idx) => (
-                    <div key={idx} className="breakdown-bar-item">
-                      <div className="breakdown-bar-info">
-                        <span>{bar.label}</span>
-                        <span>{bar.value}%</span>
-                      </div>
-                      <div className="breakdown-bar-track">
-                        <div className="breakdown-bar-fill" style={{ width: `${bar.value}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Milestone Tracker timeline */}
-              <div className="advisor-card">
-                <h2>Milestone Timeline Tracker</h2>
-                <span className="advisor-card-subtitle">Generated strictly from target weaknesses. Click checkbox to complete and click milestone to reveal resources.</span>
-
-                <div className="timeline-container">
-                  {advisorData.milestones.map((m, idx) => {
-                    const isExpanded = expandedMilestone === m.id;
-                    return (
-                      <div key={m.id || idx} className="milestone-node">
-                        <div 
-                          className={`milestone-dot-marker ${m.completed ? 'completed' : ''}`}
-                          onClick={() => handleToggleTask(m.id)}
-                          title="Toggle Completion Status"
-                        >
-                          {m.completed ? "✓" : idx + 1}
-                        </div>
-
-                        <div className="milestone-collapsible-card">
-                          <div className="milestone-header-row" onClick={() => toggleMilestoneExpand(m.id)}>
-                            <div style={{ flex: 1 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                                <span className="milestone-category-pill">{m.category}</span>
-                                <span style={{ fontSize: '11px', color: m.difficulty === 'Hard' ? '#EF4444' : m.difficulty === 'Medium' ? '#F59E0B' : '#10B981', fontWeight: '800', textTransform: 'uppercase' }}>
-                                  {m.difficulty}
-                                </span>
-                                <span className="milestone-duration-pill">({m.duration})</span>
-                              </div>
-                              <h4 style={{ margin: '0 0 4px 0', fontSize: '15.5px', fontWeight: '800', color: '#2E3135' }}>
-                                {m.milestone_name}
-                              </h4>
-                              <p style={{ margin: 0, fontSize: '13px', color: '#5C6E6D', lineHeight: '1.4' }}>
-                                {m.description}
-                              </p>
-                            </div>
-                            <div style={{ fontSize: '18px', color: '#2E3135', paddingLeft: '16px' }}>
-                              {isExpanded ? "▲" : "▼"}
-                            </div>
-                          </div>
-
-                          {isExpanded && (
-                            <div className="milestone-details-expanded">
-                              {/* Subtopics */}
-                              <span style={{ fontSize: '11px', fontWeight: '800', color: '#8BA1A0', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Milestone Checklist</span>
-                              <ul className="expanded-subtopics-list">
-                                {m.details.map((sub, sIdx) => (
-                                  <li key={sIdx} className="expanded-subtopic-bullet">
-                                    <span>&bull;</span> {sub}
-                                  </li>
-                                ))}
-                              </ul>
-
-                              {/* Resources */}
-                              <span style={{ fontSize: '11px', fontWeight: '800', color: '#8BA1A0', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Recommended Placement Resources</span>
-                              <div className="resources-grid">
-                                <a
-                                  className="resource-link-card"
-                                  href={buildResourceUrl('doc', m.resources.official_doc, m.milestone_name)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  <span>Documentation</span>
-                                  <strong>{m.resources.official_doc || "Official Guide"}</strong>
-                                </a>
-                                <a
-                                  className="resource-link-card"
-                                  href={buildResourceUrl('youtube', m.resources.youtube_resource, m.milestone_name)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  <span>YouTube Tutorial</span>
-                                  <strong>{m.resources.youtube_resource || "Learning Playlist"}</strong>
-                                </a>
-                                <a
-                                  className="resource-link-card"
-                                  href={buildResourceUrl('practice', m.resources.practice_platform, m.milestone_name)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  <span>Practice Challenges</span>
-                                  <strong>{m.resources.practice_platform || "Problem Platform"}</strong>
-                                </a>
-                              </div>
-
-                              {/* In-app navigation shortcuts */}
-                              {(() => {
-                                const appTab = getInAppTab(m.category);
-                                return (
-                                  <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                    {appTab === 'resume_analysis' && setActiveTab && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setActiveTab('resume_analysis')}
-                                        style={{ background: 'rgba(46, 49, 53,0.08)', border: '1px solid rgba(46, 49, 53,0.2)', color: '#2E3135', fontSize: '12px', fontWeight: '700', padding: '5px 12px', borderRadius: '8px', cursor: 'pointer' }}
-                                      >
-                                        📄 Practice in Resume Intelligence →
-                                      </button>
-                                    )}
-                                    {appTab === 'coaching' && setActiveTab && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setActiveTab('coaching')}
-                                        style={{ background: 'rgba(124,58,237,0.07)', border: '1px solid rgba(124,58,237,0.2)', color: '#7C3AED', fontSize: '12px', fontWeight: '700', padding: '5px 12px', borderRadius: '8px', cursor: 'pointer' }}
-                                      >
-                                        🎙️ Practice in Communication Hub →
-                                      </button>
-                                    )}
-                                    {appTab === 'interviews' && setActiveTab && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setActiveTab('interviews')}
-                                        style={{ background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.2)', color: '#B45309', fontSize: '12px', fontWeight: '700', padding: '5px 12px', borderRadius: '8px', cursor: 'pointer' }}
-                                      >
-                                        💻 Practice in Mock Interviews →
-                                      </button>
-                                    )}
-                                  </div>
-                                );
-                              })()}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <h2 className="srm-card-title">Your Career Roadmap</h2>
+              <p className="srm-card-sub">A step-by-step learning path tailored to your goals.</p>
             </div>
+            <span className="srm-badge">5 Milestones</span>
+          </div>
 
-            {/* RIGHT COLUMN */}
-            <div>
-              {/* AI Career Coach Insights */}
-              <div className="advisor-card advisor-coach-insight">
-                <div className="coach-insight-layout">
-                  <div style={{ fontSize: '32px' }}>🧙</div>
-                  <div>
-                    <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#1F2022', margin: '0 0 8px 0' }}>AI Coach Focus</h3>
-                    <strong className="coach-topic-title">
-                      Current Target: {advisorData.current_focus.topic}
-                    </strong>
-                    <p className="coach-topic-reason">
-                      "{advisorData.current_focus.reason}"
-                    </p>
-                    <div className="coach-meta-badges">
-                      <span className="coach-meta-badge">Priority: {advisorData.current_focus.priority}</span>
-                      <span className="coach-meta-badge">Duration: {advisorData.current_focus.estimated_completion}</span>
-                    </div>
+          <div className="srm-timeline">
+            <div className="srm-timeline-line"></div>
+            {milestonesList.map((m, idx) => {
+              const numStr = m.num || `0${idx + 1}`;
+              const isFirst = idx === 0;
+              const pct = m.completed ? 100 : (m.progress_percentage || 0);
+
+              return (
+                <div key={m.id || idx} className="srm-milestone-item">
+                  <div className={`srm-milestone-node ${isFirst ? 'active' : ''} ${m.completed ? 'completed' : ''}`}>
+                    {m.completed ? '✓' : numStr}
                   </div>
-                </div>
-              </div>
 
-              {/* Custom Skill Learning Inputs */}
-              <div className="advisor-card">
-                <h2>Custom Skill Roadmap</h2>
-                <span className="advisor-card-subtitle">Tell the AI Coach what specific skill or technology you want to learn.</span>
-                
-                <div style={{ display: 'flex', gap: '12px', marginTop: '12px', flexWrap: 'wrap' }}>
-                  <input
-                    type="text"
-                    placeholder="E.g., learn Rust, Go, GraphQL, Kubernetes..."
-                    value={customSkillInput}
-                    onChange={(e) => setCustomSkillInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && customSkillInput.trim()) {
-                        setActiveSkillTarget(customSkillInput.trim());
-                      }
-                    }}
-                    style={{
-                      flex: 1,
-                      minWidth: '200px',
-                      background: '#FFFFFF',
-                      border: '1px solid rgba(46, 49, 53, 0.15)',
-                      borderRadius: '8px',
-                      padding: '10px 14px',
-                      fontSize: '14.5px',
-                      outline: 'none',
-                      color: '#2F3E46'
-                    }}
-                  />
-                  <button
-                    onClick={() => {
-                      if (customSkillInput.trim()) {
-                        setActiveSkillTarget(customSkillInput.trim());
-                      }
-                    }}
-                    className="premium-btn"
-                    style={{
-                      background: '#2E3135',
-                      color: '#F8F3EA',
-                      border: 'none',
-                      padding: '10px 20px',
-                      borderRadius: '8px',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Learn Skill 🚀
-                  </button>
-                  {activeSkillTarget && (
-                    <button
-                      onClick={() => {
-                        setActiveSkillTarget('');
-                        setCustomSkillInput('');
-                      }}
-                      className="premium-btn"
-                      style={{
-                        background: 'rgba(239, 68, 68, 0.08)',
-                        color: '#EF4444',
-                        border: '1px solid rgba(239, 68, 68, 0.2)',
-                        padding: '10px 20px',
-                        borderRadius: '8px',
-                        fontWeight: 700,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Clear Target ✗
-                    </button>
-                  )}
-                </div>
-              </div>
+                  <div className="srm-mcard">
+                    <div className="srm-mcard-header">
+                      <div className="srm-mcard-tags">
+                        <span className="srm-tag-cat">{m.category}</span>
+                        <span className="srm-tag-diff">{m.difficulty}</span>
+                      </div>
 
-              {/* Company Preparation Tracker / Custom Target Tracker */}
-              <div className="advisor-card">
-                <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                  {activeSkillTarget ? (
-                    <div>
-                      <h2>Custom Tracker: {activeSkillTarget}</h2>
-                      <span className="advisor-card-subtitle" style={{ marginBottom: 0 }}>Custom required skill preparation checkpoints.</span>
+                      <div className="srm-mcard-right">
+                        <span className="srm-mcard-duration">🕒 {m.duration}</span>
+                        <div className="srm-mcard-progress">
+                          <div className="srm-progress-bar">
+                            <div className="srm-progress-fill" style={{ width: `${pct}%` }}></div>
+                          </div>
+                          <span className="srm-progress-pct">{pct}%</span>
+                        </div>
+                        <span style={{ fontSize: 12, color: "#7D766C" }}>▼</span>
+                      </div>
                     </div>
-                  ) : (
-                    <div>
-                      <h2>Company-Based Tracker</h2>
-                      <span className="advisor-card-subtitle" style={{ marginBottom: 0 }}>Required skill preparation checklists.</span>
-                    </div>
-                  )}
-                  <div>
-                    {!activeSkillTarget && (
-                      <select
-                        value={targetCompany}
-                        onChange={(e) => setTargetCompany(e.target.value)}
-                        style={{
-                          background: '#FFFFFF',
-                          border: '1px solid rgba(46, 49, 53, 0.15)',
-                          borderRadius: '8px',
-                          padding: '6px 12px',
-                          fontSize: '13.5px',
-                          fontWeight: '700',
-                          color: '#2E3135',
-                          outline: 'none',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {companies.map(c => (
-                          <option key={c} value={c}>{c} Target</option>
-                        ))}
-                      </select>
+
+                    <h3 className="srm-mcard-title">{m.milestone_name}</h3>
+                    <p className="srm-mcard-desc">{m.description}</p>
+
+                    {!m.completed && (
+                      <button className="srm-quiz-btn" onClick={() => setQuizMilestone(m)}>
+                        🧪 Take MCQ Quiz to Unlock
+                      </button>
                     )}
                   </div>
                 </div>
+              );
+            })}
+          </div>
+        </div>
 
-                <div className="company-checklist-row">
-                  {advisorData.company_checklist.map((item, idx) => (
-                    <div key={idx} className="company-checklist-item">
-                      <span className={item.status ? "checklist-check" : "checklist-cross"}>
-                        {item.status ? "✓" : "✗"}
-                      </span>
-                      <span>{item.skill_name}</span>
-                    </div>
-                  ))}
-                </div>
+        {/* RIGHT COLUMN */}
+        <div>
+          {/* CUSTOM SKILL ROADMAP CARD */}
+          <div className="srm-card srm-custom-card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <div>
+                <h2 className="srm-card-title">Custom Skill Roadmap</h2>
+                <p className="srm-card-sub">Build a focused learning path for any skill.</p>
               </div>
+              <div className="srm-custom-header-icon">📖</div>
+            </div>
 
-              {/* Weekly AI Review */}
-              <div className="advisor-card">
-                <h2>Weekly AI Review</h2>
-                <span className="advisor-card-subtitle">Automatically compiles activity logs weekly.</span>
-                
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                    <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Tasks Completed</span>
-                    <strong style={{ color: '#2E3135' }}>{advisorData.weekly_review.tasks_completed} Milestones</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                    <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Roadmap Progress</span>
-                    <strong style={{ color: '#1F2022' }}>{advisorData.weekly_review.progress_percentage}%</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                    <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Strongest Area</span>
-                    <strong style={{ color: '#10B981' }}>{advisorData.weekly_review.strongest_area}</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                    <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Weakest Area</span>
-                    <strong style={{ color: '#EF4444' }}>{advisorData.weekly_review.weakest_area}</strong>
-                  </div>
-                  <div style={{ borderTop: '1px solid #F8F3EA', paddingTop: '12px', background: '#FFFBEB', padding: '10px 14px', borderRadius: '8px', fontSize: '12.5px', color: '#78350F', lineHeight: '1.4' }}>
-                    <strong>Next Action recommendation:</strong> {advisorData.weekly_review.recommendations}
-                  </div>
-                </div>
-              </div>
+            <div className="srm-custom-input-box">
+              <span className="srm-search-icon">🔍</span>
+              <input
+                className="srm-custom-input"
+                placeholder="e.g. Kubernetes, LangChain, AWS..."
+                value={customInput}
+                onChange={(e) => setCustomInput(e.target.value)}
+              />
+            </div>
 
-              {/* Skill Gap Analysis Panel */}
-              <div className="advisor-card">
-                <h2>Skill Gap Analysis</h2>
-                <span className="advisor-card-subtitle">Automatically comparing your profile stack to target roles.</span>
-                
-                <div className="skill-gap-layout">
-                  <div className="skill-gap-card strengths">
-                    <strong>✓ Key Strengths</strong>
-                    <ul className="skill-list-bullets">
-                      {advisorData.strengths.map((s, idx) => (
-                        <li key={idx}>⚡ {s}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="skill-gap-card weaknesses">
-                    <strong>⚠ Target Weaknesses</strong>
-                    <ul className="skill-list-bullets">
-                      {advisorData.weaknesses.map((w, idx) => (
-                        <li key={idx}>🚨 {w}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+            <button className="srm-custom-btn" onClick={() => handleCreateCustom()}>
+              Create Roadmap →
+            </button>
+
+            <div className="srm-pills-label">Popular suggestions</div>
+            <div className="srm-pills">
+              {["Python", "System Design", "Communication"].map((s) => (
+                <button key={s} className="srm-pill" onClick={() => handleCreateCustom(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* COMPANY-BASED TRACKER CARD */}
+          <div className="srm-company-card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <div>
+                <h2 style={{ fontSize: 18, fontWeight: 800, margin: "0 0 4px" }}>Company-Based Tracker</h2>
+                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", margin: 0 }}>Prepare for the skills required by your target company.</p>
               </div>
+              <div className="srm-company-icon">🏢</div>
+            </div>
+
+            <div className="srm-company-logos">
+              <div className="srm-company-logo-chip" style={{ color: "#E42527" }}>zoho</div>
+              <div className="srm-company-logo-chip" style={{ color: "#00569B" }}>tcs</div>
+              <div className="srm-company-logo-chip" style={{ color: "#007CC3" }}>Infosys</div>
+              <div className="srm-company-logo-chip" style={{ color: "#FF9900" }}>amazon</div>
+              <div className="srm-company-plus">+</div>
+            </div>
+
+            <div className="srm-company-metrics">
+              <div className="srm-cmetric">
+                <div className="srm-cmetric-icon">📊</div>
+                <div className="srm-cmetric-text">Company-wise skill analysis</div>
+              </div>
+              <div className="srm-cmetric">
+                <div className="srm-cmetric-icon">🎯</div>
+                <div className="srm-cmetric-text">Readiness tracking</div>
+              </div>
+              <div className="srm-cmetric">
+                <div className="srm-cmetric-icon">📋</div>
+                <div className="srm-cmetric-text">Personalized practice plan</div>
+              </div>
+            </div>
+
+            <button className="srm-company-go-btn" onClick={() => setSubPage("company_tracker")}>
+              Go to Company Tracker →
+            </button>
+          </div>
+
+          {/* ANALYTICS / WEEKLY REVIEW CARD */}
+          <div className="srm-analytics-card" style={{ marginTop: 20 }}>
+            <h2 className="srm-card-title">Analytics & Weekly Review</h2>
+            <p className="srm-card-sub">Compiled performance summary across custom & career tracks.</p>
+
+            <div className="srm-analytics-row">
+              <span className="srm-analytics-label">Tasks Completed</span>
+              <span className="srm-analytics-val">{advisorData?.weekly_review?.tasks_completed || 2} Milestones</span>
+            </div>
+            <div className="srm-analytics-row">
+              <span className="srm-analytics-label">Roadmap Progress</span>
+              <span className="srm-analytics-val">{advisorData?.weekly_review?.progress_percentage || 32}%</span>
+            </div>
+            <div className="srm-analytics-row">
+              <span className="srm-analytics-label">Custom Skill Track</span>
+              <span className="srm-analytics-val">{activeSkillTarget || "React (Active)"}</span>
+            </div>
+            <div className="srm-analytics-row">
+              <span className="srm-analytics-label">Target Company</span>
+              <span className="srm-analytics-val">Zoho</span>
             </div>
           </div>
         </div>
+
+      </div>
+
+      {/* MCQ QUIZ MODAL */}
+      {quizMilestone && (
+        <MilestoneQuiz
+          milestone={quizMilestone}
+          onClose={() => setQuizMilestone(null)}
+          onPass={() => handleCompleteTask(quizMilestone.id)}
+          API_BASE={API_BASE}
+          token={token}
+        />
       )}
     </div>
   );

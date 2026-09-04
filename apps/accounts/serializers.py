@@ -47,6 +47,8 @@ class RegisterSerializer(serializers.Serializer):
     """Validate + create a new student account."""
     username = serializers.CharField(max_length=150)
     email = serializers.EmailField()
+    first_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     register_number = serializers.CharField(max_length=50)
     password = serializers.CharField(write_only=True)
     confirm_password = serializers.CharField(write_only=True)
@@ -85,10 +87,13 @@ class RegisterSerializer(serializers.Serializer):
             username=validated_data["username"],
             email=validated_data["email"],
             password=validated_data["password"],
+            first_name=validated_data.get("first_name", ""),
+            last_name=validated_data.get("last_name", ""),
         )
         StudentProfile.objects.create(
             user=user,
             register_number=register_number,
+            full_name=f'{validated_data.get("first_name", "")} {validated_data.get("last_name", "")}'.strip(),
             recovery_code_hash=make_password(raw_code)
         )
         user._raw_recovery_code = raw_code

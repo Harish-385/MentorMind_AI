@@ -261,7 +261,7 @@ class ResumeAgent:
         and skill gaps. Uses Groq LLM if API Key is configured, otherwise executes the rule-based fallback.
         """
         if not target_role:
-            target_role = "General Student"
+            target_role = "General"
 
         kb_text = self._load_kb_context()
         prompt = resume_prompts.RESUME_ANALYSIS_USER_PROMPT.format(

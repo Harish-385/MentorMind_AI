@@ -104,6 +104,8 @@ export default function PremiumSignUp({ onAuthSuccess }) {
       : {
           username: usernamePayload,
           email: formData.email,
+          first_name: formData.firstName,
+          last_name: formData.lastName,
           register_number: formData.registerNumber,
           password: formData.password,
           confirm_password: formData.confirmPassword,
@@ -146,6 +148,10 @@ export default function PremiumSignUp({ onAuthSuccess }) {
             if (apiErrors.confirm_password) {
                 apiErrors.confirmPassword = apiErrors.confirm_password;
                 delete apiErrors.confirm_password;
+            }
+            if (apiErrors.username) {
+                setNonFieldErrors(`Username error: ${apiErrors.username} Try using a more unique First/Last name.`);
+                delete apiErrors.username;
             }
             setErrors(apiErrors);
           }

@@ -5,6 +5,8 @@ import resumeIllustration from './assets/notepad1.png';
 import communicationIllustration from './assets/mic1.png';
 
 
+import StaffDashboard from './components/admin/StaffDashboard';
+
 const Dashboard = lazy(() => import('./components/dashboard/Dashboard'));
 const Resume = lazy(() => import('./components/resume/Resume'));
 const ResumeDashboard = lazy(() => import('./components/resume/ResumeDashboard'));
@@ -26,7 +28,7 @@ const SuspenseFallback = () => (
 const API_BASE = (import.meta.env && import.meta.env.VITE_API_BASE) || 'http://localhost:8000';
 
 const getDepartmentFromRegisterNumber = (registerNumber) => {
-  if (!registerNumber) return 'General Student';
+  if (!registerNumber) return 'General';
 
   const cleanReg = registerNumber.trim();
   let deptCode = '';
@@ -520,9 +522,10 @@ function App() {
       const data = await res.json();
       if (res.ok) {
         // Navigate to correct default tab for the switched role
-        if (username === '0000') {
+        if (username === '0000' || localStorage.getItem('switched_from_admin') === 'true' && username === localStorage.getItem('original_admin_username')) {
           setActiveTab('overview');
           localStorage.removeItem('switched_from_admin');
+          localStorage.removeItem('original_admin_username');
         } else {
           setActiveTab('dashboard');
           setActiveModule(null);
@@ -548,7 +551,8 @@ function App() {
       return null;
     }
 
-    const targetRole = isAdmin ? '953623243090' : '0000';
+    const originalAdmin = localStorage.getItem('original_admin_username') || '0000';
+    const targetRole = isAdmin ? '953623243090' : originalAdmin;
     const label = isAdmin ? 'Switch to Student' : 'Switch to Admin';
     const icon = isAdmin ? (
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -746,7 +750,7 @@ function App() {
           >
             ✕
           </button>
-          
+
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
             <div style={{
               width: '52px', height: '52px', borderRadius: '50%',
@@ -1101,6 +1105,9 @@ function App() {
 
   // Student Workspace (Non-Admin student users)
   if (user && user.username !== '0000') {
+    if (user.staff_profile && localStorage.getItem('switched_from_admin') !== 'true') {
+      return <StaffDashboard user={user} setToken={setToken} setUser={setUser} />;
+    }
     const isHubView = (activeTab === 'welcome' || activeTab === 'dashboard') && !activeModule;
 
     // Compute SDE overall readiness index using existing dashboard logic
@@ -1115,21 +1122,21 @@ function App() {
 
     // Maintenance page component
     const MaintenancePage = ({ label }) => (
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100%', minHeight:'60vh', gap:'20px', fontFamily:'inherit', padding:'2rem' }}>
-        <div style={{ width:'80px', height:'80px', background:'linear-gradient(135deg,#FEF3C7,#FDE68A)', borderRadius:'20px', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 8px 24px rgba(245,158,11,0.2)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', minHeight: '60vh', gap: '20px', fontFamily: 'inherit', padding: '2rem' }}>
+        <div style={{ width: '80px', height: '80px', background: 'linear-gradient(135deg,#FEF3C7,#FDE68A)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 24px rgba(245,158,11,0.2)' }}>
           <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#D97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
           </svg>
         </div>
-        <div style={{ textAlign:'center', maxWidth:'340px' }}>
-          <h2 style={{ fontSize:'1.4rem', fontWeight:800, color:'#1F2937', margin:'0 0 8px', letterSpacing:'-0.02em' }}>Under Maintenance</h2>
-          <p style={{ fontSize:'0.9rem', color:'#6B7280', margin:0, lineHeight:1.6 }}>
-            <strong style={{ color:'#374151' }}>{label}</strong> is temporarily unavailable while we make improvements. Please check back soon.
+        <div style={{ textAlign: 'center', maxWidth: '340px' }}>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1F2937', margin: '0 0 8px', letterSpacing: '-0.02em' }}>Under Maintenance</h2>
+          <p style={{ fontSize: '0.9rem', color: '#6B7280', margin: 0, lineHeight: 1.6 }}>
+            <strong style={{ color: '#374151' }}>{label}</strong> is temporarily unavailable while we make improvements. Please check back soon.
           </p>
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:'8px', padding:'10px 18px', background:'#FEF3C7', borderRadius:'10px', border:'1px solid #FDE68A' }}>
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#D97706" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span style={{ fontSize:'12px', fontWeight:600, color:'#92400E' }}>We'll be back shortly. Contact your admin for more info.</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', background: '#FEF3C7', borderRadius: '10px', border: '1px solid #FDE68A' }}>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#D97706" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: '#92400E' }}>We'll be back shortly. Contact your admin for more info.</span>
         </div>
       </div>
     );
@@ -1368,16 +1375,16 @@ function App() {
                     onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'translateX(0)'; } }}
                   >
                     {isActive && <div style={{ position: 'absolute', left: activeModule === 'communication' ? '0' : '-0.75rem', top: '18%', bottom: '18%', width: activeModule === 'communication' ? '4px' : '3px', borderRadius: '0 4px 4px 0', background: activeModule === 'communication' ? '#C89A63' : '#26282C' }} />}
-                    <div style={{ width: '27px', height: '27px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: isActive && activeModule === 'communication' ? '#1F2022' : 'inherit', position:'relative' }}>
+                    <div style={{ width: '27px', height: '27px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: isActive && activeModule === 'communication' ? '#1F2022' : 'inherit', position: 'relative' }}>
                       {item.icon}
                       {isMaintenance && (
-                        <span style={{ position:'absolute', top:'-3px', right:'-3px', width:'8px', height:'8px', borderRadius:'50%', background:'#F59E0B', border:'1.5px solid #26282C' }} />
+                        <span style={{ position: 'absolute', top: '-3px', right: '-3px', width: '8px', height: '8px', borderRadius: '50%', background: '#F59E0B', border: '1.5px solid #26282C' }} />
                       )}
                     </div>
                     {isNavExpanded && (
-                      <span style={{ flex: 1, whiteSpace: 'nowrap', display:'flex', alignItems:'center', gap:'5px' }}>
+                      <span style={{ flex: 1, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '5px' }}>
                         {item.label}
-                        {isMaintenance && <span style={{ fontSize:'9px', background:'rgba(245,158,11,0.25)', color:'#F59E0B', padding:'1px 5px', borderRadius:'4px', fontWeight:700, letterSpacing:'0.06em' }}>MAINT.</span>}
+                        {isMaintenance && <span style={{ fontSize: '9px', background: 'rgba(245,158,11,0.25)', color: '#F59E0B', padding: '1px 5px', borderRadius: '4px', fontWeight: 700, letterSpacing: '0.06em' }}>MAINT.</span>}
                       </span>
                     )}
                   </button>
@@ -1484,7 +1491,7 @@ function App() {
                   {user.first_name || user.profile?.full_name || user.username}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#5C6E6D', fontWeight: 700 }}>
-                  {user.staff_profile 
+                  {user.staff_profile
                     ? `${user.staff_profile.role_type} - ${user.staff_profile.department}`
                     : (user.username === '0000' ? 'System Administrator' : getDepartmentFromRegisterNumber(user.profile?.register_number))}
                 </div>
@@ -1737,15 +1744,15 @@ function App() {
                   onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 20px 50px rgba(0,0,0,0.06)'; }}
                   onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 15px 45px rgba(0,0,0,0.03)'; }}
                 >
-                  
-                  <button 
+
+                  <button
                     onClick={() => { setActiveModule('resume'); setActiveTab('resume_dashboard'); }}
                     style={{ position: 'absolute', top: '1.75rem', right: '1.5rem', background: '#26282C', color: '#FFFFFF', border: 'none', padding: '0.4rem 1rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', zIndex: 10, display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(38,40,44,0.2)' }}
                     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.backgroundColor = '#1F2022'; }}
                     onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = '#26282C'; }}
                   >
                     Enter Now
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                   </button>
 
                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', zIndex: 2 }}>
@@ -1828,15 +1835,15 @@ function App() {
                   onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 20px 50px rgba(0,0,0,0.06)'; }}
                   onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 15px 45px rgba(0,0,0,0.03)'; }}
                 >
-                  
-                  <button 
+
+                  <button
                     onClick={() => { setActiveModule('communication'); setActiveTab('communication_dashboard'); }}
                     style={{ position: 'absolute', top: '1.75rem', right: '1.5rem', background: '#26282C', color: '#FFFFFF', border: 'none', padding: '0.4rem 1rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', zIndex: 10, display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(38,40,44,0.2)' }}
                     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.backgroundColor = '#1F2022'; }}
                     onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = '#26282C'; }}
                   >
                     Enter Now
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                   </button>
 
                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', zIndex: 2 }}>
@@ -1908,7 +1915,7 @@ function App() {
                     <div style={{ position: 'absolute', width: '200px', height: '200px', borderRadius: '50%', background: '#FBF7F3', opacity: 0.7, top: '-40px', right: '-40px' }} />
                     <div style={{ position: 'absolute', width: '200px', height: '200px', borderRadius: '50%', background: '#FEF9F6', opacity: 0.9, top: '0px', right: '0px', boxShadow: '0 0 40px rgba(244, 239, 234, 0.5)' }} />
                     <div style={{ position: 'absolute', width: '140px', height: '140px', borderRadius: '50%', background: '#F4EFEA', opacity: 0.5, top: '40px', right: '40px' }} />
-                    
+
                     {/* Mic Image */}
                     <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
                       <img src={communicationIllustration} alt="Communication Hub" style={{ position: 'relative', zIndex: 2, width: '150px', height: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 15px 30px rgba(0,0,0,0.15))', mixBlendMode: 'multiply' }} />
@@ -2133,7 +2140,7 @@ function App() {
                 {user.first_name || user.profile?.full_name || user.username}
               </span>
               <span className="avatar-dept">
-                {user.staff_profile 
+                {user.staff_profile
                   ? `${user.staff_profile.role_type} - ${user.staff_profile.department}`
                   : (user.username === '0000' ? 'System Administrator' : getDepartmentFromRegisterNumber(user.profile?.register_number))}
               </span>

@@ -90,7 +90,7 @@ const Dashboard = ({
     };
 
     const getDepartment = (reg) => {
-      if (!reg) return 'General Student';
+      if (!reg) return 'General';
       const cleanReg = reg.trim();
       let deptCode = '';
       if (cleanReg.includes('-')) {

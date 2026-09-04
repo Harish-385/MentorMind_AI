@@ -105,7 +105,7 @@ def analyze_resume(request):
             if profile and profile.target_role:
                 target_role = profile.target_role
             else:
-                target_role = "General Student"
+                target_role = "General"
 
         # Use cached resume text or extract if not found
         resume_text = resume.extracted_text

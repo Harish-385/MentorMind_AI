@@ -78,7 +78,7 @@ def run():
                 with transaction.atomic():
                     user, created = User.objects.get_or_create(username=username, defaults={'email': email})
                     if created:
-                        user.set_password('password123')
+                        user.set_password('123456')
                         user.save()
 
                     StudentProfile.objects.update_or_create(

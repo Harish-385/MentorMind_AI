@@ -3,28 +3,28 @@ import React, { useState, useEffect, useRef } from 'react';
 // ── Inline SVG icon set (Feather-style, matches sidebar) ──────────────────
 const Icon = ({ name, size = 16, color = 'currentColor', strokeWidth = 2 }) => {
   const paths = {
-    bar2:      <><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></>,
-    eye:       <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>,
-    pencil:    <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></>,
-    key:       <><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></>,
-    pause:     <><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></>,
-    play:      <><polygon points="5 3 19 12 5 21 5 3"/></>,
-    trash:     <><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></>,
-    file:      <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></>,
-    trendUp:   <><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></>,
-    alertTri:  <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></>,
-    download:  <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></>,
-    target:    <><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>,
-    mic:       <><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></>,
-    volume:    <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></>,
-    chart:     <><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></>,
-    users:     <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
-    cpu:       <><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></>,
-    map:       <><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></>,
-    layers:    <><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></>,
-    msgCircle: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></>,
-    award:     <><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></>,
-    book:      <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></>,
+    bar2: <><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></>,
+    eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
+    pencil: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
+    key: <><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></>,
+    pause: <><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></>,
+    play: <><polygon points="5 3 19 12 5 21 5 3" /></>,
+    trash: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></>,
+    file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></>,
+    trendUp: <><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></>,
+    alertTri: <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></>,
+    download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>,
+    target: <><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></>,
+    mic: <><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="23" /><line x1="8" y1="23" x2="16" y2="23" /></>,
+    volume: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /></>,
+    chart: <><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></>,
+    users: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
+    cpu: <><rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" /><line x1="9" y1="1" x2="9" y2="4" /><line x1="15" y1="1" x2="15" y2="4" /><line x1="9" y1="20" x2="9" y2="23" /><line x1="15" y1="20" x2="15" y2="23" /><line x1="20" y1="9" x2="23" y2="9" /><line x1="20" y1="14" x2="23" y2="14" /><line x1="1" y1="9" x2="4" y2="9" /><line x1="1" y1="14" x2="4" y2="14" /></>,
+    map: <><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6" /><line x1="9" y1="3" x2="9" y2="18" /><line x1="15" y1="6" x2="15" y2="21" /></>,
+    layers: <><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></>,
+    msgCircle: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>,
+    award: <><circle cx="12" cy="8" r="7" /><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" /></>,
+    book: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>,
   };
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
@@ -86,9 +86,9 @@ const DeletionRequestsPanel = ({ fetchWithAuth }) => {
 
   const statusBadge = (s) => {
     const styles = {
-      pending:  { background: 'rgba(245,158,11,0.1)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.3)' },
+      pending: { background: 'rgba(245,158,11,0.1)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.3)' },
       approved: { background: 'rgba(16,185,129,0.1)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)' },
-      rejected: { background: 'rgba(239,68,68,0.1)',  color: '#EF4444', border: '1px solid rgba(239,68,68,0.3)' },
+      rejected: { background: 'rgba(239,68,68,0.1)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.3)' },
     };
     return (
       <span style={{ ...styles[s], padding: '2px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '700', textTransform: 'capitalize' }}>
@@ -106,7 +106,7 @@ const DeletionRequestsPanel = ({ fetchWithAuth }) => {
 
       {/* Filters & bulk actions */}
       <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '16px' }}>
-        {['pending','approved','rejected'].map(s => (
+        {['pending', 'approved', 'rejected'].map(s => (
           <button
             key={s}
             type="button"
@@ -193,7 +193,7 @@ const DeletionRequestsPanel = ({ fetchWithAuth }) => {
                   <td style={{ padding: '10px 12px' }}>
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <button type="button" onClick={() => doAction('approve', [r.id])} style={{ padding: '4px 10px', borderRadius: '6px', background: 'rgba(16,185,129,0.12)', color: '#10B981', border: '1px solid rgba(16,185,129,0.25)', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Approve</button>
-                      <button type="button" onClick={() => doAction('reject',  [r.id])} style={{ padding: '4px 10px', borderRadius: '6px', background: 'rgba(239,68,68,0.08)',  color: '#EF4444', border: '1px solid rgba(239,68,68,0.2)',  fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Reject</button>
+                      <button type="button" onClick={() => doAction('reject', [r.id])} style={{ padding: '4px 10px', borderRadius: '6px', background: 'rgba(239,68,68,0.08)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.2)', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Reject</button>
                     </div>
                   </td>
                 )}
@@ -207,16 +207,16 @@ const DeletionRequestsPanel = ({ fetchWithAuth }) => {
 };
 
 const DEPT_COLORS = {
-  'AD':    { bg: 'rgba(124,58,237,0.1)',  color: '#7C3AED', border: 'rgba(124,58,237,0.25)' },
-  'CSE':   { bg: 'rgba(14,165,233,0.1)',  color: '#0369A1', border: 'rgba(14,165,233,0.25)' },
-  'IT':    { bg: 'rgba(16,185,129,0.1)',  color: '#059669', border: 'rgba(16,185,129,0.25)' },
-  'ECE':   { bg: 'rgba(245,158,11,0.1)', color: '#D97706', border: 'rgba(245,158,11,0.25)' },
-  'EEE':   { bg: 'rgba(239,68,68,0.1)',  color: '#DC2626', border: 'rgba(239,68,68,0.25)' },
-  'CSBS':  { bg: 'rgba(20,184,166,0.1)', color: '#0D9488', border: 'rgba(20,184,166,0.25)' },
+  'AD': { bg: 'rgba(124,58,237,0.1)', color: '#7C3AED', border: 'rgba(124,58,237,0.25)' },
+  'CSE': { bg: 'rgba(14,165,233,0.1)', color: '#0369A1', border: 'rgba(14,165,233,0.25)' },
+  'IT': { bg: 'rgba(16,185,129,0.1)', color: '#059669', border: 'rgba(16,185,129,0.25)' },
+  'ECE': { bg: 'rgba(245,158,11,0.1)', color: '#D97706', border: 'rgba(245,158,11,0.25)' },
+  'EEE': { bg: 'rgba(239,68,68,0.1)', color: '#DC2626', border: 'rgba(239,68,68,0.25)' },
+  'CSBS': { bg: 'rgba(20,184,166,0.1)', color: '#0D9488', border: 'rgba(20,184,166,0.25)' },
   'AI&ML': { bg: 'rgba(99,102,241,0.1)', color: '#4F46E5', border: 'rgba(99,102,241,0.25)' },
-  'MECH':  { bg: 'rgba(234,88,12,0.1)',  color: '#C2410C', border: 'rgba(234,88,12,0.25)' },
-  'CIVIL': { bg: 'rgba(75,85,99,0.1)',   color: '#374151', border: 'rgba(75,85,99,0.25)' },
-  'Unknown':{ bg: 'rgba(107,114,128,0.1)', color: '#6B7280', border: 'rgba(107,114,128,0.25)' },
+  'MECH': { bg: 'rgba(234,88,12,0.1)', color: '#C2410C', border: 'rgba(234,88,12,0.25)' },
+  'CIVIL': { bg: 'rgba(75,85,99,0.1)', color: '#374151', border: 'rgba(75,85,99,0.25)' },
+  'Unknown': { bg: 'rgba(107,114,128,0.1)', color: '#6B7280', border: 'rgba(107,114,128,0.25)' },
 };
 const deptStyle = (d) => DEPT_COLORS[d] || DEPT_COLORS['Unknown'];
 
@@ -307,11 +307,11 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
 
     const currentToken = localStorage.getItem('access') || localStorage.getItem('access_token');
     const xhr = new XMLHttpRequest();
-    
+
     const targetUrl = uploadType === 'student'
       ? `${API_BASE}/api/admin/students/bulk-upload/`
       : `${API_BASE}/api/admin/staff/bulk-upload/`;
-      
+
     xhr.open('POST', targetUrl);
     xhr.setRequestHeader('Authorization', `Bearer ${currentToken}`);
 
@@ -332,7 +332,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
               setImportStatusText(`Importing: ${pd.current} of ${pd.total} records...`);
             }
           }
-        } catch {}
+        } catch { }
       }, 1000);
     };
 
@@ -456,7 +456,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
                   <div style={{ fontSize: '40px', marginBottom: '8px' }}>⚠️</div>
                   <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: '800', color: '#DC2626' }}>Delete All Students?</h2>
                   <p style={{ margin: 0, fontSize: '13px', color: '#5C6E6D', lineHeight: 1.6 }}>
-                    This will permanently delete <strong>all student accounts</strong> except <code style={{ background: 'rgba(16,185,129,0.1)', color: '#059669', padding: '2px 6px', borderRadius: '4px' }}>953623243090</code>.<br/>
+                    This will permanently delete <strong>all student accounts</strong> except <code style={{ background: 'rgba(16,185,129,0.1)', color: '#059669', padding: '2px 6px', borderRadius: '4px' }}>953623243090</code>.<br />
                     Type <strong>DELETE ALL</strong> below to confirm.
                   </p>
                 </div>
@@ -516,7 +516,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
               <div style={{ marginBottom: '24px' }}>
                 <h4 style={{ margin: '0 0 12px', fontSize: '13px', fontWeight: '800', color: 'var(--mm-ink)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Department Breakdown</h4>
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                  {Object.entries(preview.dept_counts).sort((a,b) => b[1]-a[1]).map(([dept, count]) => {
+                  {Object.entries(preview.dept_counts).sort((a, b) => b[1] - a[1]).map(([dept, count]) => {
                     const ds = deptStyle(dept);
                     const pct = Math.round((count / preview.total) * 100);
                     return (
@@ -694,7 +694,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
           </h3>
           <button type="button" onClick={downloadTemplate} className="btn-premium-secondary" style={{ padding: '6px 14px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
             </svg>
             Download Template
           </button>
@@ -719,13 +719,13 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
             <tbody>
               {uploadType === 'student' ? (
                 <>
-                  <tr>{['953623243001','Arun Kumar','23-27','A','Mr. Arun Kumar','arun@example.com','9876543210','Male'].map((v,i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
-                  <tr>{['953623243002','Priya Sharma','23-27','B','Ms. Priya Sharma','priya@example.com','9876543211','Female'].map((v,i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
+                  <tr>{['953623243001', 'Arun Kumar', '23-27', 'A', 'Mr. Arun Kumar', 'arun@example.com', '9876543210', 'Male'].map((v, i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
+                  <tr>{['953623243002', 'Priya Sharma', '23-27', 'B', 'Ms. Priya Sharma', 'priya@example.com', '9876543211', 'Female'].map((v, i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
                 </>
               ) : (
                 <>
-                  <tr>{['hod_cse','Dr. Ramesh Kumar','HOD','CSE'].map((v,i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
-                  <tr>{['ja_ece','Mr. Vignesh','JA','ECE'].map((v,i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
+                  <tr>{['hod_cse', 'Dr. Ramesh Kumar', 'HOD', 'CSE'].map((v, i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
+                  <tr>{['ja_ece', 'Mr. Vignesh', 'JA', 'ECE'].map((v, i) => (<td key={i} style={{ padding: '8px 12px', border: '1px solid var(--mm-line)', color: 'var(--mm-ink)', whiteSpace: 'nowrap' }}>{v}</td>))}</tr>
                 </>
               )}
             </tbody>
@@ -746,7 +746,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
           style={{ border: `2px dashed ${dragOver ? 'var(--mm-brand)' : file ? '#10B981' : 'var(--mm-line-strong)'}`, borderRadius: '10px', padding: '36px 24px', textAlign: 'center', cursor: 'pointer', background: dragOver ? 'var(--mm-brand-soft)' : file ? 'rgba(16,185,129,0.04)' : 'var(--mm-canvas-soft)', transition: 'all 0.2s' }}
         >
           <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke={file ? '#10B981' : 'var(--mm-faint)'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '12px' }}>
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
           </svg>
           <p style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: '600', color: file ? '#10B981' : 'var(--mm-ink)' }}>
             {file ? `✓ ${file.name}` : 'Drag & drop your Excel or CSV file here'}
@@ -820,7 +820,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
               <div style={{ overflowX: 'auto', maxHeight: '320px', overflowY: 'auto', borderRadius: '8px', border: '1px solid var(--mm-line)' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                   <thead style={{ position: 'sticky', top: 0, background: 'var(--mm-surface)' }}>
-                    <tr>{['Row','Register No.','Name','Batch','Section','Dept','Year','Status'].map(h => (<th key={h} style={{ padding: '8px 10px', background: 'rgba(16,185,129,0.08)', color: '#065F46', textAlign: 'left', border: '1px solid var(--mm-line)', whiteSpace: 'nowrap' }}>{h}</th>))}</tr>
+                    <tr>{['Row', 'Register No.', 'Name', 'Batch', 'Section', 'Dept', 'Year', 'Status'].map(h => (<th key={h} style={{ padding: '8px 10px', background: 'rgba(16,185,129,0.08)', color: '#065F46', textAlign: 'left', border: '1px solid var(--mm-line)', whiteSpace: 'nowrap' }}>{h}</th>))}</tr>
                   </thead>
                   <tbody>
                     {result.created_records.map(r => {
@@ -853,7 +853,7 @@ const BulkStudentUploadPanel = ({ onUploadSuccess, fetchWithAuth, onSwitchUser }
               <div style={{ maxHeight: '200px', overflowY: 'auto', borderRadius: '8px', border: '1px solid var(--mm-line)' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                   <thead style={{ position: 'sticky', top: 0, background: 'var(--mm-surface)' }}>
-                    <tr>{['Row','Register No.','Reason'].map(h => (<th key={h} style={{ padding: '8px 10px', background: 'rgba(245,158,11,0.08)', color: '#92400E', textAlign: 'left', border: '1px solid var(--mm-line)' }}>{h}</th>))}</tr>
+                    <tr>{['Row', 'Register No.', 'Reason'].map(h => (<th key={h} style={{ padding: '8px 10px', background: 'rgba(245,158,11,0.08)', color: '#92400E', textAlign: 'left', border: '1px solid var(--mm-line)' }}>{h}</th>))}</tr>
                   </thead>
                   <tbody>
                     {result.skipped_records.map(r => (
@@ -954,9 +954,9 @@ const ModuleControlPanel = ({ moduleFlags, setModuleFlags }) => {
                         onMouseLeave={e => { if (current !== val) e.currentTarget.style.background = '#F9FAFB'; }}
                         title={val === 'visible' ? 'Show normally in student sidebar' : val === 'maintenance' ? 'Show sidebar item but show maintenance page when clicked' : 'Completely hide from student sidebar'}
                       >
-                        {val === 'visible' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>}
-                        {val === 'maintenance' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>}
-                        {val === 'hidden' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>}
+                        {val === 'visible' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>}
+                        {val === 'maintenance' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>}
+                        {val === 'hidden' && <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><line x1="1" y1="1" x2="23" y2="23" /></svg>}
                         {val === 'visible' ? 'Visible' : val === 'maintenance' ? 'Maint.' : 'Hidden'}
                       </button>
                     ))}
@@ -968,7 +968,7 @@ const ModuleControlPanel = ({ moduleFlags, setModuleFlags }) => {
         </div>
       ))}
       <div style={{ marginTop: '8px', padding: '12px 16px', background: '#F8F9FA', borderRadius: '10px', border: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
         <span style={{ fontSize: '12px', color: '#6B7280', fontWeight: 500 }}>Changes are applied immediately and persist across sessions. Admins switching to Student view are <strong>not restricted</strong> — they always see all modules.</span>
       </div>
     </div>
@@ -1005,16 +1005,16 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
 
   // 2. Resume templates
   const [resumeTemplates, setResumeTemplates] = useState(() => getInitialData('resume_templates', [
-    { id: 'tpl-1', name: 'Modern SDE Template', category: 'Tech/Software', usedCount: 145, description: 'Single-column ATS-optimized for software engineering roles.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#2E3135', sections: ['Summary','Skills','Experience','Projects','Education'] },
-    { id: 'tpl-2', name: 'Full-Stack Developer Pro', category: 'Tech/Software', usedCount: 98, description: 'Two-column layout highlighting both frontend and backend skill sets.', layout: 'two-column', fontStyle: 'sans-serif', colorScheme: '#1D4ED8', sections: ['Summary','Technical Skills','Experience','Projects','Education','Certifications'] },
-    { id: 'tpl-3', name: 'Data Science & ML Resume', category: 'Tech/Software', usedCount: 76, description: 'Research-oriented with model metrics and publication sections.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#7C3AED', sections: ['Summary','Core Skills','Research','Experience','Projects','Education'] },
-    { id: 'tpl-4', name: 'Cloud & DevOps Engineer', category: 'Tech/Software', usedCount: 52, description: 'Highlights cloud certifications, CI/CD pipelines, and infrastructure skills.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#0369A1', sections: ['Summary','Cloud Skills','Experience','Certifications','Projects','Education'] },
-    { id: 'tpl-5', name: 'Classic Harvard Resume', category: 'Business/Consulting', usedCount: 88, description: 'Traditional serif format best suited for consulting and management roles.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#1E293B', sections: ['Education','Experience','Leadership','Skills'] },
-    { id: 'tpl-6', name: 'MBA Executive Format', category: 'Business/Consulting', usedCount: 54, description: 'Structured for MBA graduates targeting leadership and strategy roles.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#B45309', sections: ['Profile','Education','Professional Experience','Leadership','Skills'] },
-    { id: 'tpl-7', name: 'Management Consulting Layout', category: 'Business/Consulting', usedCount: 41, description: 'Impact-driven bullet format preferred by top consulting firms.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#0C4A6E', sections: ['Summary','Education','Experience','Skills','Achievements'] },
-    { id: 'tpl-8', name: 'Minimalist Creative', category: 'Creative/Design', usedCount: 62, description: 'Clean white-space design for creative, UX, and product design roles.', layout: 'infographic', fontStyle: 'sans-serif', colorScheme: '#EC4899', sections: ['About','Skills','Work','Education','Portfolio'] },
-    { id: 'tpl-9', name: 'Academic CV Format', category: 'Academic/Research', usedCount: 27, description: 'Comprehensive CV for research positions with publications section.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#065F46', sections: ['Education','Research','Publications','Teaching','Awards','Skills'] },
-    { id: 'tpl-10', name: 'Research Scholar Template', category: 'Academic/Research', usedCount: 19, description: 'Highlights thesis work, research contributions, and academic awards.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#1E40AF', sections: ['Summary','Education','Research Experience','Publications','Skills','Awards'] }
+    { id: 'tpl-1', name: 'Modern SDE Template', category: 'Tech/Software', usedCount: 145, description: 'Single-column ATS-optimized for software engineering roles.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#2E3135', sections: ['Summary', 'Skills', 'Experience', 'Projects', 'Education'] },
+    { id: 'tpl-2', name: 'Full-Stack Developer Pro', category: 'Tech/Software', usedCount: 98, description: 'Two-column layout highlighting both frontend and backend skill sets.', layout: 'two-column', fontStyle: 'sans-serif', colorScheme: '#1D4ED8', sections: ['Summary', 'Technical Skills', 'Experience', 'Projects', 'Education', 'Certifications'] },
+    { id: 'tpl-3', name: 'Data Science & ML Resume', category: 'Tech/Software', usedCount: 76, description: 'Research-oriented with model metrics and publication sections.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#7C3AED', sections: ['Summary', 'Core Skills', 'Research', 'Experience', 'Projects', 'Education'] },
+    { id: 'tpl-4', name: 'Cloud & DevOps Engineer', category: 'Tech/Software', usedCount: 52, description: 'Highlights cloud certifications, CI/CD pipelines, and infrastructure skills.', layout: 'single-column', fontStyle: 'sans-serif', colorScheme: '#0369A1', sections: ['Summary', 'Cloud Skills', 'Experience', 'Certifications', 'Projects', 'Education'] },
+    { id: 'tpl-5', name: 'Classic Harvard Resume', category: 'Business/Consulting', usedCount: 88, description: 'Traditional serif format best suited for consulting and management roles.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#1E293B', sections: ['Education', 'Experience', 'Leadership', 'Skills'] },
+    { id: 'tpl-6', name: 'MBA Executive Format', category: 'Business/Consulting', usedCount: 54, description: 'Structured for MBA graduates targeting leadership and strategy roles.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#B45309', sections: ['Profile', 'Education', 'Professional Experience', 'Leadership', 'Skills'] },
+    { id: 'tpl-7', name: 'Management Consulting Layout', category: 'Business/Consulting', usedCount: 41, description: 'Impact-driven bullet format preferred by top consulting firms.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#0C4A6E', sections: ['Summary', 'Education', 'Experience', 'Skills', 'Achievements'] },
+    { id: 'tpl-8', name: 'Minimalist Creative', category: 'Creative/Design', usedCount: 62, description: 'Clean white-space design for creative, UX, and product design roles.', layout: 'infographic', fontStyle: 'sans-serif', colorScheme: '#EC4899', sections: ['About', 'Skills', 'Work', 'Education', 'Portfolio'] },
+    { id: 'tpl-9', name: 'Academic CV Format', category: 'Academic/Research', usedCount: 27, description: 'Comprehensive CV for research positions with publications section.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#065F46', sections: ['Education', 'Research', 'Publications', 'Teaching', 'Awards', 'Skills'] },
+    { id: 'tpl-10', name: 'Research Scholar Template', category: 'Academic/Research', usedCount: 19, description: 'Highlights thesis work, research contributions, and academic awards.', layout: 'single-column', fontStyle: 'serif', colorScheme: '#1E40AF', sections: ['Summary', 'Education', 'Research Experience', 'Publications', 'Skills', 'Awards'] }
   ]));
 
   // 3. ATS Rules
@@ -1322,7 +1322,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
 
     if (modalType.startsWith('add_') || modalType.startsWith('edit_')) {
       const mode = activeItem ? 'edit' : 'add';
-      
+
       // Select appropriate state updater
       if (modalType.includes('student')) {
         try {
@@ -1840,202 +1840,202 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
         ];
 
         return (
-        <div>
-          <div className="admin-title-row">
-            <h1>Dashboard Overview</h1>
-            <p>Real-time telemetry and placement readiness counts.</p>
-          </div>
-
-          {/* Hero + Quick Stats row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 1.1fr) 2fr', gap: '16px', marginBottom: '20px' }}>
-            {/* Gradient hero card */}
-            <div style={{
-              background: 'linear-gradient(135deg, #2E3135 0%, #0B5D57 55%, #083F3B 100%)',
-              borderRadius: '16px',
-              padding: '22px',
-              color: '#fff',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              boxShadow: '0 10px 30px rgba(46, 49, 53,0.25)',
-              position: 'relative',
-              overflow: 'hidden',
-            }}>
-              <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)' }} />
-              <div style={{ position: 'absolute', bottom: '-60px', right: '30px', width: '160px', height: '160px', borderRadius: '50%', background: 'rgba(255,255,255,0.05)' }} />
-              <div style={{ position: 'relative' }}>
-                <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.6px', opacity: 0.75 }}>Total Students</div>
-                <div style={{ fontSize: '42px', fontWeight: '800', lineHeight: 1.1, margin: '6px 0' }}>{students.length}</div>
-                <div style={{ fontSize: '12px', opacity: 0.8 }}>{activeToday} active today · {readyCount} placement ready</div>
-              </div>
-              <div style={{ position: 'relative', marginTop: '18px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', opacity: 0.85, marginBottom: '6px' }}>
-                  <span>Cohort readiness</span>
-                  <span style={{ fontWeight: '700' }}>{readyPct}%</span>
-                </div>
-                <div style={{ height: '6px', background: 'rgba(255,255,255,0.18)', borderRadius: '4px' }}>
-                  <div style={{ height: '100%', width: `${readyPct}%`, background: '#fff', borderRadius: '4px', transition: 'width 0.6s ease' }} />
-                </div>
-              </div>
-              <div style={{ position: 'relative', display: 'flex', gap: '10px', marginTop: '18px' }}>
-                <button type="button" onClick={() => onNavigate && onNavigate('students')} style={{ flex: 1, background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '9px', color: '#fff', padding: '8px 0', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                  <Icon name="users" size={13} /> Students
-                </button>
-                <button type="button" onClick={() => onNavigate && onNavigate('analytics')} style={{ flex: 1, background: '#fff', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '9px', color: '#2E3135', padding: '8px 0', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                  <Icon name="download" size={13} /> Reports
-                </button>
-              </div>
+          <div>
+            <div className="admin-title-row">
+              <h1>Dashboard Overview</h1>
+              <p>Real-time telemetry and placement readiness counts.</p>
             </div>
 
-            {/* Quick stat tiles */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
-              {quickStats.map(m => (
-                <div key={m.key} style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: `${m.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name={m.icon} size={16} color={m.color} />
-                    </div>
-                    <Icon name="trendUp" size={13} color="#10B981" />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{m.value}</div>
-                    <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>{m.label}</div>
-                    <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>{m.sub}</div>
-                  </div>
-                </div>
-              ))}
-              <div style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(46, 49, 53,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="map" size={16} color="#2E3135" />
-                </div>
-                <div>
-                  <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{roadmaps.length}</div>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>Roadmaps</div>
-                  <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>Career paths configured</div>
-                </div>
-              </div>
-              <div style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(3,105,161,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="layers" size={16} color="#0369A1" />
-                </div>
-                <div>
-                  <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{resumeTemplates.length}</div>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>Templates</div>
-                  <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>{atsRules.length} ATS rules active</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Main content: performers list + charts */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '20px' }}>
-            <div className="chart-container">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h4 className="chart-title" style={{ margin: 0 }}>Top Performers</h4>
-                <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '600' }}>See All</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '10px' }}>
-                {topPerformers.map(s => {
-                  const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
-                  return (
-                    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 4px', borderBottom: '1px solid rgba(46, 49, 53,0.06)' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'rgba(46, 49, 53,0.1)', color: '#2E3135', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '13px', flexShrink: 0 }}>
-                        {s.name.charAt(0)}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '13px', fontWeight: '700', color: '#1F2937', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</div>
-                        <div style={{ fontSize: '11px', color: '#8BA1A0' }}>{s.dept} · Y{s.year}{s.section}</div>
-                      </div>
-                      <span style={{ fontSize: '13px', fontWeight: '800', color: '#10B981', flexShrink: 0 }}>{avg}%</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateRows: 'auto auto', gap: '20px' }}>
-              <div className="chart-container">
-                <h4 className="chart-title">Placement Readiness by Department</h4>
-                {['AI&ML', 'CSE', 'AI&DS', 'IT', 'ECE', 'EEE'].map(d => {
-                  const count = students.filter(s => s.dept === d && s.status === 'Ready').length;
-                  const total = students.filter(s => s.dept === d).length || 1;
-                  const percentage = Math.round((count / total) * 100);
-                  return (
-                    <div className="bar-chart-row" key={d}>
-                      <span className="bar-label">{d}</span>
-                      <div className="bar-track">
-                        <div className="bar-fill" style={{ width: `${percentage}%` }}></div>
-                      </div>
-                      <span className="bar-value">{percentage}%</span>
-                    </div>
-                  );
-                })}
-              </div>
+            {/* Hero + Quick Stats row */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 1.1fr) 2fr', gap: '16px', marginBottom: '20px' }}>
+              {/* Gradient hero card */}
               <div style={{
-                background: 'linear-gradient(160deg, #14231F 0%, #0B1613 100%)',
+                background: 'linear-gradient(135deg, #2E3135 0%, #0B5D57 55%, #083F3B 100%)',
                 borderRadius: '16px',
-                padding: '18px 20px 16px',
+                padding: '22px',
                 color: '#fff',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxShadow: '0 10px 30px rgba(46, 49, 53,0.25)',
+                position: 'relative',
+                overflow: 'hidden',
               }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                  <div>
-                    <div style={{ fontSize: '14px', fontWeight: '800' }}>Platform Consistency</div>
-                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>Daily submissions & roadmap activity</div>
+                <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)' }} />
+                <div style={{ position: 'absolute', bottom: '-60px', right: '30px', width: '160px', height: '160px', borderRadius: '50%', background: 'rgba(255,255,255,0.05)' }} />
+                <div style={{ position: 'relative' }}>
+                  <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.6px', opacity: 0.75 }}>Total Students</div>
+                  <div style={{ fontSize: '42px', fontWeight: '800', lineHeight: 1.1, margin: '6px 0' }}>{students.length}</div>
+                  <div style={{ fontSize: '12px', opacity: 0.8 }}>{activeToday} active today · {readyCount} placement ready</div>
+                </div>
+                <div style={{ position: 'relative', marginTop: '18px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', opacity: 0.85, marginBottom: '6px' }}>
+                    <span>Cohort readiness</span>
+                    <span style={{ fontWeight: '700' }}>{readyPct}%</span>
                   </div>
-                  <span style={{ fontSize: '11px', fontWeight: '700', color: '#FBBF24', background: 'rgba(251,191,36,0.12)', padding: '4px 10px', borderRadius: '20px' }}>June ▾</span>
+                  <div style={{ height: '6px', background: 'rgba(255,255,255,0.18)', borderRadius: '4px' }}>
+                    <div style={{ height: '100%', width: `${readyPct}%`, background: '#fff', borderRadius: '4px', transition: 'width 0.6s ease' }} />
+                  </div>
                 </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', marginBottom: '6px' }}>
-                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-                    <div key={i} style={{ textAlign: 'center', fontSize: '10.5px', fontWeight: '700', color: 'rgba(255,255,255,0.4)' }}>{d}</div>
-                  ))}
+                <div style={{ position: 'relative', display: 'flex', gap: '10px', marginTop: '18px' }}>
+                  <button type="button" onClick={() => onNavigate && onNavigate('students')} style={{ flex: 1, background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '9px', color: '#fff', padding: '8px 0', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                    <Icon name="users" size={13} /> Students
+                  </button>
+                  <button type="button" onClick={() => onNavigate && onNavigate('analytics')} style={{ flex: 1, background: '#fff', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '9px', color: '#2E3135', padding: '8px 0', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                    <Icon name="download" size={13} /> Reports
+                  </button>
                 </div>
+              </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
-                  {Array.from({ length: 28 }, (_, i) => {
-                    const day = i + 1;
-                    const isToday = day === 4;
-                    const level = i % 4; // mock activity level
-                    const isDone = level === 3 || level === 2;
-                    const isScheduled = level === 1;
+              {/* Quick stat tiles */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+                {quickStats.map(m => (
+                  <div key={m.key} style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: `${m.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Icon name={m.icon} size={16} color={m.color} />
+                      </div>
+                      <Icon name="trendUp" size={13} color="#10B981" />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{m.value}</div>
+                      <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>{m.label}</div>
+                      <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>{m.sub}</div>
+                    </div>
+                  </div>
+                ))}
+                <div style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(46, 49, 53,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="map" size={16} color="#2E3135" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{roadmaps.length}</div>
+                    <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>Roadmaps</div>
+                    <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>Career paths configured</div>
+                  </div>
+                </div>
+                <div style={{ background: '#fff', borderRadius: '14px', padding: '16px', border: '1px solid rgba(46, 49, 53,0.07)', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(3,105,161,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="layers" size={16} color="#0369A1" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#1F2937', lineHeight: 1 }}>{resumeTemplates.length}</div>
+                    <div style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', marginTop: '4px' }}>Templates</div>
+                    <div style={{ fontSize: '10.5px', color: '#5C6E6D', marginTop: '2px' }}>{atsRules.length} ATS rules active</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Main content: performers list + charts */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '20px' }}>
+              <div className="chart-container">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h4 className="chart-title" style={{ margin: 0 }}>Top Performers</h4>
+                  <span style={{ fontSize: '11px', color: '#8BA1A0', fontWeight: '600' }}>See All</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '10px' }}>
+                  {topPerformers.map(s => {
+                    const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
                     return (
-                      <div key={i} style={{ aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <div style={{
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '50%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '11px',
-                          fontWeight: isToday ? '800' : '600',
-                          background: isToday ? '#FBBF24' : isDone ? 'rgba(255,255,255,0.14)' : 'transparent',
-                          border: isScheduled ? '1.5px solid rgba(255,255,255,0.3)' : 'none',
-                          color: isToday ? '#14231F' : isDone ? '#fff' : 'rgba(255,255,255,0.35)',
-                        }}>
-                          {day}
+                      <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 4px', borderBottom: '1px solid rgba(46, 49, 53,0.06)' }}>
+                        <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'rgba(46, 49, 53,0.1)', color: '#2E3135', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '13px', flexShrink: 0 }}>
+                          {s.name.charAt(0)}
                         </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: '13px', fontWeight: '700', color: '#1F2937', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</div>
+                          <div style={{ fontSize: '11px', color: '#8BA1A0' }}>{s.dept} · Y{s.year}{s.section}</div>
+                        </div>
+                        <span style={{ fontSize: '13px', fontWeight: '800', color: '#10B981', flexShrink: 0 }}>{avg}%</span>
                       </div>
                     );
                   })}
                 </div>
+              </div>
 
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '18px', marginTop: '16px', paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
-                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#FBBF24', display: 'inline-block' }} /> Current day
-                  </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
-                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: 'rgba(255,255,255,0.4)', display: 'inline-block' }} /> Done
-                  </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
-                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.4)', display: 'inline-block' }} /> Scheduled
-                  </span>
+              <div style={{ display: 'grid', gridTemplateRows: 'auto auto', gap: '20px' }}>
+                <div className="chart-container">
+                  <h4 className="chart-title">Placement Readiness by Department</h4>
+                  {['AI&ML', 'CSE', 'AI&DS', 'IT', 'ECE', 'EEE'].map(d => {
+                    const count = students.filter(s => s.dept === d && s.status === 'Ready').length;
+                    const total = students.filter(s => s.dept === d).length || 1;
+                    const percentage = Math.round((count / total) * 100);
+                    return (
+                      <div className="bar-chart-row" key={d}>
+                        <span className="bar-label">{d}</span>
+                        <div className="bar-track">
+                          <div className="bar-fill" style={{ width: `${percentage}%` }}></div>
+                        </div>
+                        <span className="bar-value">{percentage}%</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div style={{
+                  background: 'linear-gradient(160deg, #14231F 0%, #0B1613 100%)',
+                  borderRadius: '16px',
+                  padding: '18px 20px 16px',
+                  color: '#fff',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                    <div>
+                      <div style={{ fontSize: '14px', fontWeight: '800' }}>Platform Consistency</div>
+                      <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>Daily submissions & roadmap activity</div>
+                    </div>
+                    <span style={{ fontSize: '11px', fontWeight: '700', color: '#FBBF24', background: 'rgba(251,191,36,0.12)', padding: '4px 10px', borderRadius: '20px' }}>June ▾</span>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', marginBottom: '6px' }}>
+                    {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                      <div key={i} style={{ textAlign: 'center', fontSize: '10.5px', fontWeight: '700', color: 'rgba(255,255,255,0.4)' }}>{d}</div>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
+                    {Array.from({ length: 28 }, (_, i) => {
+                      const day = i + 1;
+                      const isToday = day === 4;
+                      const level = i % 4; // mock activity level
+                      const isDone = level === 3 || level === 2;
+                      const isScheduled = level === 1;
+                      return (
+                        <div key={i} style={{ aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '11px',
+                            fontWeight: isToday ? '800' : '600',
+                            background: isToday ? '#FBBF24' : isDone ? 'rgba(255,255,255,0.14)' : 'transparent',
+                            border: isScheduled ? '1.5px solid rgba(255,255,255,0.3)' : 'none',
+                            color: isToday ? '#14231F' : isDone ? '#fff' : 'rgba(255,255,255,0.35)',
+                          }}>
+                            {day}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '18px', marginTop: '16px', paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
+                      <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#FBBF24', display: 'inline-block' }} /> Current day
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
+                      <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: 'rgba(255,255,255,0.4)', display: 'inline-block' }} /> Done
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(255,255,255,0.6)' }}>
+                      <span style={{ width: '9px', height: '9px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.4)', display: 'inline-block' }} /> Scheduled
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
         );
       })()}
 
@@ -2165,279 +2165,279 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
           const anyActive = selectedStudents.some(id => !students.find(s => s.id === id)?.suspended);
 
           return (
-          <div>
-            <div className="admin-title-row">
-              <h1>Student & Staff Management</h1>
-              <p>Administer enrolled students and faculty staff members, status flags, and configurations.</p>
-            </div>
-
-            {/* Sub-tabs header */}
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid var(--mm-line)' }}>
-              <button
-                onClick={() => { setStudentOrStaffTab('students'); clearSelection(); }}
-                style={{
-                  padding: '10px 20px', border: 'none', background: 'none',
-                  fontWeight: '800', fontSize: '14px', cursor: 'pointer',
-                  borderBottom: studentOrStaffTab === 'students' ? '3px solid var(--mm-brand)' : 'none',
-                  color: studentOrStaffTab === 'students' ? 'var(--mm-brand)' : 'var(--mm-muted)'
-                }}
-              >
-                Students List
-              </button>
-              <button
-                onClick={() => { setStudentOrStaffTab('staff'); clearSelection(); }}
-                style={{
-                  padding: '10px 20px', border: 'none', background: 'none',
-                  fontWeight: '800', fontSize: '14px', cursor: 'pointer',
-                  borderBottom: studentOrStaffTab === 'staff' ? '3px solid var(--mm-brand)' : 'none',
-                  color: studentOrStaffTab === 'staff' ? 'var(--mm-brand)' : 'var(--mm-muted)'
-                }}
-              >
-                Staff List (HOD & JA)
-              </button>
-            </div>
-
-            {/* ─ Bulk Action Bar ─ */}
-            {someSelected && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
-                padding: '10px 16px', marginBottom: '12px',
-                background: 'linear-gradient(135deg, #18312F 0%, #1F4E3D 100%)',
-                borderRadius: '12px', boxShadow: '0 4px 16px rgba(24,49,47,0.18)',
-              }}>
-                <span style={{ fontSize: '13px', fontWeight: '700', color: '#fff', marginRight: '4px' }}>
-                  {selectedStudents.length} selected
-                </span>
-                <button
-                  onClick={bulkSuspend}
-                  style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(245,158,11,0.4)', background: 'rgba(245,158,11,0.15)', color: '#FCD34D', display: 'flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-                  {anyActive ? 'Suspend Selected' : 'Activate Selected'}
-                </button>
-                <button
-                  onClick={bulkResetPwd}
-                  style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.15)', color: '#A5B4FC', display: 'flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  Reset Password
-                </button>
-                <button
-                  onClick={bulkRecoveryCode}
-                  style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(16,185,129,0.4)', background: 'rgba(16,185,129,0.15)', color: '#6EE7B7', display: 'flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-                  Recovery Codes
-                </button>
-                <button
-                  onClick={bulkDelete}
-                  style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.15)', color: '#FCA5A5', display: 'flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                  Delete Selected
-                </button>
-                <div style={{ marginLeft: 'auto' }}>
-                  <button onClick={clearSelection} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: 'rgba(255,255,255,0.7)' }}>
-                    ✕ Clear
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="admin-controls-card">
-              <div className="filters-flex-row">
-                <input
-                  type="text"
-                  placeholder="Search name, register no, mobile..."
-                  className="admin-input"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  style={{ minWidth: '260px' }}
-                />
-
-                <select className="admin-input" value={filterDept} onChange={e => setFilterDept(e.target.value)}>
-                  <option value="All">All Departments</option>
-                  <option value="AI&ML">AI&ML</option>
-                  <option value="AD">AD</option>
-                  <option value="CSBS">CSBS</option>
-                  <option value="CSE">CSE</option>
-                  <option value="IT">IT</option>
-                  <option value="ECE">ECE</option>
-                  <option value="EEE">EEE</option>
-                  <option value="CIVIL">CIVIL</option>
-                  <option value="MECH">MECH</option>
-                </select>
-
-                <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
-                  <option value="All">All Statuses</option>
-                  <option value="Active">Active</option>
-                  <option value="Suspended">Suspended</option>
-                </select>
-
-                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '600' }}>{filteredStudents.length} students</span>
-                  <button className="btn-premium-primary" onClick={() => fetchStudents()} style={{ padding: '8px 16px', fontSize: '12px' }}>
-                    ↻ Refresh
-                  </button>
-                  <button className="btn-premium-primary" onClick={() => handleOpenAddModal('add_student')}>
-                    + Add Student
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* ── TABLE ── */}
-            <div className="table-card">
-              <div className="admin-table-wrapper">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '36px', padding: '10px 8px 10px 14px' }}>
-                        <input
-                          type="checkbox"
-                          checked={allPageSelected}
-                          ref={el => { if (el) el.indeterminate = someSelected && !allPageSelected; }}
-                          onChange={e => togglePage(e.target.checked)}
-                          style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
-                        />
-                      </th>
-                      <th>#</th>
-                      <th>Register Number</th>
-                      <th>Name</th>
-                      <th>Batch</th>
-                      <th>Section</th>
-                      <th>Title</th>
-                      <th>Personal Email</th>
-                      <th>Mobile Number</th>
-                      <th>Gender</th>
-                      <th>Account Status</th>
-                      <th>XP</th>
-                      <th style={{ textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedStudents.length === 0 ? (
-                      <tr>
-                        <td colSpan="12" style={{ textAlign: 'center', padding: '48px 0', color: '#5C6E6D', fontSize: '14px' }}>
-                          No students found.
-                        </td>
-                      </tr>
-                    ) : paginatedStudents.map((s, idx) => {
-                      const isSelected = selectedStudents.includes(s.id);
-                      return (
-                        <tr
-                          key={s.id}
-                          style={{
-                            opacity: s.suspended ? 0.65 : 1,
-                            background: isSelected ? 'rgba(16,185,129,0.05)' : undefined,
-                            transition: 'background 0.15s',
-                          }}
-                        >
-                          <td style={{ padding: '8px 8px 8px 14px' }}>
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={e => toggleOne(s.id, e.target.checked)}
-                              style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
-                            />
-                          </td>
-                          <td style={{ color: 'var(--mm-muted)', fontSize: '12px' }}>{startIndex + idx + 1}</td>
-                          <td style={{ fontFamily: 'monospace', fontWeight: '600', fontSize: '12px' }}>{s.register}</td>
-                          <td style={{ fontWeight: '700', color: '#2E3135' }}>
-                            {s.name}
-                            {s.must_change_password && (
-                              <span title="Must change password" style={{ marginLeft: '6px', fontSize: '10px', background: 'rgba(245,158,11,0.12)', color: '#D97706', padding: '1px 6px', borderRadius: '4px', fontWeight: '700', verticalAlign: 'middle' }}>⚠ First Login</span>
-                            )}
-                          </td>
-                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.batch}</td>
-                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.section}</td>
-                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.title || '—'}</td>
-                          <td style={{ fontSize: '12px', color: '#5C6E6D', fontFamily: 'monospace' }}>{s.email}</td>
-                          <td style={{ fontSize: '12px', color: '#5C6E6D', fontFamily: 'monospace' }}>{s.mobile}</td>
-                          <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.gender}</td>
-                          <td>
-                            <span style={{
-                              fontSize: '11px', fontWeight: '700', padding: '2px 10px', borderRadius: '20px',
-                              background: s.suspended ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
-                              color: s.suspended ? '#EF4444' : '#10B981',
-                              border: `1px solid ${s.suspended ? 'rgba(239,68,68,0.25)' : 'rgba(16,185,129,0.25)'}`,
-                            }}>
-                              {s.suspended ? 'Suspended' : 'Active'}
-                            </span>
-                          </td>
-                          <td style={{ fontWeight: '700', fontSize: '12px' }}>{s.xp} XP</td>
-                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            <button className="btn-action" onClick={() => {
-                              const formattedItem = {
-                                ...s,
-                                register: s.register,
-                                name: s.name,
-                                dept: s.dept,
-                              };
-                              handleOpenEditModal('edit_student', formattedItem);
-                            }} title="Edit Details"><Icon name="pencil" size={14} color="#3B82F6" /></button>
-                            <button className="btn-action" onClick={() => handleOpenEditModal('reset_pwd', s)} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>
-                            <button className="btn-action" onClick={() => onSwitchUser && onSwitchUser(s.register)} title="Log in as Student">
-                              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#10B981" strokeWidth="2.5" style={{ display: 'inline-block', verticalAlign: 'middle' }}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                            </button>
-                            <button className="btn-action" onClick={() => handleToggleSuspend(s.id)} title={s.suspended ? 'Unsuspend' : 'Suspend'}>
-                              <Icon name={s.suspended ? 'play' : 'pause'} size={14} color={s.suspended ? '#10B981' : '#F59E0B'} />
-                            </button>
-                            <button className="btn-action" onClick={() => handleDeleteRecord('students', s.id)} title="Delete">
-                              <Icon name="trash" size={14} color="#EF4444" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+            <div>
+              <div className="admin-title-row">
+                <h1>Student & Staff Management</h1>
+                <p>Administer enrolled students and faculty staff members, status flags, and configurations.</p>
               </div>
 
-              {/* Pagination Controls */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '0 8px' }}>
-                <div style={{ fontSize: '13px', color: '#5C6E6D', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  Show
-                  <select
-                    value={entriesPerPage}
-                    onChange={e => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }}
-                    style={{ margin: '0 6px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(46, 49, 53, 0.15)', outline: 'none', background: '#FFFFFF', color: '#2E3135', fontWeight: '600' }}
-                  >
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                    <option value={100}>100</option>
-                  </select>
-                  entries
-                  {someSelected && (
-                    <span style={{ marginLeft: '12px', fontWeight: '700', color: 'var(--mm-brand)' }}>
-                      · {selectedStudents.length} selected
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    disabled={validCurrentPage === 1}
-                    className="btn-premium-secondary"
-                    style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === 1 ? 0.5 : 1 }}
-                  >
-                    Previous
-                  </button>
-                  <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', padding: '0 8px', color: '#2E3135' }}>
-                    Page {validCurrentPage} of {totalPages}
+              {/* Sub-tabs header */}
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid var(--mm-line)' }}>
+                <button
+                  onClick={() => { setStudentOrStaffTab('students'); clearSelection(); }}
+                  style={{
+                    padding: '10px 20px', border: 'none', background: 'none',
+                    fontWeight: '800', fontSize: '14px', cursor: 'pointer',
+                    borderBottom: studentOrStaffTab === 'students' ? '3px solid var(--mm-brand)' : 'none',
+                    color: studentOrStaffTab === 'students' ? 'var(--mm-brand)' : 'var(--mm-muted)'
+                  }}
+                >
+                  Students List
+                </button>
+                <button
+                  onClick={() => { setStudentOrStaffTab('staff'); clearSelection(); }}
+                  style={{
+                    padding: '10px 20px', border: 'none', background: 'none',
+                    fontWeight: '800', fontSize: '14px', cursor: 'pointer',
+                    borderBottom: studentOrStaffTab === 'staff' ? '3px solid var(--mm-brand)' : 'none',
+                    color: studentOrStaffTab === 'staff' ? 'var(--mm-brand)' : 'var(--mm-muted)'
+                  }}
+                >
+                  Staff List (HOD & JA)
+                </button>
+              </div>
+
+              {/* ─ Bulk Action Bar ─ */}
+              {someSelected && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
+                  padding: '10px 16px', marginBottom: '12px',
+                  background: 'linear-gradient(135deg, #18312F 0%, #1F4E3D 100%)',
+                  borderRadius: '12px', boxShadow: '0 4px 16px rgba(24,49,47,0.18)',
+                }}>
+                  <span style={{ fontSize: '13px', fontWeight: '700', color: '#fff', marginRight: '4px' }}>
+                    {selectedStudents.length} selected
                   </span>
                   <button
-                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    disabled={validCurrentPage === totalPages}
-                    className="btn-premium-secondary"
-                    style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === totalPages ? 0.5 : 1 }}
+                    onClick={bulkSuspend}
+                    style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(245,158,11,0.4)', background: 'rgba(245,158,11,0.15)', color: '#FCD34D', display: 'flex', alignItems: 'center', gap: '6px' }}
                   >
-                    Next
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+                    {anyActive ? 'Suspend Selected' : 'Activate Selected'}
                   </button>
+                  <button
+                    onClick={bulkResetPwd}
+                    style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.15)', color: '#A5B4FC', display: 'flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    Reset Password
+                  </button>
+                  <button
+                    onClick={bulkRecoveryCode}
+                    style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(16,185,129,0.4)', background: 'rgba(16,185,129,0.15)', color: '#6EE7B7', display: 'flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></svg>
+                    Recovery Codes
+                  </button>
+                  <button
+                    onClick={bulkDelete}
+                    style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.15)', color: '#FCA5A5', display: 'flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4h6v2" /></svg>
+                    Delete Selected
+                  </button>
+                  <div style={{ marginLeft: 'auto' }}>
+                    <button onClick={clearSelection} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: 'rgba(255,255,255,0.7)' }}>
+                      ✕ Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="admin-controls-card">
+                <div className="filters-flex-row">
+                  <input
+                    type="text"
+                    placeholder="Search name, register no, mobile..."
+                    className="admin-input"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    style={{ minWidth: '260px' }}
+                  />
+
+                  <select className="admin-input" value={filterDept} onChange={e => setFilterDept(e.target.value)}>
+                    <option value="All">All Departments</option>
+                    <option value="AI&ML">AI&ML</option>
+                    <option value="AD">AD</option>
+                    <option value="CSBS">CSBS</option>
+                    <option value="CSE">CSE</option>
+                    <option value="IT">IT</option>
+                    <option value="ECE">ECE</option>
+                    <option value="EEE">EEE</option>
+                    <option value="CIVIL">CIVIL</option>
+                    <option value="MECH">MECH</option>
+                  </select>
+
+                  <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                    <option value="All">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Suspended">Suspended</option>
+                  </select>
+
+                  <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '600' }}>{filteredStudents.length} students</span>
+                    <button className="btn-premium-primary" onClick={() => fetchStudents()} style={{ padding: '8px 16px', fontSize: '12px' }}>
+                      ↻ Refresh
+                    </button>
+                    <button className="btn-premium-primary" onClick={() => handleOpenAddModal('add_student')}>
+                      + Add Student
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── TABLE ── */}
+              <div className="table-card">
+                <div className="admin-table-wrapper">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '36px', padding: '10px 8px 10px 14px' }}>
+                          <input
+                            type="checkbox"
+                            checked={allPageSelected}
+                            ref={el => { if (el) el.indeterminate = someSelected && !allPageSelected; }}
+                            onChange={e => togglePage(e.target.checked)}
+                            style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
+                          />
+                        </th>
+                        <th>#</th>
+                        <th>Register Number</th>
+                        <th>Name</th>
+                        <th>Batch</th>
+                        <th>Section</th>
+                        <th>Title</th>
+                        <th>Personal Email</th>
+                        <th>Mobile Number</th>
+                        <th>Gender</th>
+                        <th>Account Status</th>
+                        <th>XP</th>
+                        <th style={{ textAlign: 'right' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedStudents.length === 0 ? (
+                        <tr>
+                          <td colSpan="12" style={{ textAlign: 'center', padding: '48px 0', color: '#5C6E6D', fontSize: '14px' }}>
+                            No students found.
+                          </td>
+                        </tr>
+                      ) : paginatedStudents.map((s, idx) => {
+                        const isSelected = selectedStudents.includes(s.id);
+                        return (
+                          <tr
+                            key={s.id}
+                            style={{
+                              opacity: s.suspended ? 0.65 : 1,
+                              background: isSelected ? 'rgba(16,185,129,0.05)' : undefined,
+                              transition: 'background 0.15s',
+                            }}
+                          >
+                            <td style={{ padding: '8px 8px 8px 14px' }}>
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={e => toggleOne(s.id, e.target.checked)}
+                                style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
+                              />
+                            </td>
+                            <td style={{ color: 'var(--mm-muted)', fontSize: '12px' }}>{startIndex + idx + 1}</td>
+                            <td style={{ fontFamily: 'monospace', fontWeight: '600', fontSize: '12px' }}>{s.register}</td>
+                            <td style={{ fontWeight: '700', color: '#2E3135' }}>
+                              {s.name}
+                              {s.must_change_password && (
+                                <span title="Must change password" style={{ marginLeft: '6px', fontSize: '10px', background: 'rgba(245,158,11,0.12)', color: '#D97706', padding: '1px 6px', borderRadius: '4px', fontWeight: '700', verticalAlign: 'middle' }}>⚠ First Login</span>
+                              )}
+                            </td>
+                            <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.batch}</td>
+                            <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.section}</td>
+                            <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.title || '—'}</td>
+                            <td style={{ fontSize: '12px', color: '#5C6E6D', fontFamily: 'monospace' }}>{s.email}</td>
+                            <td style={{ fontSize: '12px', color: '#5C6E6D', fontFamily: 'monospace' }}>{s.mobile}</td>
+                            <td style={{ fontSize: '12px', color: '#5C6E6D' }}>{s.gender}</td>
+                            <td>
+                              <span style={{
+                                fontSize: '11px', fontWeight: '700', padding: '2px 10px', borderRadius: '20px',
+                                background: s.suspended ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
+                                color: s.suspended ? '#EF4444' : '#10B981',
+                                border: `1px solid ${s.suspended ? 'rgba(239,68,68,0.25)' : 'rgba(16,185,129,0.25)'}`,
+                              }}>
+                                {s.suspended ? 'Suspended' : 'Active'}
+                              </span>
+                            </td>
+                            <td style={{ fontWeight: '700', fontSize: '12px' }}>{s.xp} XP</td>
+                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <button className="btn-action" onClick={() => {
+                                const formattedItem = {
+                                  ...s,
+                                  register: s.register,
+                                  name: s.name,
+                                  dept: s.dept,
+                                };
+                                handleOpenEditModal('edit_student', formattedItem);
+                              }} title="Edit Details"><Icon name="pencil" size={14} color="#3B82F6" /></button>
+                              <button className="btn-action" onClick={() => handleOpenEditModal('reset_pwd', s)} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>
+                              <button className="btn-action" onClick={() => onSwitchUser && onSwitchUser(s.register)} title="Log in as Student">
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#10B981" strokeWidth="2.5" style={{ display: 'inline-block', verticalAlign: 'middle' }}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><polyline points="10 17 15 12 10 7" /><line x1="15" y1="12" x2="3" y2="12" /></svg>
+                              </button>
+                              <button className="btn-action" onClick={() => handleToggleSuspend(s.id)} title={s.suspended ? 'Unsuspend' : 'Suspend'}>
+                                <Icon name={s.suspended ? 'play' : 'pause'} size={14} color={s.suspended ? '#10B981' : '#F59E0B'} />
+                              </button>
+                              <button className="btn-action" onClick={() => handleDeleteRecord('students', s.id)} title="Delete">
+                                <Icon name="trash" size={14} color="#EF4444" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination Controls */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '0 8px' }}>
+                  <div style={{ fontSize: '13px', color: '#5C6E6D', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    Show
+                    <select
+                      value={entriesPerPage}
+                      onChange={e => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }}
+                      style={{ margin: '0 6px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(46, 49, 53, 0.15)', outline: 'none', background: '#FFFFFF', color: '#2E3135', fontWeight: '600' }}
+                    >
+                      <option value={25}>25</option>
+                      <option value={50}>50</option>
+                      <option value={100}>100</option>
+                    </select>
+                    entries
+                    {someSelected && (
+                      <span style={{ marginLeft: '12px', fontWeight: '700', color: 'var(--mm-brand)' }}>
+                        · {selectedStudents.length} selected
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      disabled={validCurrentPage === 1}
+                      className="btn-premium-secondary"
+                      style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === 1 ? 0.5 : 1 }}
+                    >
+                      Previous
+                    </button>
+                    <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', padding: '0 8px', color: '#2E3135' }}>
+                      Page {validCurrentPage} of {totalPages}
+                    </span>
+                    <button
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                      disabled={validCurrentPage === totalPages}
+                      className="btn-premium-secondary"
+                      style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === totalPages ? 0.5 : 1 }}
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
           );
         } else {
           // ── STAFF LIST TAB Rendering ──
@@ -2486,7 +2486,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                 ));
                 clearSelectionStaff();
               }
-            } catch {}
+            } catch { }
           };
 
           const bulkResetPwdStaff = async () => {
@@ -2501,7 +2501,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                   alert('Passwords reset successfully!');
                   clearSelectionStaff();
                 }
-              } catch {}
+              } catch { }
             }
           };
 
@@ -2517,7 +2517,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                   setStaff(prev => prev.filter(st => !selectedStaff.includes(st.id)));
                   clearSelectionStaff();
                 }
-              } catch {}
+              } catch { }
             }
           };
 
@@ -2534,7 +2534,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
               if (res.ok) {
                 setStaff(staff.map(st => st.id === id ? { ...st, suspended: nextSuspended } : st));
               }
-            } catch {}
+            } catch { }
           };
 
           const handleDeleteStaff = async (id) => {
@@ -2548,221 +2548,221 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
               if (res.ok) {
                 setStaff(staff.filter(st => st.id !== id));
               }
-            } catch {}
+            } catch { }
           };
 
           const anyActive = selectedStaff.some(id => !staff.find(st => st.id === id)?.suspended);
 
           return (
-          <div>
-            <div className="admin-title-row">
-              <h1>Student & Staff Management</h1>
-              <p>Administer enrolled students and faculty staff members, status flags, and configurations.</p>
-            </div>
-
-            {/* Sub-tabs header */}
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid var(--mm-line)' }}>
-              <button
-                onClick={() => { setStudentOrStaffTab('students'); clearSelectionStaff(); }}
-                style={{
-                  padding: '10px 20px', border: 'none', background: 'none',
-                  fontWeight: '800', fontSize: '14px', cursor: 'pointer',
-                  borderBottom: studentOrStaffTab === 'students' ? '3px solid var(--mm-brand)' : 'none',
-                  color: studentOrStaffTab === 'students' ? 'var(--mm-brand)' : 'var(--mm-muted)'
-                }}
-              >
-                Students List
-              </button>
-              <button
-                onClick={() => { setStudentOrStaffTab('staff'); clearSelectionStaff(); }}
-                style={{
-                  padding: '10px 20px', border: 'none', background: 'none',
-                  fontWeight: '800', fontSize: '14px', cursor: 'pointer',
-                  borderBottom: studentOrStaffTab === 'staff' ? '3px solid var(--mm-brand)' : 'none',
-                  color: studentOrStaffTab === 'staff' ? 'var(--mm-brand)' : 'var(--mm-muted)'
-                }}
-              >
-                Staff List (HOD & JA)
-              </button>
-            </div>
-
-            {/* Bulk actions staff */}
-            {someSelected && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
-                padding: '10px 16px', marginBottom: '12px',
-                background: 'linear-gradient(135deg, #18312F 0%, #1F4E3D 100%)',
-                borderRadius: '12px', boxShadow: '0 4px 16px rgba(24,49,47,0.18)',
-              }}>
-                <span style={{ fontSize: '13px', fontWeight: '700', color: '#fff', marginRight: '4px' }}>
-                  {selectedStaff.length} selected
-                </span>
-                <button onClick={bulkSuspendStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(245,158,11,0.4)', background: 'rgba(245,158,11,0.15)', color: '#FCD34D', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-                  {anyActive ? 'Suspend Selected' : 'Activate Selected'}
-                </button>
-                <button onClick={bulkResetPwdStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.15)', color: '#A5B4FC', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  Reset Password
-                </button>
-                <button onClick={bulkDeleteStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.15)', color: '#FCA5A5', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                  Delete Selected
-                </button>
-                <div style={{ marginLeft: 'auto' }}>
-                  <button onClick={clearSelectionStaff} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: 'rgba(255,255,255,0.7)' }}>✕ Clear</button>
-                </div>
+            <div>
+              <div className="admin-title-row">
+                <h1>Student & Staff Management</h1>
+                <p>Administer enrolled students and faculty staff members, status flags, and configurations.</p>
               </div>
-            )}
 
-            <div className="admin-controls-card">
-              <div className="filters-flex-row">
-                <input
-                  type="text"
-                  placeholder="Search staff name, username, dept..."
-                  className="admin-input"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  style={{ minWidth: '260px' }}
-                />
-                <select className="admin-input" value={filterDept} onChange={e => setFilterDept(e.target.value)}>
-                  <option value="All">All Departments</option>
-                  <option value="AI&ML">AI&ML</option>
-                  <option value="AD">AD</option>
-                  <option value="CSBS">CSBS</option>
-                  <option value="CSE">CSE</option>
-                  <option value="IT">IT</option>
-                  <option value="ECE">ECE</option>
-                  <option value="EEE">EEE</option>
-                  <option value="CIVIL">CIVIL</option>
-                  <option value="MECH">MECH</option>
-                </select>
-                <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
-                  <option value="All">All Statuses</option>
-                  <option value="Active">Active</option>
-                  <option value="Suspended">Suspended</option>
-                </select>
-                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '600' }}>{filteredStaff.length} staff</span>
-                  <button className="btn-premium-primary" onClick={() => fetchStaff()} style={{ padding: '8px 16px', fontSize: '12px' }}>↻ Refresh</button>
-                  <button className="btn-premium-primary" onClick={() => handleOpenAddModal('add_staff')}>
-                    + Add Staff
+              {/* Sub-tabs header */}
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid var(--mm-line)' }}>
+                <button
+                  onClick={() => { setStudentOrStaffTab('students'); clearSelectionStaff(); }}
+                  style={{
+                    padding: '10px 20px', border: 'none', background: 'none',
+                    fontWeight: '800', fontSize: '14px', cursor: 'pointer',
+                    borderBottom: studentOrStaffTab === 'students' ? '3px solid var(--mm-brand)' : 'none',
+                    color: studentOrStaffTab === 'students' ? 'var(--mm-brand)' : 'var(--mm-muted)'
+                  }}
+                >
+                  Students List
+                </button>
+                <button
+                  onClick={() => { setStudentOrStaffTab('staff'); clearSelectionStaff(); }}
+                  style={{
+                    padding: '10px 20px', border: 'none', background: 'none',
+                    fontWeight: '800', fontSize: '14px', cursor: 'pointer',
+                    borderBottom: studentOrStaffTab === 'staff' ? '3px solid var(--mm-brand)' : 'none',
+                    color: studentOrStaffTab === 'staff' ? 'var(--mm-brand)' : 'var(--mm-muted)'
+                  }}
+                >
+                  Staff List (HOD & JA)
+                </button>
+              </div>
+
+              {/* Bulk actions staff */}
+              {someSelected && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
+                  padding: '10px 16px', marginBottom: '12px',
+                  background: 'linear-gradient(135deg, #18312F 0%, #1F4E3D 100%)',
+                  borderRadius: '12px', boxShadow: '0 4px 16px rgba(24,49,47,0.18)',
+                }}>
+                  <span style={{ fontSize: '13px', fontWeight: '700', color: '#fff', marginRight: '4px' }}>
+                    {selectedStaff.length} selected
+                  </span>
+                  <button onClick={bulkSuspendStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(245,158,11,0.4)', background: 'rgba(245,158,11,0.15)', color: '#FCD34D', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+                    {anyActive ? 'Suspend Selected' : 'Activate Selected'}
                   </button>
+                  <button onClick={bulkResetPwdStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.15)', color: '#A5B4FC', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    Reset Password
+                  </button>
+                  <button onClick={bulkDeleteStaff} style={{ padding: '7px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.15)', color: '#FCA5A5', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4h6v2" /></svg>
+                    Delete Selected
+                  </button>
+                  <div style={{ marginLeft: 'auto' }}>
+                    <button onClick={clearSelectionStaff} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: 'rgba(255,255,255,0.7)' }}>✕ Clear</button>
+                  </div>
                 </div>
-              </div>
-            </div>
+              )}
 
-            {/* Staff Table */}
-            <div className="table-card">
-              <div className="admin-table-wrapper">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '36px', padding: '10px 8px 10px 14px' }}>
-                        <input
-                          type="checkbox"
-                          checked={allPageSelected}
-                          ref={el => { if (el) el.indeterminate = someSelected && !allPageSelected; }}
-                          onChange={e => togglePageStaff(e.target.checked)}
-                          style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
-                        />
-                      </th>
-                      <th>#</th>
-                      <th>Username</th>
-                      <th>Name</th>
-                      <th>Role</th>
-                      <th>Department</th>
-                      <th>Account Status</th>
-                      <th style={{ textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedStaff.length === 0 ? (
-                      <tr>
-                        <td colSpan="8" style={{ textAlign: 'center', padding: '48px 0', color: '#5C6E6D', fontSize: '14px' }}>No staff found.</td>
-                      </tr>
-                    ) : paginatedStaff.map((st, idx) => {
-                      const isSelected = selectedStaff.includes(st.id);
-                      return (
-                        <tr key={st.id} style={{ opacity: st.suspended ? 0.65 : 1, background: isSelected ? 'rgba(16,185,129,0.05)' : undefined }}>
-                          <td style={{ padding: '8px 8px 8px 14px' }}>
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={e => toggleOneStaff(st.id, e.target.checked)}
-                              style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
-                            />
-                          </td>
-                          <td style={{ color: 'var(--mm-muted)', fontSize: '12px' }}>{startIndex + idx + 1}</td>
-                          <td style={{ fontFamily: 'monospace', fontWeight: '600' }}>{st.username}</td>
-                          <td style={{ fontWeight: '700', color: '#2E3135' }}>{st.name}</td>
-                          <td>
-                            <span style={{ fontSize: '11px', fontWeight: '800', background: st.role === 'HOD' ? 'rgba(124,58,237,0.1)' : 'rgba(16,185,129,0.1)', color: st.role === 'HOD' ? '#7C3AED' : '#10B981', padding: '2px 8px', borderRadius: '6px' }}>
-                              {st.role === 'HOD' ? 'HOD' : 'Junior Assistant'}
-                            </span>
-                          </td>
-                          <td>{st.dept}</td>
-                          <td>
-                            <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 10px', borderRadius: '20px', background: st.suspended ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)', color: st.suspended ? '#EF4444' : '#10B981' }}>
-                              {st.suspended ? 'Suspended' : 'Active'}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            <button className="btn-action" onClick={() => {
-                              const formattedItem = {
-                                ...st,
-                                name: st.name,
-                                username: st.username,
-                                role: st.role,
-                                dept: st.dept,
-                              };
-                              handleOpenEditModal('edit_staff', formattedItem);
-                            }} title="Edit Details"><Icon name="pencil" size={14} color="#3B82F6" /></button>
-                            <button className="btn-action" onClick={() => {
-                              if (window.confirm('Reset this staff password to "123"?')) {
-                                fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({ ids: [st.id], action: 'reset_password', password: '123' })
-                                }).then(res => { if (res.ok) alert('Password reset successfully!'); });
-                              }
-                            }} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>
-                            <button className="btn-action" onClick={() => onSwitchUser && onSwitchUser(st.username)} title="Log in as Staff">
-                              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#10B981" strokeWidth="2.5" style={{ display: 'inline-block', verticalAlign: 'middle' }}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                            </button>
-                            <button className="btn-action" onClick={() => handleToggleSuspendStaff(st.id)} title={st.suspended ? 'Activate' : 'Suspend'}>
-                              <Icon name={st.suspended ? 'play' : 'pause'} size={14} color={st.suspended ? '#10B981' : '#F59E0B'} />
-                            </button>
-                            <button className="btn-action" onClick={() => handleDeleteStaff(st.id)} title="Delete"><Icon name="trash" size={14} color="#EF4444" /></button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination Controls */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '0 8px' }}>
-                <div style={{ fontSize: '13px', color: '#5C6E6D', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  Show
-                  <select value={entriesPerPage} onChange={e => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }} style={{ margin: '0 6px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(46, 49, 53, 0.15)', outline: 'none' }}>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                    <option value={100}>100</option>
+              <div className="admin-controls-card">
+                <div className="filters-flex-row">
+                  <input
+                    type="text"
+                    placeholder="Search staff name, username, dept..."
+                    className="admin-input"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    style={{ minWidth: '260px' }}
+                  />
+                  <select className="admin-input" value={filterDept} onChange={e => setFilterDept(e.target.value)}>
+                    <option value="All">All Departments</option>
+                    <option value="AI&ML">AI&ML</option>
+                    <option value="AD">AD</option>
+                    <option value="CSBS">CSBS</option>
+                    <option value="CSE">CSE</option>
+                    <option value="IT">IT</option>
+                    <option value="ECE">ECE</option>
+                    <option value="EEE">EEE</option>
+                    <option value="CIVIL">CIVIL</option>
+                    <option value="MECH">MECH</option>
                   </select>
-                  entries
-                  {someSelected && <span style={{ marginLeft: '12px', fontWeight: '700', color: 'var(--mm-brand)' }}>· {selectedStaff.length} selected</span>}
-                </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={validCurrentPage === 1} className="btn-premium-secondary" style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === 1 ? 0.5 : 1 }}>Previous</button>
-                  <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', padding: '0 8px' }}>Page {validCurrentPage} of {totalPages}</span>
-                  <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={validCurrentPage === totalPages} className="btn-premium-secondary" style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === totalPages ? 0.5 : 1 }}>Next</button>
+                  <select className="admin-input" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                    <option value="All">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Suspended">Suspended</option>
+                  </select>
+                  <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '600' }}>{filteredStaff.length} staff</span>
+                    <button className="btn-premium-primary" onClick={() => fetchStaff()} style={{ padding: '8px 16px', fontSize: '12px' }}>↻ Refresh</button>
+                    <button className="btn-premium-primary" onClick={() => handleOpenAddModal('add_staff')}>
+                      + Add Staff
+                    </button>
+                  </div>
                 </div>
               </div>
 
+              {/* Staff Table */}
+              <div className="table-card">
+                <div className="admin-table-wrapper">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '36px', padding: '10px 8px 10px 14px' }}>
+                          <input
+                            type="checkbox"
+                            checked={allPageSelected}
+                            ref={el => { if (el) el.indeterminate = someSelected && !allPageSelected; }}
+                            onChange={e => togglePageStaff(e.target.checked)}
+                            style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
+                          />
+                        </th>
+                        <th>#</th>
+                        <th>Username</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Department</th>
+                        <th>Account Status</th>
+                        <th style={{ textAlign: 'right' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedStaff.length === 0 ? (
+                        <tr>
+                          <td colSpan="8" style={{ textAlign: 'center', padding: '48px 0', color: '#5C6E6D', fontSize: '14px' }}>No staff found.</td>
+                        </tr>
+                      ) : paginatedStaff.map((st, idx) => {
+                        const isSelected = selectedStaff.includes(st.id);
+                        return (
+                          <tr key={st.id} style={{ opacity: st.suspended ? 0.65 : 1, background: isSelected ? 'rgba(16,185,129,0.05)' : undefined }}>
+                            <td style={{ padding: '8px 8px 8px 14px' }}>
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={e => toggleOneStaff(st.id, e.target.checked)}
+                                style={{ cursor: 'pointer', width: '15px', height: '15px', accentColor: 'var(--mm-brand)' }}
+                              />
+                            </td>
+                            <td style={{ color: 'var(--mm-muted)', fontSize: '12px' }}>{startIndex + idx + 1}</td>
+                            <td style={{ fontFamily: 'monospace', fontWeight: '600' }}>{st.username}</td>
+                            <td style={{ fontWeight: '700', color: '#2E3135' }}>{st.name}</td>
+                            <td>
+                              <span style={{ fontSize: '11px', fontWeight: '800', background: st.role === 'HOD' ? 'rgba(124,58,237,0.1)' : 'rgba(16,185,129,0.1)', color: st.role === 'HOD' ? '#7C3AED' : '#10B981', padding: '2px 8px', borderRadius: '6px' }}>
+                                {st.role === 'HOD' ? 'HOD' : 'Junior Assistant'}
+                              </span>
+                            </td>
+                            <td>{st.dept}</td>
+                            <td>
+                              <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 10px', borderRadius: '20px', background: st.suspended ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)', color: st.suspended ? '#EF4444' : '#10B981' }}>
+                                {st.suspended ? 'Suspended' : 'Active'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <button className="btn-action" onClick={() => {
+                                const formattedItem = {
+                                  ...st,
+                                  name: st.name,
+                                  username: st.username,
+                                  role: st.role,
+                                  dept: st.dept,
+                                };
+                                handleOpenEditModal('edit_staff', formattedItem);
+                              }} title="Edit Details"><Icon name="pencil" size={14} color="#3B82F6" /></button>
+                              <button className="btn-action" onClick={() => {
+                                if (window.confirm('Reset this staff password to "123"?')) {
+                                  fetchWithAuth(`${API_BASE}/api/admin/staff-profiles/bulk-action/`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ ids: [st.id], action: 'reset_password', password: '123' })
+                                  }).then(res => { if (res.ok) alert('Password reset successfully!'); });
+                                }
+                              }} title="Reset Password"><Icon name="key" size={14} color="#D97706" /></button>
+                              <button className="btn-action" onClick={() => onSwitchUser && onSwitchUser(st.username)} title="Log in as Staff">
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#10B981" strokeWidth="2.5" style={{ display: 'inline-block', verticalAlign: 'middle' }}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><polyline points="10 17 15 12 10 7" /><line x1="15" y1="12" x2="3" y2="12" /></svg>
+                              </button>
+                              <button className="btn-action" onClick={() => handleToggleSuspendStaff(st.id)} title={st.suspended ? 'Activate' : 'Suspend'}>
+                                <Icon name={st.suspended ? 'play' : 'pause'} size={14} color={st.suspended ? '#10B981' : '#F59E0B'} />
+                              </button>
+                              <button className="btn-action" onClick={() => handleDeleteStaff(st.id)} title="Delete"><Icon name="trash" size={14} color="#EF4444" /></button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination Controls */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', padding: '0 8px' }}>
+                  <div style={{ fontSize: '13px', color: '#5C6E6D', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    Show
+                    <select value={entriesPerPage} onChange={e => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }} style={{ margin: '0 6px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(46, 49, 53, 0.15)', outline: 'none' }}>
+                      <option value={25}>25</option>
+                      <option value={50}>50</option>
+                      <option value={100}>100</option>
+                    </select>
+                    entries
+                    {someSelected && <span style={{ marginLeft: '12px', fontWeight: '700', color: 'var(--mm-brand)' }}>· {selectedStaff.length} selected</span>}
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={validCurrentPage === 1} className="btn-premium-secondary" style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === 1 ? 0.5 : 1 }}>Previous</button>
+                    <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', padding: '0 8px' }}>Page {validCurrentPage} of {totalPages}</span>
+                    <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={validCurrentPage === totalPages} className="btn-premium-secondary" style={{ padding: '6px 14px', fontSize: '12px', opacity: validCurrentPage === totalPages ? 0.5 : 1 }}>Next</button>
+                  </div>
+                </div>
+
+              </div>
             </div>
-          </div>
           );
         }
       })()}
@@ -2783,10 +2783,10 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
             const commonMissing = lowSkillStudents.length ? 'Docker, System Design' : 'None Detected';
             const totalDownloads = resumeTemplates.reduce((s, t) => s + (t.usedCount || 0), 0);
             const resumeKpis = [
-              { icon: 'file',     label: 'Total Resume Analyses', value: totalAnalyses.toLocaleString(), color: '#2E3135', bg: 'rgba(46, 49, 53,0.07)' },
-              { icon: 'trendUp',  label: 'Average ATS Score',     value: `${avgAts}%`,                  color: '#0369A1', bg: 'rgba(3,105,161,0.07)'  },
-              { icon: 'alertTri', label: 'Common Missing Skills',  value: commonMissing,                 color: '#D97706', bg: 'rgba(217,119,6,0.07)'  },
-              { icon: 'download', label: 'Resume Downloads',       value: `${totalDownloads} times`,     color: '#7C3AED', bg: 'rgba(124,58,237,0.07)' },
+              { icon: 'file', label: 'Total Resume Analyses', value: totalAnalyses.toLocaleString(), color: '#2E3135', bg: 'rgba(46, 49, 53,0.07)' },
+              { icon: 'trendUp', label: 'Average ATS Score', value: `${avgAts}%`, color: '#0369A1', bg: 'rgba(3,105,161,0.07)' },
+              { icon: 'alertTri', label: 'Common Missing Skills', value: commonMissing, color: '#D97706', bg: 'rgba(217,119,6,0.07)' },
+              { icon: 'download', label: 'Resume Downloads', value: `${totalDownloads} times`, color: '#7C3AED', bg: 'rgba(124,58,237,0.07)' },
             ];
             return (
               <div className="kpi-cards-grid" style={{ marginBottom: '20px' }}>
@@ -2902,10 +2902,10 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
             const convSessions = Math.round(challengesDone * 0.78);
             const avgFluency = students.length ? (students.reduce((s, st) => s + st.commScore, 0) / students.length).toFixed(1) : '0.0';
             const commKpis = [
-              { icon: 'target',  label: 'Daily Challenges Done',      value: challengesDone, color: '#2E3135', bg: 'rgba(46, 49, 53,0.07)' },
-              { icon: 'mic',     label: 'Voice Practicals Completed', value: voiceDone,      color: '#7C3AED', bg: 'rgba(124,58,237,0.07)' },
-              { icon: 'volume',  label: 'Conversation Sessions',      value: convSessions,   color: '#0369A1', bg: 'rgba(3,105,161,0.07)'  },
-              { icon: 'chart',   label: 'Average Fluency Score',      value: `${avgFluency}%`, color: '#10B981', bg: 'rgba(16,185,129,0.07)' },
+              { icon: 'target', label: 'Daily Challenges Done', value: challengesDone, color: '#2E3135', bg: 'rgba(46, 49, 53,0.07)' },
+              { icon: 'mic', label: 'Voice Practicals Completed', value: voiceDone, color: '#7C3AED', bg: 'rgba(124,58,237,0.07)' },
+              { icon: 'volume', label: 'Conversation Sessions', value: convSessions, color: '#0369A1', bg: 'rgba(3,105,161,0.07)' },
+              { icon: 'chart', label: 'Average Fluency Score', value: `${avgFluency}%`, color: '#10B981', bg: 'rgba(16,185,129,0.07)' },
             ];
             return (
               <div className="kpi-cards-grid" style={{ marginBottom: '20px' }}>
@@ -3191,9 +3191,9 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
           <div className="admin-controls-card">
             <div className="filters-flex-row">
               <span style={{ fontSize: '13px', fontWeight: '600' }}>Select Student to Inspect:</span>
-              <select 
-                className="admin-input" 
-                value={selectedAnalyticsStudent} 
+              <select
+                className="admin-input"
+                value={selectedAnalyticsStudent}
                 onChange={e => setSelectedAnalyticsStudent(e.target.value)}
                 style={{ minWidth: '220px' }}
               >
@@ -3346,7 +3346,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
             <div className="filters-flex-row">
               <span style={{ fontSize: '13px', fontWeight: '600' }}>Leaderboard Metric Filter:</span>
               {['Overall', 'Resume', 'Communication', 'Interviews'].map(opt => (
-                <button 
+                <button
                   key={opt}
                   className={`btn-premium-secondary ${performerFilter === opt ? 'active' : ''}`}
                   onClick={() => setPerformerFilter(opt)}
@@ -3378,10 +3378,10 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                 <tbody>
                   {students.map(s => ({
                     ...s,
-                    sortingMetric: performerFilter === 'Overall' ? (s.resumeScore + s.commScore + s.interviewScore) / 3 
-                                  : performerFilter === 'Resume' ? s.resumeScore 
-                                  : performerFilter === 'Communication' ? s.commScore 
-                                  : s.interviewScore
+                    sortingMetric: performerFilter === 'Overall' ? (s.resumeScore + s.commScore + s.interviewScore) / 3
+                      : performerFilter === 'Resume' ? s.resumeScore
+                        : performerFilter === 'Communication' ? s.commScore
+                          : s.interviewScore
                   })).sort((a, b) => b.sortingMetric - a.sortingMetric).map((s, idx) => {
                     const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
                     return (
@@ -3457,7 +3457,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
         <div className="admin-modal-overlay" onClick={handleCloseModal}>
           <div className="admin-modal-card" onClick={e => e.stopPropagation()}>
             <button className="modal-close-btn" onClick={handleCloseModal}>&times;</button>
-            
+
             {/* View Profile Modal */}
             {modalType === 'view_profile' && activeItem && (
               <div>
@@ -3724,19 +3724,19 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
               const placementAvg = Math.round((activeItem.resumeScore + activeItem.commScore + activeItem.interviewScore) / 3);
 
               // Derived sub-scores (deterministic from stored scores, no magic strings)
-              const fluency     = Math.min(100, activeItem.commScore + 3);
-              const grammar     = Math.max(50,  activeItem.commScore - 5);
-              const vocabulary  = Math.min(100, activeItem.commScore + 7);
-              const confidence  = Math.max(50,  activeItem.commScore - 8);
-              const keywordMatch     = Math.max(50, activeItem.resumeScore - 6);
-              const formatScore      = Math.min(100, activeItem.resumeScore + 4);
-              const sectionComplete  = Math.min(100, activeItem.resumeScore + 8);
+              const fluency = Math.min(100, activeItem.commScore + 3);
+              const grammar = Math.max(50, activeItem.commScore - 5);
+              const vocabulary = Math.min(100, activeItem.commScore + 7);
+              const confidence = Math.max(50, activeItem.commScore - 8);
+              const keywordMatch = Math.max(50, activeItem.resumeScore - 6);
+              const formatScore = Math.min(100, activeItem.resumeScore + 4);
+              const sectionComplete = Math.min(100, activeItem.resumeScore + 8);
 
               // Dynamic comm feedback from actual sub-scores
               const weakestCommDimension =
                 grammar < fluency && grammar < vocabulary && grammar < confidence ? 'grammar'
-                : confidence < fluency && confidence < vocabulary ? 'confidence'
-                : vocabulary < fluency ? 'vocabulary' : 'fluency';
+                  : confidence < fluency && confidence < vocabulary ? 'confidence'
+                    : vocabulary < fluency ? 'vocabulary' : 'fluency';
               const commFeedback = (() => {
                 if (fluency >= 88 && vocabulary >= 88 && grammar >= 80)
                   return `Exceptional communicator — ${activeItem.dept} domain vocabulary is strong. Work on reducing filler words in high-pressure responses.`;
@@ -3749,12 +3749,12 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
 
               // Dynamic missing skills based on dept + keyword gap
               const deptSkillGaps = {
-                'AI&ML':  ['MLOps', 'Docker', 'Model Deployment', 'System Design'],
-                'CSE':    ['Docker', 'Kubernetes', 'System Design', 'CI/CD'],
-                'AI&DS':  ['Apache Spark', 'MLflow', 'Docker', 'Data Pipelines'],
-                'IT':     ['DevOps', 'CI/CD', 'Terraform', 'Cloud (AWS/GCP)'],
-                'ECE':    ['Embedded Linux', 'RTOS', 'IoT Protocols', 'Python'],
-                'EEE':    ['PLC Programming', 'SCADA', 'Python', 'Power Electronics'],
+                'AI&ML': ['MLOps', 'Docker', 'Model Deployment', 'System Design'],
+                'CSE': ['Docker', 'Kubernetes', 'System Design', 'CI/CD'],
+                'AI&DS': ['Apache Spark', 'MLflow', 'Docker', 'Data Pipelines'],
+                'IT': ['DevOps', 'CI/CD', 'Terraform', 'Cloud (AWS/GCP)'],
+                'ECE': ['Embedded Linux', 'RTOS', 'IoT Protocols', 'Python'],
+                'EEE': ['PLC Programming', 'SCADA', 'Python', 'Power Electronics'],
               };
               const allGaps = deptSkillGaps[activeItem.dept] || ['Docker', 'System Design'];
               // Fewer gaps if resume/keyword score is high, more if low
@@ -3762,29 +3762,29 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
               const missingSkills = allGaps.slice(0, gapCount).join(', ') || 'None detected';
 
               const commRows = [
-                { metric: 'Overall Comm Score',   value: activeItem.commScore },
-                { metric: 'Fluency',               value: fluency },
-                { metric: 'Grammar',               value: grammar },
-                { metric: 'Vocabulary',            value: vocabulary },
-                { metric: 'Confidence',            value: confidence },
+                { metric: 'Overall Comm Score', value: activeItem.commScore },
+                { metric: 'Fluency', value: fluency },
+                { metric: 'Grammar', value: grammar },
+                { metric: 'Vocabulary', value: vocabulary },
+                { metric: 'Confidence', value: confidence },
               ];
               const resumeRows = [
-                { metric: 'ATS Score',             value: activeItem.resumeScore },
-                { metric: 'Keyword Match',         value: keywordMatch },
-                { metric: 'Format Score',          value: formatScore },
-                { metric: 'Section Completeness',  value: sectionComplete },
+                { metric: 'ATS Score', value: activeItem.resumeScore },
+                { metric: 'Keyword Match', value: keywordMatch },
+                { metric: 'Format Score', value: formatScore },
+                { metric: 'Section Completeness', value: sectionComplete },
               ];
 
               const handleDownload = () => {
-                const includeComm   = downloadSelection.comm;
+                const includeComm = downloadSelection.comm;
                 const includeResume = downloadSelection.resume;
                 const pw = window.open('', '_blank', 'width=800,height=900');
                 const barHtml = (v) =>
                   `<div style="display:flex;align-items:center;gap:10px">
                     <div style="flex:1;height:6px;background:#e2e8f0;border-radius:3px;max-width:160px">
-                      <div style="height:100%;width:${v}%;background:${v>=80?'#10b981':v>=60?'#f59e0b':'#ef4444'};border-radius:3px"></div>
+                      <div style="height:100%;width:${v}%;background:${v >= 80 ? '#10b981' : v >= 60 ? '#f59e0b' : '#ef4444'};border-radius:3px"></div>
                     </div>
-                    <span style="font-weight:700;min-width:36px;text-align:right;color:${v>=80?'#10b981':v>=60?'#f59e0b':'#ef4444'}">${v}%</span>
+                    <span style="font-weight:700;min-width:36px;text-align:right;color:${v >= 80 ? '#10b981' : v >= 60 ? '#f59e0b' : '#ef4444'}">${v}%</span>
                   </div>`;
                 const html = `<!DOCTYPE html><html><head><title>Report — ${activeItem.name}</title>
                 <style>
@@ -3804,13 +3804,13 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                 ${includeComm ? `<div class="card" style="border:1px solid rgba(46, 49, 53,.1)">
                   <p class="sec comm-hdr">&#127897; Communication Analysis</p>
                   <table><tbody>
-                    ${commRows.map(r=>`<tr><td style="width:45%;color:#64748b">${r.metric}</td><td>${barHtml(r.value)}</td></tr>`).join('')}
+                    ${commRows.map(r => `<tr><td style="width:45%;color:#64748b">${r.metric}</td><td>${barHtml(r.value)}</td></tr>`).join('')}
                     <tr class="fb"><td>AI Feedback</td><td>${commFeedback}</td></tr>
                   </tbody></table></div>` : ''}
                 ${includeResume ? `<div class="card" style="border:1px solid rgba(3,105,161,.1)">
                   <p class="sec res-hdr">&#128196; Resume Analysis</p>
                   <table><tbody>
-                    ${resumeRows.map(r=>`<tr><td style="width:45%;color:#64748b">${r.metric}</td><td>${barHtml(r.value)}</td></tr>`).join('')}
+                    ${resumeRows.map(r => `<tr><td style="width:45%;color:#64748b">${r.metric}</td><td>${barHtml(r.value)}</td></tr>`).join('')}
                     <tr style="background:#fff7ed"><td>Missing Skills</td><td class="miss">${missingSkills}</td></tr>
                   </tbody></table></div>` : ''}
                 <div class="overall">
@@ -3820,7 +3820,7 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
                   </div>
                   <strong style="font-size:20px;color:#2E3135;flex:0 0 50px;text-align:right">${placementAvg}%</strong>
                 </div>
-                <p style="font-size:11px;color:#94a3b8;margin-top:20px;text-align:center">Interview: ${activeItem.interviewScore}% &bull; CGPA: ${activeItem.cgpa} &bull; XP: ${activeItem.xp} &bull; MentorMind AI</p>
+                <p style="font-size:11px;color:#94a3b8;margin-top:20px;text-align:center">Interview: ${activeItem.interviewScore}% &bull; CGPA: ${activeItem.cgpa} &bull; XP: ${activeItem.xp} &bull; Learn2lead AI</p>
                 <script>window.onload=()=>{window.print()}<\/script></body></html>`;
                 pw.document.write(html);
                 pw.document.close();
