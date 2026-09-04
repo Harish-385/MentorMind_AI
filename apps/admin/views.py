@@ -1404,36 +1404,66 @@ class StudentProfileListView(APIView):
             user = profile.user
             user.username = register_number
             user.first_name = full_name
+            user.is_staff = False
             if personal_email:
                 user.email = personal_email
             user.save()
+            
+            # Remove staff profile if mistakenly attached
+            from apps.accounts.models import StaffProfile
+            StaffProfile.objects.filter(user=user).delete()
 
             return Response({'detail': 'Student updated successfully.'})
         else:
-            # Create a new student profile
-            if User.objects.filter(username=register_number).exists():
-                return Response({'detail': f'A user with Register Number {register_number} already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+            # Create or update student profile & user
+            if StudentProfile.objects.filter(register_number=register_number).exists():
+                return Response({'detail': f'A student profile with Register Number {register_number} already exists.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            user = User.objects.create(
+            user, _ = User.objects.get_or_create(
                 username=register_number,
-                first_name=full_name,
-                email=personal_email or f"{register_number}@temp.com",
-                password=make_password('123456')
+                defaults={
+                    'first_name': full_name,
+                    'email': personal_email or f"{register_number}@temp.com",
+                    'password': make_password('123456')
+                }
             )
-            profile = StudentProfile.objects.create(
+            user.first_name = full_name
+            user.is_staff = False
+            if personal_email:
+                user.email = personal_email
+            user.password = make_password('123456')
+            user.save()
+
+            from apps.accounts.models import StaffProfile
+            StaffProfile.objects.filter(user=user).delete()
+            user.save()
+
+            profile, _ = StudentProfile.objects.get_or_create(
                 user=user,
-                register_number=register_number,
-                full_name=full_name,
-                department=department,
-                batch=batch,
-                section=section,
-                personal_email=personal_email,
-                mobile_number=mobile_number,
-                gender=gender or 'Male',
-                cgpa=float(cgpa) if cgpa else 0.0,
-                xp=int(xp) if xp else 0,
-                must_change_password=True
+                defaults={
+                    'register_number': register_number,
+                    'full_name': full_name,
+                    'department': department,
+                    'batch': batch,
+                    'section': section,
+                    'personal_email': personal_email,
+                    'mobile_number': mobile_number,
+                    'gender': gender or 'Male',
+                    'cgpa': float(cgpa) if cgpa else 0.0,
+                    'xp': int(xp) if xp else 0,
+                    'must_change_password': True
+                }
             )
+            profile.register_number = register_number
+            profile.full_name = full_name
+            profile.department = department
+            profile.batch = batch
+            profile.section = section
+            profile.personal_email = personal_email
+            profile.mobile_number = mobile_number
+            if gender:
+                profile.gender = gender
+            profile.save()
             return Response({'detail': 'Student created successfully.', 'id': profile.id})
 
 

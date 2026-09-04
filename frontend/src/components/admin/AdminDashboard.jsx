@@ -1330,16 +1330,14 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
         try {
           const payload = {
             id: uniqueId,
-            register_number: formData.register,
-            full_name: formData.name,
-            department: formData.dept,
-            batch: formData.batch || '23-27',
-            section: formData.section || 'A',
-            personal_email: formData.personal_email || '',
-            mobile_number: formData.mobile || '',
-            gender: formData.gender || 'Male',
-            cgpa: formData.cgpa || 0.0,
-            xp: formData.xp || 0
+            register_number: formData.register || formData.register_number,
+            full_name: formData.name || formData.full_name,
+            department: formData.dept || formData.department,
+            batch: formData.batch || '',
+            section: formData.section || '',
+            personal_email: formData.personal_email || formData.email || '',
+            mobile_number: formData.mobile_number || formData.mobile || '',
+            gender: formData.gender || '',
           };
           const res = await fetchWithAuth(`${API_BASE}/api/admin/student-profiles/`, {
             method: 'POST',
@@ -3499,57 +3497,141 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
             {(modalType === 'add_student' || modalType === 'edit_student') && (
               <form onSubmit={handleFormSubmit}>
                 <h3 style={{ color: '#2E3135', margin: '0 0 16px', fontSize: '16px', fontWeight: '800' }}>
-                  {activeItem ? 'Edit Student' : 'Add New Student'}
+                  {activeItem ? 'Edit Student Details' : 'Add New Student'}
                 </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <input type="text" placeholder="Full Name" required className="admin-input" value={formData.name || ''} onChange={e => setFormData({ ...formData, name: e.target.value })} />
-                  <input
-                    type="text"
-                    placeholder="Register Number"
-                    required
-                    className="admin-input"
-                    value={formData.register || ''}
-                    onChange={e => {
-                      const reg = e.target.value;
-                      let parsedDept = '';
-                      if (reg && reg.length >= 9) {
-                        const code = reg.substring(6, 9);
-                        const map = {
-                          '103': 'CIVIL',
-                          '104': 'CSE',
-                          '105': 'EEE',
-                          '106': 'ECE',
-                          '114': 'MECH',
-                          '205': 'IT',
-                          '243': 'AD',
-                          '244': 'CSBS',
-                          '321': 'AI&ML'
-                        };
-                        parsedDept = map[code] || '';
-                      }
-                      setFormData({
-                        ...formData,
-                        register: reg,
-                        dept: parsedDept || formData.dept || ''
-                      });
-                    }}
-                  />
-                  <select required className="admin-input" value={formData.dept || ''} onChange={e => setFormData({ ...formData, dept: e.target.value })}>
-                    <option value="">Select Department</option>
-                    {DEPT_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                  <input type="text" placeholder="Title (e.g. Mr, Ms)" required className="admin-input" value={formData.title || ''} onChange={e => setFormData({ ...formData, title: e.target.value })} />
-                  <input type="text" placeholder="Batch (e.g. 23-27)" required className="admin-input" value={formData.batch || formData.year || ''} onChange={e => setFormData({ ...formData, batch: e.target.value, year: e.target.value })} />
-                  <input type="text" placeholder="Section" required className="admin-input" value={formData.section || ''} onChange={e => setFormData({ ...formData, section: e.target.value })} />
-                  <input type="email" placeholder="Personal Email" required className="admin-input" value={formData.email || ''} onChange={e => setFormData({ ...formData, email: e.target.value })} />
-                  <input type="text" placeholder="Mobile Number" required className="admin-input" value={formData.mobile || ''} onChange={e => setFormData({ ...formData, mobile: e.target.value })} />
-                  <select required className="admin-input" value={formData.gender || ''} onChange={e => setFormData({ ...formData, gender: e.target.value })}>
-                    <option value="">Select Gender</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                  <button type="submit" className="btn-premium-primary" style={{ marginTop: '10px' }}>Save Student</button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--mm-ink)', marginBottom: '4px', display: 'block' }}>Register Number *</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 953623243001"
+                      required
+                      className="admin-input"
+                      style={{ width: '100%' }}
+                      value={formData.register || formData.register_number || ''}
+                      onChange={e => {
+                        const reg = e.target.value;
+                        let parsedDept = '';
+                        if (reg && reg.length >= 9) {
+                          const code = reg.substring(6, 9);
+                          const map = {
+                            '103': 'CIVIL',
+                            '104': 'CSE',
+                            '105': 'EEE',
+                            '106': 'ECE',
+                            '114': 'MECH',
+                            '205': 'IT',
+                            '243': 'AD',
+                            '244': 'CSBS',
+                            '321': 'AI&ML'
+                          };
+                          parsedDept = map[code] || '';
+                        }
+                        setFormData({
+                          ...formData,
+                          register: reg,
+                          register_number: reg,
+                          dept: parsedDept || formData.dept || ''
+                        });
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--mm-ink)', marginBottom: '4px', display: 'block' }}>Full Name *</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Saravanan"
+                      required
+                      className="admin-input"
+                      style={{ width: '100%' }}
+                      value={formData.name || formData.full_name || ''}
+                      onChange={e => setFormData({ ...formData, name: e.target.value, full_name: e.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--mm-ink)', marginBottom: '4px', display: 'block' }}>Department *</label>
+                    <select
+                      required
+                      className="admin-input"
+                      style={{ width: '100%' }}
+                      value={formData.dept || formData.department || ''}
+                      onChange={e => setFormData({ ...formData, dept: e.target.value, department: e.target.value })}
+                    >
+                      <option value="">Select Department</option>
+                      {DEPT_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div>
+                      <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--mm-ink)', marginBottom: '4px', display: 'block' }}>Batch</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 23-27"
+                        className="admin-input"
+                        style={{ width: '100%' }}
+                        value={formData.batch || ''}
+                        onChange={e => setFormData({ ...formData, batch: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--mm-ink)', marginBottom: '4px', display: 'block' }}>Section</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. A"
+                        className="admin-input"
+                        style={{ width: '100%' }}
+                        value={formData.section || ''}
+                        onChange={e => setFormData({ ...formData, section: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div>
+                      <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--mm-ink)', marginBottom: '4px', display: 'block' }}>Gender</label>
+                      <select
+                        className="admin-input"
+                        style={{ width: '100%' }}
+                        value={formData.gender || ''}
+                        onChange={e => setFormData({ ...formData, gender: e.target.value })}
+                      >
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--mm-ink)', marginBottom: '4px', display: 'block' }}>Mobile Number</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 9876543210"
+                        className="admin-input"
+                        style={{ width: '100%' }}
+                        value={formData.mobile || formData.mobile_number || ''}
+                        onChange={e => setFormData({ ...formData, mobile: e.target.value, mobile_number: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--mm-ink)', marginBottom: '4px', display: 'block' }}>Personal Email</label>
+                    <input
+                      type="email"
+                      placeholder="e.g. student@example.com"
+                      className="admin-input"
+                      style={{ width: '100%' }}
+                      value={formData.email || formData.personal_email || ''}
+                      onChange={e => setFormData({ ...formData, email: e.target.value, personal_email: e.target.value })}
+                    />
+                  </div>
+
+                  <button type="submit" className="btn-premium-primary" style={{ marginTop: '12px', padding: '12px', width: '100%', fontWeight: '700' }}>
+                    Save Student
+                  </button>
                 </div>
               </form>
             )}
