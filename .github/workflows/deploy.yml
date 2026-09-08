@@ -11,11 +11,8 @@ jobs:
       - name: Pull latest main
         working-directory: /home/administrator/production/MentorMind_AI
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            git stash push --include-untracked -m "pre-deploy-$(date +%Y%m%d%H%M%S)"
-          fi
           git fetch origin main
-          git merge --ff-only origin/main
+          git reset --hard origin/main
 
       - name: Install backend dependencies
         working-directory: /home/administrator/production/MentorMind_AI
