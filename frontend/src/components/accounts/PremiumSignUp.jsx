@@ -112,11 +112,22 @@ export default function PremiumSignUp({ onAuthSuccess }) {
         };
 
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } catch (networkErr) {
+        // Fallback to relative URL if explicit API_BASE host is unreachable
+        const relativeEndpoint = isLogin ? '/api/auth/login/' : '/api/auth/register/';
+        response = await fetch(relativeEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      }
 
       const data = await response.json();
 
@@ -140,7 +151,6 @@ export default function PremiumSignUp({ onAuthSuccess }) {
                 apiErrors[key] = JSON.stringify(data[key]);
               }
             });
-            // Map backend keys to frontend keys if needed
             if (apiErrors.register_number) {
                 apiErrors.registerNumber = apiErrors.register_number;
                 delete apiErrors.register_number;
@@ -156,11 +166,11 @@ export default function PremiumSignUp({ onAuthSuccess }) {
             setErrors(apiErrors);
           }
         } else {
-          setNonFieldErrors('An unexpected error occurred. Please try again.');
+          setNonFieldErrors(data.detail || 'An unexpected error occurred. Please try again.');
         }
       }
     } catch (err) {
-      setNonFieldErrors('Failed to connect to server. Please check your connection.');
+      setNonFieldErrors('Failed to connect to server. Please ensure backend server is running.');
       console.error(err);
     } finally {
       setIsLoading(false);

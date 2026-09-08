@@ -151,6 +151,7 @@ CORS_ALLOWED_ORIGINS = [
     "https://learn2lead.ramcoad.com",
     "https://api.learn2lead.ramcoad.com",
 ] + [o.strip() for o in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
 
 # CSRF-protected views (e.g. /admin/) need to trust the deployed frontend's origin(s).
