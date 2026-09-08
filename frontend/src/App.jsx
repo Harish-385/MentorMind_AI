@@ -25,7 +25,9 @@ const SuspenseFallback = () => (
   </div>
 );
 
-const API_BASE = (import.meta.env && import.meta.env.VITE_API_BASE) || 'http://localhost:8000';
+const API_BASE = (import.meta.env && import.meta.env.VITE_API_BASE)
+  ? import.meta.env.VITE_API_BASE
+  : (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? '' : 'http://localhost:8000');
 
 const getDepartmentFromRegisterNumber = (registerNumber) => {
   if (!registerNumber) return 'General';
@@ -144,7 +146,14 @@ function App() {
         },
       });
 
-      const data = await response.json();
+      let data = {};
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        data = await response.json();
+      } else if (!response.ok) {
+        setIsLoading(false);
+        return;
+      }
 
       if (response.ok) {
         setUser(data);

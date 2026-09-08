@@ -3,7 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Sparkles, Eye, EyeOff } from 'lucide-react';
 import loginCardImg from '../../assets/login_card_img.png';
 
-const API_BASE = (import.meta.env && import.meta.env.VITE_API_BASE) || 'http://localhost:8000';
+const API_BASE = (import.meta.env && import.meta.env.VITE_API_BASE)
+  ? import.meta.env.VITE_API_BASE
+  : (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? '' : 'http://localhost:8000');
 
 export default function PremiumSignUp({ onAuthSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
@@ -129,7 +131,17 @@ export default function PremiumSignUp({ onAuthSuccess }) {
         });
       }
 
-      const data = await response.json();
+      let data = {};
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        if (response.status === 502) {
+          setNonFieldErrors('Server Unavailable (502 Bad Gateway). Please check if backend service is running.');
+          setIsLoading(false);
+          return;
+        }
+      }
 
       if (response.ok) {
         if (!isLogin && data.recovery_code) {
