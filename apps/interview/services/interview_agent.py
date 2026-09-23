@@ -71,10 +71,17 @@ DIFFICULTY_PROMPTS = {
 
 def generate_next_question(session, history_list, student_profile=None, difficulty="medium"):
     """
-    Generates a personalized, context-aware interview question at the specified difficulty level.
-    difficulty: 'easy' | 'medium' | 'hard'
+    Generates a personalized, context-aware interview question at the specified difficulty level,
+    operating like an intelligent recruiter (Beribot style):
+    - Grounded in candidate's uploaded resume text
+    - Dynamically follows up on the candidate's actual responses to previous questions
     """
     kb_content = get_kb_context(session.interview_type)
+
+    # Extract resume text attached to session
+    resume_text = getattr(session, 'resume_text', '') or ''
+    if not resume_text and getattr(session, 'resume', None):
+        resume_text = getattr(session.resume, 'extracted_text', '') or ''
 
     profile_info = ""
     if student_profile:
@@ -87,29 +94,52 @@ def generate_next_question(session, history_list, student_profile=None, difficul
         )
 
     history_context = ""
+    last_answer = ""
     for i, h in enumerate(history_list):
-        history_context += f"Q{i+1}: {h.question}\nAnswer: {h.answer}\n"
+        history_context += f"Q{i+1}: {h.question}\nCandidate Answer #{i+1}: {h.answer}\n\n"
+        if h.answer:
+            last_answer = h.answer
 
     diff_instruction = DIFFICULTY_PROMPTS.get(difficulty, DIFFICULTY_PROMPTS["medium"])
 
+    current_idx = session.current_question_index
+
+    if current_idx == 1:
+        question_strategy = (
+            "This is QUESTION #1 (Opening Question):\n"
+            "- Carefully inspect the Candidate's Resume below.\n"
+            "- Pick a specific project, role, technology, architecture, or accomplishment highlighted on their resume.\n"
+            "- Formulate an engaging opening question asking the candidate to walk you through that project/experience and their technical contributions."
+        )
+    else:
+        question_strategy = (
+            f"This is QUESTION #{current_idx} (Follow-Up Question):\n"
+            "- Carefully analyze the Candidate's LAST ANSWER:\n"
+            f"  '{last_answer}'\n"
+            "- Identify key tools, choices, architectural decisions, metrics, or gaps mentioned in their response.\n"
+            "- Ask an adaptive follow-up question probing deeper into those specific choices, trade-offs, scale, failure modes, or STAR results, connecting it to their resume background."
+        )
+
     system_prompt = (
-        "You are an expert technical and behavioral recruiter conducting a mock job interview. "
-        "Your task is to generate the next interview question. "
-        "Keep the question professional, concise (1-2 sentences), and conversational. "
-        f"{diff_instruction}\n"
-        "You must align the question with:\n"
-        f"1. The interview type: {session.interview_type}\n"
-        f"2. The Knowledge Base topics/concepts: {kb_content}\n"
-        f"3. The candidate's academic background and skills:\n{profile_info}\n"
-        f"4. The target job description if provided: {session.job_description}\n\n"
-        "Avoid repeating questions already asked in the history. "
-        "Respond with ONLY the question text, no surrounding tags, quotes, or preambles."
+        "You are 'Beribot', an elite AI Technical and Behavioral Recruiter conducting a live mock interview. "
+        "You conduct dynamic, resume-driven, adaptive interviews tailored to the candidate's background.\n\n"
+        f"{question_strategy}\n\n"
+        "RULES:\n"
+        "1. Make the question concise (1-2 sentences), professional, and direct.\n"
+        f"2. {diff_instruction}\n"
+        f"3. Interview Type: {session.interview_type}\n"
+        f"4. Target Job Description: {session.job_description or 'Not specified'}\n"
+        f"5. Knowledge Base Reference Topics: {kb_content}\n"
+        "6. Do NOT ask generic, pre-set questions. Every question MUST be customized specifically to this candidate's resume and live responses.\n"
+        "7. Respond with ONLY the single question text, no preambles, introductory filler, or quotes."
     )
 
     prompt = (
-        f"Difficulty requested: {difficulty.upper()}\n"
-        f"Previous conversation history:\n{history_context}\n"
-        f"Generate Question #{session.current_question_index}."
+        f"CANDIDATE RESUME CONTENT:\n"
+        f"{resume_text if resume_text else 'No text uploaded - rely on student profile.'}\n\n"
+        f"STUDENT PROFILE INFO:\n{profile_info}\n\n"
+        f"CONVERSATION HISTORY:\n{history_context if history_context else 'No previous questions asked.'}\n\n"
+        f"Generate Question #{current_idx} (Difficulty: {difficulty.upper()})."
     )
 
     question = generate_completion(
@@ -118,7 +148,10 @@ def generate_next_question(session, history_list, student_profile=None, difficul
         model=get_model_for_task("chat_quality")
     )
     if not question:
-        question = f"Can you explain your experience and understanding of key concepts in {session.interview_type}?"
+        if resume_text:
+            question = f"Based on your resume, could you walk me through your primary technical project and your key contributions?"
+        else:
+            question = f"Can you explain your experience and understanding of key concepts in {session.interview_type}?"
     return question.strip().strip('"\'')
 
 

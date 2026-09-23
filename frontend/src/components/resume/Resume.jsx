@@ -888,18 +888,7 @@ const Resume = ({
   };
 
   return (
-    <div className={initialSubView === 'latex_editor' ? "dashboard-content-page latex-full-page" : "dashboard-content-page"}>
-      <style>{`
-        .latex-full-page {
-          padding: 0 !important;
-          margin: 0 !important;
-          max-width: 100% !important;
-          width: 100% !important;
-          height: 100% !important;
-          min-height: calc(100vh - 20px) !important;
-          background: #111213 !important;
-        }
-      `}</style>
+    <div className="dashboard-content-page">
       {/* SUB-VIEW 1: MENU SCREEN */}
       {resumeSubView === 'menu' && (
         <ResumeMenuView

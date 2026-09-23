@@ -56,6 +56,8 @@ def start_session(request):
     interview_type = request.data.get("interview_type")
     job_description = request.data.get("job_description", "")
     max_questions = int(request.data.get("max_questions", 5))
+    resume_id = request.data.get("resume_id")
+    raw_resume_text = request.data.get("resume_text", "")
 
     if not interview_type:
         return Response(
@@ -63,11 +65,36 @@ def start_session(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
+    # Resolve resume reference and text
+    resume_obj = None
+    extracted_resume_text = raw_resume_text
+
+    from apps.resume_engine.models import Resume
+    if resume_id:
+        try:
+            resume_obj = Resume.objects.get(id=resume_id, user=request.user)
+            if not extracted_resume_text and resume_obj.extracted_text:
+                extracted_resume_text = resume_obj.extracted_text
+        except Resume.DoesNotExist:
+            pass
+
+    if not resume_obj and not extracted_resume_text:
+        # Fallback to user's active/latest resume if available
+        try:
+            from apps.resume_engine.views import get_active_resume
+            resume_obj = get_active_resume(request.user)
+            if resume_obj and resume_obj.extracted_text:
+                extracted_resume_text = resume_obj.extracted_text
+        except Exception:
+            pass
+
     # Create the session
     session = InterviewSession.objects.create(
         user=request.user,
         interview_type=interview_type,
         job_description=job_description,
+        resume=resume_obj,
+        resume_text=extracted_resume_text or "",
         is_completed=False,
         current_question_index=1,
         max_questions=max_questions

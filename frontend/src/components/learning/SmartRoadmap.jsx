@@ -865,6 +865,45 @@ const SmartRoadmap = ({ token, API_BASE, user, setUser, fetchWithAuth, setActive
         </div>
       </div>
 
+      {/* FALLBACK AI WARNING BANNER */}
+      {advisorData?.is_fallback && (
+        <div style={{
+          background: "#FFF3CD",
+          border: "1px solid #FFEBAA",
+          color: "#856404",
+          padding: "14px 20px",
+          borderRadius: "14px",
+          marginBottom: "24px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          fontSize: "14px",
+          fontWeight: "600",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.04)"
+        }}>
+          <span>⚠️ The AI couldn't generate a custom plan this time, so a general starter roadmap is shown. Try "Regenerate Pathway" to retry.</span>
+          <button
+            onClick={() => fetchAdvisorData(targetCompany, activeSkillTarget)}
+            style={{
+              background: "#856404",
+              color: "#FFF",
+              border: "none",
+              padding: "8px 16px",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontSize: "13px",
+              fontWeight: "700",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px"
+            }}
+          >
+            ↻ Regenerate Pathway
+          </button>
+        </div>
+      )}
+
+
       {/* PROGRESS SUMMARY BAR */}
       <div className="srm-summary-card">
         <div className="srm-summary-item">

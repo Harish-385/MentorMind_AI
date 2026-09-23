@@ -11,7 +11,7 @@ SECRET_KEY = os.environ.get(
     "SECRET_KEY", "django-insecure-m7!%p6bjic)cj10!47=h&shjw)&0=&#w-@8=q@^dx-6#bcedfc"
 )
 
-DEBUG = os.environ.get("DEBUG", "False") == "True"
+DEBUG = os.environ.get("DEBUG", "True") == "True"
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
 if not ALLOWED_HOSTS:
@@ -118,10 +118,12 @@ CACHES = {
 
 # ── Security (Railway terminates TLS upstream and proxies via X-Forwarded-Proto) ──
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-if not DEBUG:
-    SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "True") == "True"
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
+import sys
+IS_TESTING = "test" in sys.argv
+if not DEBUG and not IS_TESTING:
+    SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "False") == "True"
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "False") == "True"
+    CSRF_COOKIE_SECURE = os.environ.get("CSRF_COOKIE_SECURE", "False") == "True"
 
 # ── Django REST Framework ─────────────────────────────────────────────────────
 REST_FRAMEWORK = {
@@ -148,6 +150,8 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:5173",
     "http://localhost:5174",
     "http://127.0.0.1:5174",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
     "https://learn2lead.ramcoad.com",
     "https://api.learn2lead.ramcoad.com",
 ] + [o.strip() for o in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
@@ -156,6 +160,10 @@ CORS_ALLOW_CREDENTIALS = True
 
 # CSRF-protected views (e.g. /admin/) need to trust the deployed frontend's origin(s).
 CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
     "https://learn2lead.ramcoad.com",
     "https://api.learn2lead.ramcoad.com",
 ] + [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]

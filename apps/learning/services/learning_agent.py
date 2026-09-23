@@ -100,8 +100,10 @@ class LearningAgent:
             except Exception as e:
                 logger.error(f"[LearningAgent] Error parsing roadmap JSON: {e}")
 
+        is_fallback = False
         # Fallback tasks if generation fails or returns invalid output
         if not isinstance(tasks, list) or len(tasks) == 0:
+            is_fallback = True
             tasks = [
                 {
                     "task_name": f"Master Core {target_role} Skillsets",
@@ -140,4 +142,5 @@ class LearningAgent:
                 }
             ]
 
-        return tasks
+        return tasks, is_fallback
+

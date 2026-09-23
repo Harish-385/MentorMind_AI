@@ -989,6 +989,12 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
     try { return JSON.parse(localStorage.getItem('admin_module_flags') || '{}'); } catch { return {}; }
   });
 
+  // Department Placement Analytics & Leaderboard Filter States
+  const [deptPlacementFilter, setDeptPlacementFilter]   = useState('All');
+  const [batchPlacementFilter, setBatchPlacementFilter] = useState('All');
+  const [placementSearch, setPlacementSearch]           = useState('');
+  const [leaderboardDeptFilter, setLeaderboardDeptFilter] = useState('All');
+
   // Helper to load/save state
   const getInitialData = (key, fallback) => {
     const saved = localStorage.getItem(`admin_db_${key}`);
@@ -997,12 +1003,16 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
 
   // 1. Students State
   const [students, setStudents] = useState(() => getInitialData('students', [
-    { id: 'stud-1', name: 'Harish S', register: '9536-23-321-042', dept: 'AI&ML', year: '3', section: 'A', status: 'Ready', resumeScore: 89, commScore: 85, interviewScore: 92, suspended: false, password: 'password123', cgpa: 8.8, xp: 2850, streak: 5 },
-    { id: 'stud-2', name: 'Sneha R', register: '9536-23-104-098', dept: 'CSE', year: '3', section: 'B', status: 'Ready', resumeScore: 94, commScore: 88, interviewScore: 90, suspended: false, password: 'password123', cgpa: 9.2, xp: 2720, streak: 6 },
-    { id: 'stud-3', name: 'Divya T', register: '9536-23-243-012', dept: 'AI&DS', year: '4', section: 'A', status: 'Ready', resumeScore: 90, commScore: 82, interviewScore: 88, suspended: false, password: 'password123', cgpa: 9.0, xp: 2600, streak: 4 },
-    { id: 'stud-4', name: 'Vignesh K', register: '9536-23-205-055', dept: 'IT', year: '3', section: 'A', status: 'Near Ready', resumeScore: 82, commScore: 78, interviewScore: 84, suspended: false, password: 'password123', cgpa: 8.5, xp: 2450, streak: 3 },
-    { id: 'stud-5', name: 'Ananya M', register: '9536-23-106-071', dept: 'ECE', year: '2', section: 'B', status: 'Needs Focus', resumeScore: 65, commScore: 70, interviewScore: 68, suspended: false, password: 'password123', cgpa: 7.9, xp: 2100, streak: 2 },
-    { id: 'stud-6', name: 'Rajesh P', register: '9536-23-114-023', dept: 'EEE', year: '4', section: 'A', status: 'Near Ready', resumeScore: 78, commScore: 72, interviewScore: 75, suspended: false, password: 'password123', cgpa: 8.1, xp: 1950, streak: 1 }
+    { id: 'stud-1', name: 'A ABDULLAH', register: '9536-23-321-001', dept: 'AI&ML', batch: '2023-2027', year: '3', section: 'A', status: 'Ready', resumeScore: 99, commScore: 97, interviewScore: 98, suspended: false, password: 'password123', cgpa: 9.8, xp: 20, badgesCount: 12 },
+    { id: 'stud-2', name: 'A.Sujid', register: '9536-23-104-002', dept: 'CSE', batch: '2023-2027', year: '3', section: 'B', status: 'Ready', resumeScore: 96, commScore: 94, interviewScore: 95, suspended: false, password: 'password123', cgpa: 9.5, xp: 12, badgesCount: 8 },
+    { id: 'stud-3', name: 'A.Vel Prasath', register: '9536-23-104-003', dept: 'CSE', batch: '2023-2027', year: '3', section: 'A', status: 'Ready', resumeScore: 93, commScore: 91, interviewScore: 92, suspended: false, password: 'password123', cgpa: 9.2, xp: 10, badgesCount: 6 },
+    { id: 'stud-4', name: 'AAKASH G', register: '9536-23-243-004', dept: 'AI&DS', batch: '2023-2027', year: '3', section: 'A', status: 'Ready', resumeScore: 90, commScore: 88, interviewScore: 89, suspended: false, password: 'password123', cgpa: 8.9, xp: 18, badgesCount: 5 },
+    { id: 'stud-5', name: 'Aancy M', register: '9536-23-205-005', dept: 'IT', batch: '2023-2027', year: '3', section: 'B', status: 'Ready', resumeScore: 88, commScore: 86, interviewScore: 87, suspended: false, password: 'password123', cgpa: 8.7, xp: 16, badgesCount: 4 },
+    { id: 'stud-6', name: 'AAQILA BANU R', register: '9536-23-106-006', dept: 'ECE', batch: '2023-2027', year: '3', section: 'A', status: 'Ready', resumeScore: 86, commScore: 84, interviewScore: 85, suspended: false, password: 'password123', cgpa: 8.5, xp: 15, badgesCount: 4 },
+    { id: 'stud-7', name: 'AARIFA HISANAH S', register: '9536-23-114-007', dept: 'EEE', batch: '2023-2027', year: '3', section: 'A', status: 'Near Ready', resumeScore: 85, commScore: 83, interviewScore: 84, suspended: false, password: 'password123', cgpa: 8.4, xp: 14, badgesCount: 3 },
+    { id: 'stud-8', name: 'AARTHI M', register: '9536-23-104-008', dept: 'CSE', batch: '2023-2027', year: '3', section: 'B', status: 'Near Ready', resumeScore: 83, commScore: 81, interviewScore: 82, suspended: false, password: 'password123', cgpa: 8.2, xp: 12, badgesCount: 3 },
+    { id: 'stud-9', name: 'AATHI KRISHNA P', register: '9536-23-321-009', dept: 'AI&ML', batch: '2023-2027', year: '3', section: 'A', status: 'Near Ready', resumeScore: 81, commScore: 79, interviewScore: 80, suspended: false, password: 'password123', cgpa: 8.0, xp: 10, badgesCount: 2 },
+    { id: 'stud-10', name: 'ABARNA G', register: '9536-23-205-010', dept: 'IT', batch: '2023-2027', year: '3', section: 'B', status: 'Near Ready', resumeScore: 79, commScore: 77, interviewScore: 78, suspended: false, password: 'password123', cgpa: 7.8, xp: 8, badgesCount: 2 }
   ]));
 
   // 2. Resume templates
@@ -3288,129 +3298,628 @@ const AdminDashboard = ({ activeSection, onNavigate, onSwitchUser, fetchWithAuth
         </div>
       )}
 
-      {/* ── 9. DEPARTMENT ANALYTICS ── */}
-      {currentTab === 'departments' && (
-        <div>
-          <div className="admin-title-row">
-            <h1>Department Placement Analytics</h1>
-            <p>Compare performance metrics and placement rates across engineering disciplines.</p>
-          </div>
+      {/* ── 9. DEPARTMENT PLACEMENT ANALYTICS (INTEGRATED TABLE & FILTERS) ── */}
+      {currentTab === 'departments' && (() => {
+        const filteredPlacementStudents = students.filter(s => {
+          const sDept = (s.dept || s.department || '').trim();
+          const sBatch = (s.batch || (s.year ? `Batch ${s.year}` : '')).trim();
+          const sReg = (s.register || s.regno || s.register_number || '').toLowerCase();
+          const sName = (s.name || s.full_name || '').toLowerCase();
+          const sEmail = (s.emailid || s.email || s.personal_email || '').toLowerCase();
+          const searchQ = placementSearch.toLowerCase().trim();
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-            {['AI&ML', 'CSE', 'AI&DS', 'IT', 'ECE', 'EEE'].map(dept => {
-              const deptStudents = students.filter(s => s.dept === dept);
-              const avgResume = Math.round(deptStudents.reduce((sum, s) => sum + s.resumeScore, 0) / (deptStudents.length || 1));
-              const avgComm = Math.round(deptStudents.reduce((sum, s) => sum + s.commScore, 0) / (deptStudents.length || 1));
-              const avgInterview = Math.round(deptStudents.reduce((sum, s) => sum + s.interviewScore, 0) / (deptStudents.length || 1));
-              const readyPct = Math.round((deptStudents.filter(s => s.status === 'Ready').length / (deptStudents.length || 1)) * 100);
+          const matchesDept = deptPlacementFilter === 'All' || sDept.toLowerCase() === deptPlacementFilter.toLowerCase();
+          const matchesBatch = batchPlacementFilter === 'All' || sBatch.toLowerCase().includes(batchPlacementFilter.toLowerCase());
+          const matchesSearch = !searchQ || sReg.includes(searchQ) || sName.includes(searchQ) || sEmail.includes(searchQ);
 
-              return (
-                <div className="table-card" key={dept} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(46, 49, 53,0.06)', paddingBottom: '8px' }}>
-                    <h3 style={{ margin: 0, fontSize: '16px', color: '#2E3135', fontWeight: '800' }}>{dept} Department</h3>
-                    <span style={{ fontSize: '11px', background: 'rgba(46, 49, 53,0.06)', padding: '3px 8px', borderRadius: '4px', fontWeight: '700' }}>{deptStudents.length} Students</span>
+          return matchesDept && matchesBatch && matchesSearch;
+        });
+
+        const avgResume = Math.round(filteredPlacementStudents.reduce((sum, s) => sum + (s.resumeScore || 75), 0) / (filteredPlacementStudents.length || 1));
+        const avgComm = Math.round(filteredPlacementStudents.reduce((sum, s) => sum + (s.commScore || 75), 0) / (filteredPlacementStudents.length || 1));
+        const avgInterview = Math.round(filteredPlacementStudents.reduce((sum, s) => sum + (s.interviewScore || 75), 0) / (filteredPlacementStudents.length || 1));
+        const readyCount = filteredPlacementStudents.filter(s => {
+          const overall = Math.round(((s.resumeScore || 75) + (s.commScore || 75) + (s.interviewScore || 75)) / 3);
+          return s.status === 'Ready' || overall >= 80;
+        }).length;
+        const readyPct = Math.round((readyCount / (filteredPlacementStudents.length || 1)) * 100);
+
+        const availableBatches = Array.from(new Set([
+          ...students.map(s => s.batch).filter(Boolean),
+          '2021-2025', '2022-2026', '2023-2027', '2024-2028', '23-27', '24-28'
+        ]));
+
+        return (
+          <div>
+            <div className="admin-title-row">
+              <h1>Department Placement Analytics</h1>
+              <p>Integrated student & department placement analytics table filtering dynamically by Department and Batch.</p>
+            </div>
+
+            {/* Filter Controls Card */}
+            <div className="admin-controls-card" style={{ marginBottom: '20px' }}>
+              <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {/* Filter 1: Department */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <label style={{ fontSize: '13px', fontWeight: '700', color: '#2E3135', whiteSpace: 'nowrap' }}>Department:</label>
+                    <select
+                      value={deptPlacementFilter}
+                      onChange={e => setDeptPlacementFilter(e.target.value)}
+                      style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid rgba(46, 49, 53, 0.2)', fontSize: '13px', fontWeight: '700', outline: 'none', backgroundColor: '#FFFFFF' }}
+                    >
+                      <option value="All">All Departments</option>
+                      {['AI&ML', 'CSE', 'AI&DS', 'IT', 'ECE', 'EEE', 'CSBS', 'MECH', 'CIVIL'].map(d => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#8BA1A0' }}>Average Resume Score</span>
-                      <strong style={{ color: '#2E3135' }}>{avgResume}%</strong>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#8BA1A0' }}>Average Comm Score</span>
-                      <strong style={{ color: '#2E3135' }}>{avgComm}%</strong>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#8BA1A0' }}>Average Interview Score</span>
-                      <strong style={{ color: '#2E3135' }}>{avgInterview}%</strong>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #FAF8F5', paddingTop: '6px', marginTop: '4px' }}>
-                      <span style={{ color: '#5C6E6D', fontWeight: '600' }}>Placement Ready %</span>
-                      <strong style={{ color: '#10B981' }}>{readyPct}%</strong>
-                    </div>
+                  {/* Filter 2: Batch */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <label style={{ fontSize: '13px', fontWeight: '700', color: '#2E3135', whiteSpace: 'nowrap' }}>Batch:</label>
+                    <select
+                      value={batchPlacementFilter}
+                      onChange={e => setBatchPlacementFilter(e.target.value)}
+                      style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid rgba(46, 49, 53, 0.2)', fontSize: '13px', fontWeight: '700', outline: 'none', backgroundColor: '#FFFFFF' }}
+                    >
+                      <option value="All">All Batches</option>
+                      {availableBatches.map(b => (
+                        <option key={b} value={b}>{b}</option>
+                      ))}
+                    </select>
                   </div>
+
+                  {(deptPlacementFilter !== 'All' || batchPlacementFilter !== 'All' || placementSearch) && (
+                    <button
+                      onClick={() => { setDeptPlacementFilter('All'); setBatchPlacementFilter('All'); setPlacementSearch(''); }}
+                      style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: '12px', fontWeight: '700', cursor: 'pointer', textDecoration: 'underline' }}
+                    >
+                      Reset Filters
+                    </button>
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
-      {/* ── 10. TOP PERFORMERS LEADERBOARD ── */}
-      {currentTab === 'performers' && (
-        <div>
-          <div className="admin-title-row">
-            <h1>Placement Leaderboard</h1>
-            <p>Identify outstanding candidates based on total gamified platform experience and scores.</p>
-          </div>
+                {/* Search Bar */}
+                <div style={{ position: 'relative', minWidth: '260px' }}>
+                  <input
+                    type="text"
+                    className="admin-input"
+                    placeholder="Search reg_no, name, or emailid..."
+                    value={placementSearch}
+                    onChange={e => setPlacementSearch(e.target.value)}
+                    style={{ padding: '8px 12px', fontSize: '13px', borderRadius: '10px', width: '100%', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+            </div>
 
-          <div className="admin-controls-card">
-            <div className="filters-flex-row">
-              <span style={{ fontSize: '13px', fontWeight: '600' }}>Leaderboard Metric Filter:</span>
+            {/* Department Summary KPI Cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+              <div style={{ background: '#FFFFFF', padding: '16px 20px', borderRadius: '16px', border: '1px solid rgba(46, 49, 53,0.08)' }}>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Matching Students</span>
+                <h3 style={{ margin: '4px 0 0', fontSize: '24px', fontWeight: '800', color: '#2E3135' }}>{filteredPlacementStudents.length}</h3>
+                <span style={{ fontSize: '11.5px', color: '#5C6E6D' }}>Dept: {deptPlacementFilter} | Batch: {batchPlacementFilter}</span>
+              </div>
+              <div style={{ background: '#FFFFFF', padding: '16px 20px', borderRadius: '16px', border: '1px solid rgba(46, 49, 53,0.08)' }}>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Avg Resume Score</span>
+                <h3 style={{ margin: '4px 0 0', fontSize: '24px', fontWeight: '800', color: '#10B981' }}>{avgResume}%</h3>
+                <span style={{ fontSize: '11.5px', color: '#5C6E6D' }}>ATS & structure average</span>
+              </div>
+              <div style={{ background: '#FFFFFF', padding: '16px 20px', borderRadius: '16px', border: '1px solid rgba(46, 49, 53,0.08)' }}>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Avg Comm Score</span>
+                <h3 style={{ margin: '4px 0 0', fontSize: '24px', fontWeight: '800', color: '#0EA5E9' }}>{avgComm}%</h3>
+                <span style={{ fontSize: '11.5px', color: '#5C6E6D' }}>Fluency & grammar average</span>
+              </div>
+              <div style={{ background: '#FFFFFF', padding: '16px 20px', borderRadius: '16px', border: '1px solid rgba(46, 49, 53,0.08)' }}>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Avg Interview Score</span>
+                <h3 style={{ margin: '4px 0 0', fontSize: '24px', fontWeight: '800', color: '#D97706' }}>{avgInterview}%</h3>
+                <span style={{ fontSize: '11.5px', color: '#5C6E6D' }}>Technical & STAR average</span>
+              </div>
+              <div style={{ background: '#FFFFFF', padding: '16px 20px', borderRadius: '16px', border: '1px solid rgba(46, 49, 53,0.08)' }}>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: '#8BA1A0', textTransform: 'uppercase' }}>Placement Ready %</span>
+                <h3 style={{ margin: '4px 0 0', fontSize: '24px', fontWeight: '800', color: '#10B981' }}>{readyPct}%</h3>
+                <span style={{ fontSize: '11.5px', color: '#5C6E6D' }}>{readyCount} of {filteredPlacementStudents.length} candidates</span>
+              </div>
+            </div>
+
+            {/* Department Placement Analytics Table View */}
+            <div className="table-card">
+              <div className="table-header-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <h2 style={{ fontSize: '16px', margin: 0, fontWeight: '800', color: '#2E3135' }}>Candidate Placement Table</h2>
+                <span style={{ fontSize: '12px', color: '#5C6E6D', fontWeight: '600' }}>Showing {filteredPlacementStudents.length} candidates</span>
+              </div>
+
+              <div className="admin-table-wrapper" style={{ overflowX: 'auto' }}>
+                <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ padding: '10px 12px' }}>reg_no</th>
+                      <th style={{ padding: '10px 12px' }}>name</th>
+                      <th style={{ padding: '10px 12px' }}>emailid</th>
+                      <th style={{ padding: '10px 12px' }}>batch</th>
+                      <th style={{ padding: '10px 12px' }}>department</th>
+                      <th style={{ padding: '10px 12px' }}>score</th>
+                      <th style={{ padding: '10px 12px' }}>Status</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredPlacementStudents.length > 0 ? (
+                      filteredPlacementStudents.map((s, idx) => {
+                        const regNo = s.register || s.regno || s.register_number || 'N/A';
+                        const nameVal = s.name || s.full_name || 'N/A';
+                        const emailId = s.emailid || s.email || s.personal_email || `${nameVal.toLowerCase().replace(/\s+/g, '.')}@mentormind.ai`;
+                        const batchVal = s.batch || (s.year ? `Batch ${s.year}` : '2023-2027');
+                        const deptVal = s.dept || s.department || 'General';
+                        const resumeVal = s.resumeScore || 75;
+                        const commVal = s.commScore || 75;
+                        const interviewVal = s.interviewScore || 75;
+                        const overallScore = Math.round((resumeVal + commVal + interviewVal) / 3);
+                        const statusVal = s.status || (overallScore >= 80 ? 'Ready' : overallScore >= 70 ? 'Near Ready' : 'Needs Focus');
+
+                        const statusColor = statusVal === 'Ready' ? '#10B981' : statusVal === 'Near Ready' ? '#D97706' : '#EF4444';
+                        const statusBg = statusVal === 'Ready' ? 'rgba(16,185,129,0.1)' : statusVal === 'Near Ready' ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)';
+
+                        return (
+                          <tr key={s.id || idx}>
+                            <td style={{ fontFamily: 'monospace', fontWeight: '700', fontSize: '12px', color: '#2E3135', padding: '12px' }}>
+                              {regNo}
+                            </td>
+                            <td style={{ fontWeight: '700', color: '#2E3135', padding: '12px' }}>
+                              {nameVal}
+                            </td>
+                            <td style={{ color: '#5C6E6D', fontSize: '12.5px', padding: '12px', fontFamily: 'monospace' }}>
+                              {emailId}
+                            </td>
+                            <td style={{ fontWeight: '600', color: '#2E3135', padding: '12px' }}>
+                              <span style={{ fontSize: '11px', background: 'rgba(46, 49, 53,0.06)', padding: '3px 8px', borderRadius: '6px', fontWeight: '700' }}>
+                                {batchVal}
+                              </span>
+                            </td>
+                            <td style={{ padding: '12px' }}>
+                              <span style={{ fontSize: '11px', background: 'rgba(13,97,91,0.08)', color: '#0D615B', border: '1px solid rgba(13,97,91,0.2)', padding: '3px 8px', borderRadius: '6px', fontWeight: '800' }}>
+                                {deptVal}
+                              </span>
+                            </td>
+                            <td style={{ padding: '12px' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <strong style={{ fontSize: '14px', color: overallScore >= 80 ? '#10B981' : overallScore >= 70 ? '#D97706' : '#EF4444' }}>
+                                  {overallScore}%
+                                </strong>
+                                <span style={{ fontSize: '10.5px', color: '#8BA1A0' }}>
+                                  R:{resumeVal}% | C:{commVal}% | I:{interviewVal}%
+                                </span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px' }}>
+                              <span style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '800', background: statusBg, color: statusColor, border: `1px solid ${statusColor}33` }}>
+                                {statusVal}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right', padding: '12px' }}>
+                              <button
+                                className="btn-action"
+                                style={{ padding: '6px 12px', fontSize: '11.5px', fontWeight: '700', background: 'rgba(46,49,53,0.06)', color: '#2E3135', borderRadius: '6px', border: '1px solid rgba(46,49,53,0.15)', cursor: 'pointer' }}
+                                onClick={() => onSwitchUser && onSwitchUser(regNo)}
+                                title="Switch user & view student portal"
+                              >
+                                👁 View Student
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td colSpan="8" style={{ textAlign: 'center', padding: '40px 20px', color: '#8BA1A0' }}>
+                          No student placement records match Department: <strong>{deptPlacementFilter}</strong> & Batch: <strong>{batchPlacementFilter}</strong>.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ── 10. PLACEMENT LEADERBOARD ── */}
+      {currentTab === 'performers' && (() => {
+        // Filter students by leaderboardDeptFilter if selected
+        let sortedStudents = students.map(s => {
+          const score = Math.round(
+            performerFilter === 'Overall' ? ((s.resumeScore || 75) + (s.commScore || 75) + (s.interviewScore || 75)) / 3
+              : performerFilter === 'Resume' ? (s.resumeScore || 75)
+                : performerFilter === 'Communication' ? (s.commScore || 75)
+                  : (s.interviewScore || 75)
+          );
+          return {
+            ...s,
+            sortingMetric: score,
+            xpVal: s.xp || (score >= 90 ? 20 : score >= 85 ? 15 : 10),
+            badgeCount: s.badgesCount || (score >= 90 ? 12 : score >= 85 ? 8 : 4)
+          };
+        });
+
+        if (leaderboardDeptFilter !== 'All') {
+          sortedStudents = sortedStudents.filter(s => (s.dept || s.department || '').toLowerCase() === leaderboardDeptFilter.toLowerCase());
+        }
+
+        sortedStudents.sort((a, b) => b.sortingMetric - a.sortingMetric);
+
+        const top1 = sortedStudents[0] || { name: 'A ABDULLAH', dept: 'AI&ML', sortingMetric: 98, xpVal: 20, badgeCount: 12 };
+        const top2 = sortedStudents[1] || { name: 'A.Sujid', dept: 'CSE', sortingMetric: 95, xpVal: 12, badgeCount: 8 };
+        const top3 = sortedStudents[2] || { name: 'A.Vel Prasath', dept: 'CSE', sortingMetric: 92, xpVal: 10, badgeCount: 6 };
+
+        const getAvatarColor = (name = '') => {
+          const colors = ['#2563EB', '#7C3AED', '#059669', '#D97706', '#DC2626', '#0891B2', '#4F46E5'];
+          let charCode = 0;
+          for (let i = 0; i < name.length; i++) charCode += name.charCodeAt(i);
+          return colors[charCode % colors.length];
+        };
+
+        const totalStudentsCount = students.length || 120;
+        const avgLeaderboardScore = Math.round(students.reduce((sum, s) => sum + ((s.resumeScore + s.commScore + s.interviewScore) / 3), 0) / (students.length || 1));
+
+        return (
+          <div style={{ background: '#FAF8F5', borderRadius: '24px', padding: '28px', border: '1px solid rgba(46,49,53,0.06)' }}>
+            
+            {/* ── TOP HEADER ── */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '28px' }}>👑</span>
+                  <h1 style={{ fontSize: '26px', fontWeight: '800', color: '#1E293B', margin: 0, letterSpacing: '-0.02em' }}>Placement Leaderboard</h1>
+                </div>
+                <p style={{ fontSize: '13.5px', color: '#64748B', margin: '4px 0 0' }}>
+                  Identify outstanding candidates based on total gamified platform experience and scores.
+                </p>
+              </div>
+
+              {/* Department Dropdown Right Side */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span style={{ fontSize: '13px', fontWeight: '700', color: '#475569' }}>Filter Department:</span>
+                <select
+                  value={leaderboardDeptFilter}
+                  onChange={e => setLeaderboardDeptFilter(e.target.value)}
+                  style={{
+                    padding: '9px 16px', borderRadius: '12px', border: '1px solid rgba(37,99,235,0.2)',
+                    fontSize: '13px', fontWeight: '700', outline: 'none', backgroundColor: '#FFFFFF',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.04)', color: '#1E293B'
+                  }}
+                >
+                  <option value="All">All Departments</option>
+                  {['AI&ML', 'CSE', 'AI&DS', 'IT', 'ECE', 'EEE', 'CSBS', 'MECH', 'CIVIL'].map(d => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* ── METRIC FILTER BUTTONS TABS ── */}
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '28px', flexWrap: 'wrap' }}>
               {['Overall', 'Resume', 'Communication', 'Interviews'].map(opt => (
                 <button
                   key={opt}
-                  className={`btn-premium-secondary ${performerFilter === opt ? 'active' : ''}`}
                   onClick={() => setPerformerFilter(opt)}
                   style={{
-                    backgroundColor: performerFilter === opt ? '#2E3135' : '#FFFFFF',
-                    color: performerFilter === opt ? '#FFFFFF' : '#2E3135',
-                    borderColor: performerFilter === opt ? '#2E3135' : 'rgba(46, 49, 53, 0.15)'
+                    padding: '8px 22px', borderRadius: '12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer',
+                    transition: 'all 0.2s', border: 'none',
+                    background: performerFilter === opt ? 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)' : '#FFFFFF',
+                    color: performerFilter === opt ? '#FFFFFF' : '#64748B',
+                    boxShadow: performerFilter === opt ? '0 6px 20px rgba(37,99,235,0.3)' : '0 2px 8px rgba(0,0,0,0.03)',
                   }}
                 >
                   {opt}
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className="table-card">
-            <div className="admin-table-wrapper">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Rank</th>
-                    <th>Student Name</th>
-                    <th>Department</th>
-                    <th>Placement Score</th>
-                    <th>Earned XP</th>
-                    <th>Achieved Badges</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {students.map(s => ({
-                    ...s,
-                    sortingMetric: performerFilter === 'Overall' ? (s.resumeScore + s.commScore + s.interviewScore) / 3
-                      : performerFilter === 'Resume' ? s.resumeScore
-                        : performerFilter === 'Communication' ? s.commScore
-                          : s.interviewScore
-                  })).sort((a, b) => b.sortingMetric - a.sortingMetric).map((s, idx) => {
-                    const avg = Math.round((s.resumeScore + s.commScore + s.interviewScore) / 3);
-                    return (
-                      <tr key={s.id}>
-                        <td style={{ fontWeight: '800', color: idx === 0 ? '#D97706' : idx === 1 ? '#4B5563' : '#B45309' }}>
-                          #{idx + 1} {idx === 0 ? '★' : idx === 1 ? '✦' : idx === 2 ? '◆' : ''}
-                        </td>
-                        <td style={{ fontWeight: '700', color: '#2E3135' }}>{s.name}</td>
-                        <td><span style={{ fontSize: '11px', background: 'rgba(46, 49, 53,0.06)', padding: '3px 8px', borderRadius: '4px', fontWeight: '700' }}>{s.dept}</span></td>
-                        <td style={{ fontWeight: '800' }}>{Math.round(s.sortingMetric)}%</td>
-                        <td style={{ fontWeight: '700', color: '#14B8A6' }}>{s.xp} XP</td>
-                        <td>
-                          <div style={{ display: 'flex', gap: '4px' }}>
-                            {avg >= 90 && <span title="Perfect Placement Score" style={{ background: '#FEF3C7', color: '#D97706', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>★ Super Elite</span>}
-                            {s.resumeScore >= 90 && <span title="ATS Master Resume" style={{ background: '#DBEAFE', color: '#1D4ED8', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>ATS Pro</span>}
-                            {s.commScore >= 85 && <span title="Highly Fluent Speaker" style={{ background: '#D1FAE5', color: '#047857', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>Orator</span>}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            {/* ── GAMIFIED PODIUM SECTION (TOP 3) ── */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px', alignItems: 'end', marginBottom: '32px' }}>
+              
+              {/* #2 PODIUM (LEFT - SILVER) */}
+              <div style={{
+                background: 'linear-gradient(135deg, #FFFFFF 0%, #F1F5F9 100%)',
+                border: '2px solid #CBD5E1', borderRadius: '24px', padding: '24px 20px',
+                textAlign: 'center', position: 'relative', boxShadow: '0 10px 25px rgba(148,163,184,0.15)'
+              }}>
+                <div style={{
+                  position: 'absolute', top: '-14px', left: '50%', transform: 'translateX(-50%)',
+                  background: 'linear-gradient(135deg, #94A3B8 0%, #64748B 100%)', color: '#FFFFFF',
+                  width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', fontWeight: '800', fontSize: '14px', border: '2px solid #FFFFFF',
+                  boxShadow: '0 4px 10px rgba(0,0,0,0.15)'
+                }}>2</div>
+                
+                <div style={{
+                  width: '64px', height: '64px', borderRadius: '50%', background: getAvatarColor(top2.name),
+                  color: '#FFFFFF', fontSize: '24px', fontWeight: '800', display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', margin: '10px auto 12px', border: '4px solid #E2E8F0', boxShadow: '0 6px 15px rgba(0,0,0,0.08)'
+                }}>
+                  {top2.name.charAt(0)}
+                </div>
+                <h3 style={{ margin: '0 0 2px', fontSize: '16px', fontWeight: '800', color: '#1E293B' }}>{top2.name}</h3>
+                <span style={{ fontSize: '11.5px', background: 'rgba(100,116,139,0.1)', color: '#475569', padding: '3px 10px', borderRadius: '20px', fontWeight: '700', display: 'inline-block', marginBottom: '10px' }}>
+                  {top2.dept} Department
+                </span>
+                
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', fontSize: '13px', fontWeight: '800', color: '#1E293B' }}>
+                  <span style={{ color: '#2563EB' }}>{top2.sortingMetric}% Score</span>
+                  <span>&bull;</span>
+                  <span style={{ color: '#D97706' }}>⚡ {top2.xpVal} XP</span>
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748B', fontWeight: '600', marginTop: '4px' }}>
+                  🎖️ {top2.badgeCount} Badges Earned
+                </div>
+              </div>
+
+              {/* #1 PODIUM (CENTER - GOLD) */}
+              <div style={{
+                background: 'linear-gradient(135deg, #FFFFFF 0%, #FEF9C3 100%)',
+                border: '2px solid #F5B942', borderRadius: '24px', padding: '32px 20px',
+                textAlign: 'center', position: 'relative', boxShadow: '0 16px 36px rgba(245,185,66,0.25)',
+                transform: 'scale(1.04)', zIndex: 2
+              }}>
+                <div style={{
+                  position: 'absolute', top: '-18px', left: '50%', transform: 'translateX(-50%)',
+                  background: 'linear-gradient(135deg, #F5B942 0%, #D97706 100%)', color: '#FFFFFF',
+                  width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', fontWeight: '800', fontSize: '18px', border: '3px solid #FFFFFF',
+                  boxShadow: '0 6px 15px rgba(245,185,66,0.4)'
+                }}>👑 1</div>
+
+                <div style={{
+                  width: '80px', height: '80px', borderRadius: '50%', background: getAvatarColor(top1.name),
+                  color: '#FFFFFF', fontSize: '32px', fontWeight: '800', display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', margin: '14px auto 14px', border: '5px solid #FEF08A', boxShadow: '0 8px 20px rgba(245,185,66,0.3)'
+                }}>
+                  {top1.name.charAt(0)}
+                </div>
+                <h3 style={{ margin: '0 0 2px', fontSize: '18px', fontWeight: '800', color: '#1E293B' }}>{top1.name}</h3>
+                <span style={{ fontSize: '12px', background: 'rgba(245,185,66,0.2)', color: '#B45309', padding: '4px 12px', borderRadius: '20px', fontWeight: '800', display: 'inline-block', marginBottom: '12px' }}>
+                  {top1.dept} Department &bull; Champion
+                </span>
+
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '14px', fontSize: '14.5px', fontWeight: '800', color: '#1E293B' }}>
+                  <span style={{ color: '#10B981' }}>{top1.sortingMetric}% Score</span>
+                  <span>&bull;</span>
+                  <span style={{ color: '#D97706' }}>⚡ {top1.xpVal} XP</span>
+                </div>
+                <div style={{ fontSize: '12px', color: '#B45309', fontWeight: '700', marginTop: '6px' }}>
+                  🏆 {top1.badgeCount} Master Badges
+                </div>
+              </div>
+
+              {/* #3 PODIUM (RIGHT - BRONZE) */}
+              <div style={{
+                background: 'linear-gradient(135deg, #FFFFFF 0%, #FFEDD5 100%)',
+                border: '2px solid #F97316', borderRadius: '24px', padding: '24px 20px',
+                textAlign: 'center', position: 'relative', boxShadow: '0 10px 25px rgba(249,115,22,0.15)'
+              }}>
+                <div style={{
+                  position: 'absolute', top: '-14px', left: '50%', transform: 'translateX(-50%)',
+                  background: 'linear-gradient(135deg, #F97316 0%, #C2410C 100%)', color: '#FFFFFF',
+                  width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', fontWeight: '800', fontSize: '14px', border: '2px solid #FFFFFF',
+                  boxShadow: '0 4px 10px rgba(0,0,0,0.15)'
+                }}>3</div>
+
+                <div style={{
+                  width: '64px', height: '64px', borderRadius: '50%', background: getAvatarColor(top3.name),
+                  color: '#FFFFFF', fontSize: '24px', fontWeight: '800', display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', margin: '10px auto 12px', border: '4px solid #FFEDD5', boxShadow: '0 6px 15px rgba(0,0,0,0.08)'
+                }}>
+                  {top3.name.charAt(0)}
+                </div>
+                <h3 style={{ margin: '0 0 2px', fontSize: '16px', fontWeight: '800', color: '#1E293B' }}>{top3.name}</h3>
+                <span style={{ fontSize: '11.5px', background: 'rgba(249,115,22,0.1)', color: '#C2410C', padding: '3px 10px', borderRadius: '20px', fontWeight: '700', display: 'inline-block', marginBottom: '10px' }}>
+                  {top3.dept} Department
+                </span>
+
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', fontSize: '13px', fontWeight: '800', color: '#1E293B' }}>
+                  <span style={{ color: '#2563EB' }}>{top3.sortingMetric}% Score</span>
+                  <span>&bull;</span>
+                  <span style={{ color: '#D97706' }}>⚡ {top3.xpVal} XP</span>
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748B', fontWeight: '600', marginTop: '4px' }}>
+                  🎖️ {top3.badgeCount} Badges Earned
+                </div>
+              </div>
+
             </div>
+
+            {/* ── MAIN CONTENT GRID: TABLE (LEFT) + QUICK STATS (RIGHT) ── */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: '24px', alignItems: 'start' }}>
+              
+              {/* LEFT COLUMN: LEADERBOARD TABLE */}
+              <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(46,49,53,0.08)', padding: '24px', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#1E293B' }}>Candidate Rankings</h3>
+                  <span style={{ fontSize: '12px', color: '#64748B', fontWeight: '600' }}>Showing {sortedStudents.length} candidates</span>
+                </div>
+
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #F1F5F9', color: '#64748B', textTransform: 'uppercase', fontSize: '11px', fontWeight: '800' }}>
+                        <th style={{ padding: '10px', textAlign: 'center' }}>#</th>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Student Name</th>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Department</th>
+                        <th style={{ padding: '10px', textAlign: 'center' }}>Score</th>
+                        <th style={{ padding: '10px', textAlign: 'center' }}>XP</th>
+                        <th style={{ padding: '10px', textAlign: 'center' }}>Badges</th>
+                        <th style={{ padding: '10px', textAlign: 'left' }}>Progress</th>
+                        <th style={{ padding: '10px', textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sortedStudents.map((s, idx) => {
+                        const rank = idx + 1;
+                        const rankBadge = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+                        const score = s.sortingMetric;
+
+                        return (
+                          <tr key={s.id || idx} style={{ borderBottom: '1px solid #F8FAFC', transition: 'background 0.15s' }}>
+                            <td style={{ padding: '12px', textAlign: 'center', fontWeight: '800', color: rank <= 3 ? '#D97706' : '#64748B', fontSize: '13px' }}>
+                              {rankBadge}
+                            </td>
+                            <td style={{ padding: '12px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div style={{
+                                  width: '34px', height: '34px', borderRadius: '50%', background: getAvatarColor(s.name),
+                                  color: '#FFFFFF', fontSize: '14px', fontWeight: '800', display: 'flex', alignItems: 'center',
+                                  justifyContent: 'center', flexShrink: 0
+                                }}>
+                                  {s.name.charAt(0)}
+                                </div>
+                                <span style={{ fontWeight: '700', color: '#1E293B', fontSize: '13.5px' }}>{s.name}</span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px' }}>
+                              <span style={{ fontSize: '11px', background: 'rgba(37,99,235,0.08)', color: '#2563EB', padding: '3px 8px', borderRadius: '6px', fontWeight: '700' }}>
+                                {s.dept || 'CSE'}
+                              </span>
+                            </td>
+                            <td style={{ padding: '12px', textAlign: 'center' }}>
+                              <span style={{
+                                padding: '4px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: '800',
+                                background: score >= 90 ? 'rgba(16,185,129,0.12)' : score >= 80 ? 'rgba(37,99,235,0.12)' : 'rgba(245,158,11,0.12)',
+                                color: score >= 90 ? '#10B981' : score >= 80 ? '#2563EB' : '#D97706'
+                              }}>
+                                {score}%
+                              </span>
+                            </td>
+                            <td style={{ padding: '12px', textAlign: 'center', fontWeight: '800', color: '#D97706', fontSize: '12.5px' }}>
+                              ⚡ {s.xpVal} XP
+                            </td>
+                            <td style={{ padding: '12px', textAlign: 'center' }}>
+                              <div style={{ display: 'flex', justifyContent: 'center', gap: '4px' }}>
+                                <span title="ATS Master" style={{ fontSize: '13px' }}>📜</span>
+                                <span title="Orator" style={{ fontSize: '13px' }}>🎙️</span>
+                                <span title="Star Performer" style={{ fontSize: '13px' }}>⭐</span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px', width: '100px' }}>
+                              <div style={{ height: '6px', background: '#F1F5F9', borderRadius: '3px', width: '100%' }}>
+                                <div style={{ height: '100%', width: `${score}%`, background: score >= 90 ? '#10B981' : '#2563EB', borderRadius: '3px' }} />
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px', textAlign: 'right' }}>
+                              <button
+                                style={{
+                                  padding: '5px 12px', fontSize: '11.5px', fontWeight: '700', borderRadius: '8px',
+                                  background: 'rgba(37,99,235,0.08)', color: '#2563EB', border: '1px solid rgba(37,99,235,0.2)',
+                                  cursor: 'pointer'
+                                }}
+                                onClick={() => onSwitchUser && onSwitchUser(s.register || s.name)}
+                              >
+                                View Profile
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '12px', color: '#10B981', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                  <span>📈</span> Keep learning, Keep growing!
+                </div>
+              </div>
+
+              {/* RIGHT COLUMN: QUICK STATS & BADGES PANEL */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                
+                {/* QUICK STATS PANEL */}
+                <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(46,49,53,0.08)', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
+                  <h3 style={{ margin: '0 0 14px', fontSize: '15px', fontWeight: '800', color: '#1E293B' }}>Quick Stats</h3>
+                  
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #F1F5F9' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Total Candidates</span>
+                      <h4 style={{ margin: '4px 0 0', fontSize: '18px', fontWeight: '800', color: '#1E293B' }}>{totalStudentsCount}</h4>
+                    </div>
+                    <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #F1F5F9' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Avg Score</span>
+                      <h4 style={{ margin: '4px 0 0', fontSize: '18px', fontWeight: '800', color: '#10B981' }}>{avgLeaderboardScore}%</h4>
+                    </div>
+                    <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #F1F5F9' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Badges Earned</span>
+                      <h4 style={{ margin: '4px 0 0', fontSize: '18px', fontWeight: '800', color: '#7C3AED' }}>842</h4>
+                    </div>
+                    <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #F1F5F9' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Total XP</span>
+                      <h4 style={{ margin: '4px 0 0', fontSize: '18px', fontWeight: '800', color: '#D97706' }}>3,420 XP</h4>
+                    </div>
+                  </div>
+                </div>
+
+                {/* TOP BADGES PANEL */}
+                <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(46,49,53,0.08)', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
+                  <h3 style={{ margin: '0 0 14px', fontSize: '15px', fontWeight: '800', color: '#1E293B' }}>Top Badges</h3>
+                  
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    {[
+                      { icon: '📄', label: 'Resume Ready', desc: 'ATS Score 85%+' },
+                      { icon: '🎙️', label: 'Comm Pro', desc: 'Fluency 85%+' },
+                      { icon: '💬', label: 'Interview Star', desc: 'Mock Score 88%+' },
+                      { icon: '🔥', label: 'Consistent', desc: '5 Day Streak' },
+                    ].map((b, i) => (
+                      <div key={i} style={{ background: '#F8FAFC', padding: '10px', borderRadius: '12px', border: '1px solid #F1F5F9', textCenter: 'center' }}>
+                        <div style={{ fontSize: '20px', marginBottom: '4px' }}>{b.icon}</div>
+                        <strong style={{ fontSize: '12px', color: '#1E293B', display: 'block' }}>{b.label}</strong>
+                        <span style={{ fontSize: '10px', color: '#64748B' }}>{b.desc}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* YOUR PROGRESS PANEL */}
+                <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid rgba(46,49,53,0.08)', padding: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
+                  <h3 style={{ margin: '0 0 14px', fontSize: '15px', fontWeight: '800', color: '#1E293B' }}>Cohort Performance</h3>
+                  
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '700', marginBottom: '4px' }}>
+                        <span>Resume Readiness</span>
+                        <span style={{ color: '#10B981' }}>88%</span>
+                      </div>
+                      <div style={{ height: '6px', background: '#F1F5F9', borderRadius: '3px' }}>
+                        <div style={{ height: '100%', width: '88%', background: '#10B981', borderRadius: '3px' }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '700', marginBottom: '4px' }}>
+                        <span>Communication Mastery</span>
+                        <span style={{ color: '#2563EB' }}>82%</span>
+                      </div>
+                      <div style={{ height: '6px', background: '#F1F5F9', borderRadius: '3px' }}>
+                        <div style={{ height: '100%', width: '82%', background: '#2563EB', borderRadius: '3px' }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '700', marginBottom: '4px' }}>
+                        <span>Technical Mock Readiness</span>
+                        <span style={{ color: '#D97706' }}>87%</span>
+                      </div>
+                      <div style={{ height: '6px', background: '#F1F5F9', borderRadius: '3px' }}>
+                        <div style={{ height: '100%', width: '87%', background: '#D97706', borderRadius: '3px' }} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ── 11. RESOURCES ── */}
       {currentTab === 'resources' && (

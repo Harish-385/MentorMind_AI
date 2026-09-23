@@ -11,6 +11,8 @@ class InterviewSession(models.Model):
     current_question_index = models.IntegerField(default=1)
     max_questions = models.IntegerField(default=5)
     job_description = models.TextField(blank=True, default='')
+    resume = models.ForeignKey('resume_engine.Resume', on_delete=models.SET_NULL, null=True, blank=True, related_name='interview_sessions')
+    resume_text = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -1,4 +1,152 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+
+const escapeLatex = (str) => {
+  if (!str) return '';
+  return String(str)
+    .replace(/\\/g, '\\textbackslash ')
+    .replace(/&/g, '\\&')
+    .replace(/%/g, '\\%')
+    .replace(/\$/g, '\\$')
+    .replace(/#/g, '\\#')
+    .replace(/_/g, '\\_')
+    .replace(/\{/g, '\\{')
+    .replace(/\}/g, '\\}');
+};
+
+const generateLatexFromFormData = (data) => {
+  if (!data) return '';
+
+  const name = escapeLatex(data.fullName || 'Your Name');
+  const email = data.email ? escapeLatex(data.email) : '';
+  const phone = data.phone ? escapeLatex(data.phone) : '';
+  const linkedin = data.linkedin ? escapeLatex(data.linkedin) : '';
+  const location = data.location ? escapeLatex(data.location) : '';
+  const summary = data.summary ? escapeLatex(data.summary) : '';
+
+  let headerDetails = [];
+  if (location) headerDetails.push(location);
+  if (phone) headerDetails.push(`Phone: ${phone}`);
+  if (email) headerDetails.push(`Email: \\href{mailto:${data.email}}{${email}}`);
+  if (linkedin) headerDetails.push(`LinkedIn: \\textbf{${linkedin}}`);
+
+  let latex = `\\documentclass[a4paper,10pt]{article}
+\\usepackage[left=0.7in,right=0.7in,top=0.7in,bottom=0.7in]{geometry}
+\\usepackage{titlesec}
+\\usepackage{enumitem}
+\\usepackage{hyperref}
+
+\\titleformat{\\section}{\\large\\bfseries}{}{0em}{}[\\titlerule]
+
+\\begin{document}
+
+\\begin{center}
+{\\LARGE \\textbf{${name}}}\\\\
+${headerDetails.join(' \\\\\n')}
+\\end{center}
+
+\\vspace{0.2cm}
+`;
+
+  if (summary) {
+    latex += `\\section*{Summary}
+${summary}
+
+`;
+  }
+
+  const expList = data.experience || [];
+  if (Array.isArray(expList) && expList.length > 0) {
+    latex += `\\section*{Experience}
+`;
+    expList.forEach((exp) => {
+      const company = escapeLatex(exp.company || exp.title || '');
+      const role = escapeLatex(exp.role || exp.position || '');
+      const year = escapeLatex(exp.year || exp.duration || exp.dates || '');
+      const rawBullets = exp.bullets;
+      let bulletItems = [];
+      if (Array.isArray(rawBullets)) {
+        bulletItems = rawBullets;
+      } else if (typeof rawBullets === 'string') {
+        bulletItems = rawBullets.split('\n');
+      }
+
+      latex += `\\textbf{${company}${role ? ` | ${role}` : ''}} \\hfill ${year} \\\\
+`;
+      const cleanBullets = bulletItems.map(b => b.replace(/^[\s•\-\*]+/, '').trim()).filter(Boolean);
+      if (cleanBullets.length > 0) {
+        latex += `\\begin{itemize}[noitemsep]
+`;
+        cleanBullets.forEach((b) => {
+          latex += `  \\item ${escapeLatex(b)}
+`;
+        });
+        latex += `\\end{itemize}
+`;
+      }
+      latex += `\n`;
+    });
+  }
+
+  const projList = data.projects || [];
+  if (Array.isArray(projList) && projList.length > 0) {
+    latex += `\\section*{Projects}
+`;
+    projList.forEach((proj) => {
+      const title = escapeLatex(proj.title || proj.name || '');
+      const tech = escapeLatex(proj.tech || proj.technologies || '');
+      const year = escapeLatex(proj.year || proj.duration || proj.dates || '');
+      const rawBullets = proj.bullets;
+      let bulletItems = [];
+      if (Array.isArray(rawBullets)) {
+        bulletItems = rawBullets;
+      } else if (typeof rawBullets === 'string') {
+        bulletItems = rawBullets.split('\n');
+      }
+
+      latex += `\\textbf{${title}} ${tech ? `\\textit{(${tech})}` : ''} ${year ? `\\hfill ${year}` : ''} \\\\
+`;
+      const cleanBullets = bulletItems.map(b => b.replace(/^[\s•\-\*]+/, '').trim()).filter(Boolean);
+      if (cleanBullets.length > 0) {
+        latex += `\\begin{itemize}[noitemsep]
+`;
+        cleanBullets.forEach((b) => {
+          latex += `  \\item ${escapeLatex(b)}
+`;
+        });
+        latex += `\\end{itemize}
+`;
+      }
+      latex += `\n`;
+    });
+  }
+
+  if (data.skills) {
+    latex += `\\section*{Skills}
+${escapeLatex(data.skills)}
+
+`;
+  }
+
+  const edList = data.education || [];
+  if (Array.isArray(edList) && edList.length > 0) {
+    latex += `\\section*{Education}
+`;
+    edList.forEach((edu) => {
+      const school = escapeLatex(edu.school || edu.institution || '');
+      const degree = escapeLatex(edu.degree || edu.field || '');
+      const year = escapeLatex(edu.year || edu.duration || '');
+      const gpa = escapeLatex(edu.gpa || '');
+
+      latex += `\\textbf{${school}} \\\\
+${degree}${gpa ? ` -- ${gpa}` : ''} \\hfill ${year}
+
+`;
+    });
+  }
+
+  latex += `\\end{document}`;
+  return latex;
+};
 
 const ResumeBuilderView = ({
   setResumeSubView,
@@ -16,7 +164,7 @@ const ResumeBuilderView = ({
   // Local state for editor collapse toggles and preview controls
   const lineNumbersRef = useRef(null);
   const [activeSection, setActiveSection] = useState('personal');
-  const [zoomScale, setZoomScale] = useState(1);
+  const [zoomScale, setZoomScale] = useState(1.15);
   const [previewDevice, setPreviewDevice] = useState('a4'); // 'desktop', 'mobile', 'a4'
   const [previewingTemplate, setPreviewingTemplate] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -106,41 +254,60 @@ Higher Secondary \\hfill 12/2023
 
 \\end{document}`);
 
+  const formatLatexInline = (str) => {
+    if (!str) return '';
+    let s = str;
+    // Clean bracket measurements like [4pt], [3pt], [10pt]
+    s = s.replace(/\[\d+(pt|em|px|mm|cm)\]/g, '');
+    // href formatting with 2 args: \href{URL}{Text}
+    s = s.replace(/\\href\{[^}]+\}\s*\{([^}]+)\}/g, '<u style="color:#2563EB;">$1</u>');
+    // href formatting with 1 arg: \href{URL}Text
+    s = s.replace(/\\href\{[^}]+\}\s*([^\s\\{}]+)/g, '<u style="color:#2563EB;">$1</u>');
+    // bold, italic, emph, underline
+    s = s.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
+    s = s.replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>');
+    s = s.replace(/\\emph\{([^}]+)\}/g, '<em>$1</em>');
+    s = s.replace(/\\underline\{([^}]+)\}/g, '<u>$1</u>');
+    s = s.replace(/\\&/g, '&');
+    s = s.replace(/\\%/g, '%');
+    s = s.replace(/\\\\\s*$/, '');
+    return s;
+  };
+
   const parseLatexToHtml = (latex) => {
     let clean = latex || '';
     clean = clean.replace(/%.*$/gm, ''); // strip comments
     
-    // Global LaTeX tag cleanup
+    // Global LaTeX tag & dimension cleanup
+    clean = clean.replace(/\\\\\s*\[[^\]]+\]/g, '\\\\'); // e.g. \\[4pt] -> \\
+    clean = clean.replace(/\[\d+(pt|em|px|mm|cm)\]/g, ''); // e.g. [4pt] -> empty
     clean = clean.replace(/\\vspace\{[^}]+\}/g, '');
+    clean = clean.replace(/\\hspace\{[^}]+\}/g, '');
     clean = clean.replace(/\\noindent\s*/g, '');
     clean = clean.replace(/\\(Huge|LARGE|Large|large|normalsize|small)\s*/g, '');
     clean = clean.replace(/\\bfseries\s*/g, '');
     clean = clean.replace(/\\quad/g, '&nbsp;&nbsp;&nbsp;&nbsp;');
     clean = clean.replace(/\\sim/g, '~');
-    // Remove isolated curly braces left behind (e.g., { VISHAL R B } -> VISHAL R B), but not for LaTeX commands.
     clean = clean.replace(/(?<![A-Za-z])\{\s*([A-Za-z0-9\s|]+)\s*\}/g, '$1');
     
-    let name = (resumeFormData && resumeFormData.fullName) ? resumeFormData.fullName : 'Your Name';
+    let name = 'Your Name';
     let contactLines = [];
     const centerMatch = clean.match(/\\begin\{center\}([\s\S]+?)\\end\{center\}/);
     if (centerMatch) {
       const centerContent = centerMatch[1];
-      const nameMatch = centerContent.match(/\\textbf\{([^}]+)\}/) || centerContent.match(/([A-Za-z\s]{4,})/);
-      if (nameMatch) name = nameMatch[1].trim();
+      const nameMatch = centerContent.match(/\\textbf\{([^}]+)\}/) || centerContent.match(/([A-Za-z\s]{3,})/);
+      if (nameMatch) name = formatLatexInline(nameMatch[1]).replace(/<[^>]+>/g, '').trim();
       
       const lines = centerContent.split('\\\\');
       for (let l of lines) {
         let text = l.trim();
         if (!text || text.includes(name)) continue;
-        text = text.replace(/\\href\{[^}]+\}\{([^}]+)\}/g, '$1');
-        text = text.replace(/\\textbf\{([^}]+)\}/g, '$1');
-        text = text.replace(/\\&/g, '&');
-        contactLines.push(text);
+        let formattedText = formatLatexInline(text);
+        if (formattedText.trim()) contactLines.push(formattedText);
       }
     }
 
     let bodyHtml = '';
-    
     let bodyText = '';
     const docBodyMatch = clean.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
     if (docBodyMatch) {
@@ -175,12 +342,14 @@ Higher Secondary \\hfill 12/2023
           continue;
         }
 
-        if (trimmed.startsWith('\\section*{') || trimmed.startsWith('\\section{')) {
+        // Section header matching (handles \section*{Title}, \section*{TITLE}, \section*TITLE, \section{TITLE})
+        const secMatch = trimmed.match(/^\\section\*?\s*\{?([^}\n]+)\}?/i);
+        if (secMatch) {
           if (openBullets) { processedLines.push('</ul>'); openBullets = false; }
           if (openSection) { processedLines.push('</div>'); }
           
-          const match = trimmed.match(/\\section\*?\{([^}]+)\}/);
-          processedLines.push(`<div class="latex-section"><div class="latex-section-title">${match[1]}</div>`);
+          const secTitle = formatLatexInline(secMatch[1]).replace(/<[^>]+>/g, '').trim();
+          processedLines.push(`<div class="latex-section"><div class="latex-section-title">${secTitle}</div>`);
           openSection = true;
           continue;
         }
@@ -197,38 +366,27 @@ Higher Secondary \\hfill 12/2023
         }
         if (trimmed.startsWith('\\item')) {
           let itemText = trimmed.replace(/^\\item\s*(\[[^\]]*\])?/, '');
-          itemText = itemText.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
-          itemText = itemText.replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>');
-          itemText = itemText.replace(/\\&/g, '&');
+          itemText = formatLatexInline(itemText);
           processedLines.push(`<li>${itemText}</li>`);
-          continue;
-        }
-
-        if (trimmed.startsWith('\\textbf{') && (trimmed.endsWith('\\\\') || trimmed.includes('|'))) {
-          let text = trimmed.replace(/\\\\$/, '').trim();
-          text = text.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
-          processedLines.push(`<div class="latex-entry-title">${text}</div>`);
           continue;
         }
 
         if (trimmed.includes('\\hfill')) {
           const parts = trimmed.split('\\hfill');
-          let left = parts[0].trim();
-          let right = parts[1].trim();
-          left = left.replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>');
-          left = left.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
-          left = left.replace(/\\\\$/, '');
-          right = right.replace(/\\\\$/, '');
+          let left = formatLatexInline(parts[0]);
+          let right = formatLatexInline(parts[1]);
           processedLines.push(`<div class="latex-entry-subtitle"><span>${left}</span><span class="latex-date">${right}</span></div>`);
           continue;
         }
 
-        let formatted = trimmed;
+        if (trimmed.startsWith('\\textbf{') && (trimmed.endsWith('\\\\') || trimmed.includes('|'))) {
+          let text = formatLatexInline(trimmed);
+          processedLines.push(`<div class="latex-entry-title">${text}</div>`);
+          continue;
+        }
+
+        let formatted = formatLatexInline(trimmed);
         formatted = formatted.replace(/\\\\$/, '<br/>');
-        formatted = formatted.replace(/\\&/g, '&');
-        formatted = formatted.replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>');
-        formatted = formatted.replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>');
-        formatted = formatted.replace(/\\href\{[^}]+\}\{([^}]+)\}/g, '<u>$1</u>');
 
         processedLines.push(`<p class="latex-p">${formatted}</p>`);
       }
@@ -1070,20 +1228,22 @@ Higher Secondary \\hfill 12/2023
       `}</style>
 
       {/* Stepper Navigation Headers */}
-      <div className="builder-steps-header">
-        <div className={`step-indicator ${builderStep === 'templates' ? 'active' : ''}`}>
-          <span className="num">1</span> Template Selection
+      {builderStep !== 'latex_editor' && (
+        <div className="builder-steps-header">
+          <div className={`step-indicator ${builderStep === 'templates' ? 'active' : ''}`}>
+            <span className="num">1</span> Template Selection
+          </div>
+          <div className={`step-indicator ${builderStep === 'editor' ? 'active' : ''}`}>
+            <span className="num">2</span> Customize Resume
+          </div>
+          <div className={`step-indicator ${builderStep === 'preview' ? 'active' : ''}`}>
+            <span className="num">3</span> Quality Check
+          </div>
+          <div className={`step-indicator ${builderStep === 'download' ? 'active' : ''}`}>
+            <span className="num">4</span> Download Ready
+          </div>
         </div>
-        <div className={`step-indicator ${builderStep === 'editor' ? 'active' : ''}`}>
-          <span className="num">2</span> Customize Resume
-        </div>
-        <div className={`step-indicator ${builderStep === 'preview' ? 'active' : ''}`}>
-          <span className="num">3</span> Quality Check
-        </div>
-        <div className={`step-indicator ${builderStep === 'download' ? 'active' : ''}`}>
-          <span className="num">4</span> Download Ready
-        </div>
-      </div>
+      )}
 
       {/* STEP 1: TEMPLATE SELECTION */}
       {builderStep === 'templates' && (
@@ -1872,7 +2032,7 @@ Higher Secondary \\hfill 12/2023
 
       {/* STEP: LATEX RESUME CODE EDITOR */}
       {builderStep === 'latex_editor' && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, background: '#111213', borderRadius: 0, overflow: 'hidden', border: 'none', animation: 'fadeIn 0.3s', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ width: '100%', height: 'calc(100vh - 20px)', minHeight: '880px', background: '#111213', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 8px 32px rgba(0,0,0,0.25)', animation: 'fadeIn 0.3s', display: 'flex', flexDirection: 'column' }}>
           
           {/* Top IDE Header Bar */}
           <div style={{ background: '#1B1C1D', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1885,6 +2045,14 @@ Higher Secondary \\hfill 12/2023
             </div>
 
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button
+                className="btn-premium-secondary"
+                style={{ padding: '6px 12px', fontSize: '12px', background: '#2E3135', border: 'none', color: '#6EE7B7', cursor: 'pointer' }}
+                onClick={() => setLatexCode(generateLatexFromFormData(resumeFormData))}
+                title="Regenerate LaTeX code using current resume form data"
+              >
+                🔄 Sync Form Data
+              </button>
               <button
                 className="btn-premium-secondary"
                 style={{ padding: '6px 12px', fontSize: '12px', background: '#2E3135', border: 'none', color: '#E2E8F0', cursor: 'pointer' }}
@@ -1914,7 +2082,7 @@ Higher Secondary \\hfill 12/2023
 
 
             {/* COLUMN 2: CODE EDITOR */}
-            <div style={{ flex: 1, background: '#1E1E1E', display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.08)', minHeight: 0, overflow: 'hidden' }}>
+            <div style={{ flex: 1.2, background: '#1E1E1E', display: 'flex', flexDirection: 'column', borderRight: '1px solid rgba(255,255,255,0.08)', minHeight: 0, overflow: 'hidden' }}>
               {/* Tab Bar */}
               <div style={{ background: '#181A1B', display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.05)', height: '36px' }}>
                 <div style={{ background: '#1E1E1E', color: '#E2E8F0', padding: '0 16px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', fontWeight: '700', borderRight: '1px solid rgba(255,255,255,0.05)', borderTop: '2px solid #14B8A6' }}>

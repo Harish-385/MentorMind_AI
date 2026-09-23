@@ -14,5 +14,5 @@ class InterviewSessionSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'interview_type', 'score', 'feedback', 'reasoning',
             'is_completed', 'current_question_index', 
-            'max_questions', 'job_description', 'created_at', 'history'
+            'max_questions', 'job_description', 'resume', 'resume_text', 'created_at', 'history'
         ]

@@ -47,7 +47,7 @@ def generate_learning_plan(request):
 
     # 2. Call LearningAgent to compile roadmap tasks
     agent = LearningAgent()
-    tasks_data = agent.generate_personalized_roadmap(
+    tasks_data, is_fallback = agent.generate_personalized_roadmap(
         user=request.user,
         student_profile=student_profile,
         resume_analysis=resume_analysis
@@ -107,7 +107,10 @@ def generate_learning_plan(request):
             task_obj.delete()
 
     serializer = LearningPlanSerializer(plan)
-    return Response(serializer.data, status=status.HTTP_201_CREATED)
+    res_data = serializer.data
+    res_data["is_fallback"] = is_fallback
+    return Response(res_data, status=status.HTTP_201_CREATED)
+
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
